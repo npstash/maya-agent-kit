@@ -16,7 +16,7 @@
 - **typed-code** — Write no untyped code. Do not use `any` or `Any`. When you write or review code: read [typed-code](rules/typed-code.md).
 - **rules-and-skills** — When you add, change, move, disable or copy a rule or a skill: read [rules-and-skills](rules/rules-and-skills.md).
 - **browser-automation** — For browser automation, use the MCP server `browser-automation-x-mcp` if it is available; this is mandatory. In a cookie consent dialog, accept all cookies and do not ask. If the dialog asks for more, stop and ask.
-- **repo-structure-template** — When you change the repository structure, or a file that a skill copies or has a template of: ask the user if the skill must change too.
+- **repo-structure-template** — When you change the repository structure against any rules which describe it, or such a rule itself, ask the user if the skill `create-repo-structure` must change too.
 - **claude/cowork-cloud-sessions** — When you are Claude Code in a Cowork cloud sandbox and you use `gh`: read [claude/cowork-cloud-sessions](rules/claude/cowork-cloud-sessions.md).
 
 ## Skills
