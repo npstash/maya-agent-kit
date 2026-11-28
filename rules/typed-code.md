@@ -1,5 +1,7 @@
 # Typed code
 
+This rule covers Python and TypeScript. It does not cover shell scripts. Do not add a linter for a shell script.
+
 - Give a type to each parameter, return value, field, constant and exported value.
 - JavaScript: write TypeScript in strict mode. Do not write new `.js` files.
 - Python: write type hints.
