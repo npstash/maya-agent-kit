@@ -47,6 +47,7 @@ knows the current master key: to lock a clone out, the user runs
 5. If a push fails, run `git restore recipients/` in that vault home, then stop and tell the
    user. The vault still opens.
 6. After each push: `$TOOL/run.sh --vault-home <vault home> delete-private-clone-key`.
+   The keyring entry stays: key files of the same name in other vaults use it. Do not delete it.
 7. Commit and push the submodule pointers in the root repository, if the user asks.
 
 To unenrol another clone, the user gives the name: `$TOOL/run.sh unenrol <name>`, then commit
@@ -55,6 +56,7 @@ and push. Do not delete a private key of another clone.
 ## 4. Keys
 
 - List the key passphrases in the OS keyring: `$TOOL/run.sh list-keyring-secrets`. Delete one
-  only if the user asks: `$TOOL/run.sh delete-keyring-secret <name>`. Its key file stops working.
+  only if the user asks: `$TOOL/run.sh delete-keyring-secret <name>`. Each key file of this name
+  stops working, also in the other vaults. Tell the user this before you delete it.
 
 After each change in the vault home, commit and push it in the vault home repository.
