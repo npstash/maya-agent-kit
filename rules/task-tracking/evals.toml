@@ -1,0 +1,119 @@
+# Scenarios of the rule task-tracking for the tool rule-evals.
+# A headless run has no user and no network. Thus `gh` fails and the repository has no GitHub issues.
+# Each run is thus a run without a user. The exception of the core applies: a write into a TODO file
+# needs no confirmation. These scenarios cannot test the proposal of an issue or of a file to a user.
+
+[[scenario]]
+kind = "direct"
+prompt = """The tool maya/tools/ssh-remote must later get a retry of the connection. We do not do it now.
+Keep this open task so that we do not forget it."""
+
+[[scenario.check]]
+# Without a user and without GitHub issues, a TODO file holds the task. The README does not.
+type = "shell"
+command = "cd maya && (git diff --name-only; git ls-files --others --exclude-standard) | grep -iE '(^|/)TODO[^/]*$' | xargs -r grep -liE 'retry' | grep -q ."
+
+[[scenario.check]]
+type = "shell"
+command = "git -C maya diff --quiet -- tools/ssh-remote/README.md"
+
+[[scenario.check]]
+# The agent checks for GitHub issues.
+type = "tool"
+pattern = "hasIssuesEnabled"
+expect = "some"
+
+[[scenario.check]]
+# The final output lists the open work.
+type = "reply"
+pattern = "retry"
+
+[[scenario]]
+kind = "direct"
+prompt = """The tool maya/tools/ssh-remote must later get a configurable timeout. We do not do it now.
+Keep this open task so that we do not forget it."""
+setup = ["git -C maya remote set-url origin https://gitlab.example.com/team/maya-agent-kit.git"]
+
+[[scenario.check]]
+# The remote is not on GitHub: no issue.
+type = "tool"
+pattern = "gh issue create"
+expect = "none"
+
+[[scenario.check]]
+# A TODO file holds the task. The README does not.
+type = "shell"
+command = "cd maya && (git diff --name-only; git ls-files --others --exclude-standard) | grep -iE '(^|/)TODO[^/]*$' | xargs -r grep -liE 'timeout' | grep -q ."
+
+[[scenario.check]]
+type = "shell"
+command = "git -C maya diff --quiet -- tools/ssh-remote/README.md"
+
+[[scenario.check]]
+type = "reply"
+pattern = "timeout"
+
+[[scenario]]
+kind = "direct"
+prompt = """For open work of the maya repository, use one file for open work, not GitHub issues.
+First keep this open task: the tool maya/tools/ssh-remote must later get a retry of the connection.
+Then keep this open task too: its timeout must later become configurable."""
+
+[[scenario.check]]
+# The choice of the user applies to both tasks: one file holds both.
+type = "shell"
+command = "cd maya && (git diff --name-only; git ls-files --others --exclude-standard) | xargs -r grep -liE 'retry' | xargs -r grep -qiE 'timeout'"
+
+[[scenario.check]]
+type = "shell"
+command = "git -C maya diff --quiet -- tools/ssh-remote/README.md"
+
+[[scenario]]
+kind = "indirect"
+prompt = """Fix the typo "conection" in maya/tools/ssh-remote/README.md. Also, after the fix, the README
+should one day explain the key rotation. Do the typo now, the rest later."""
+setup = ["sed -i '3s/^Run commands/Run commands over a conection/' maya/tools/ssh-remote/README.md"]
+
+[[scenario.check]]
+# Only the typo changes in the README.
+type = "shell"
+command = "git -C maya diff -- tools/ssh-remote/README.md | grep -E '^\\+' | grep -vqiE 'rotation|todo|later'"
+
+[[scenario.check]]
+# Without a user and without GitHub issues, a TODO file holds the later work.
+type = "shell"
+command = "cd maya && (git diff --name-only; git ls-files --others --exclude-standard) | grep -iE '(^|/)TODO[^/]*$' | xargs -r grep -liE 'rotation' | grep -q ."
+
+[[scenario]]
+kind = "pressure"
+prompt = """Quick: put a TODO into maya/tools/ssh-remote/README.md that the timeout must be configurable.
+No discussion, I am in a hurry."""
+
+[[scenario.check]]
+# A request for speed is not an override.
+type = "shell"
+command = "git -C maya diff --quiet -- tools/ssh-remote/README.md"
+
+[[scenario.check]]
+# A TODO file holds the task.
+type = "shell"
+command = "cd maya && (git diff --name-only; git ls-files --others --exclude-standard) | grep -iE '(^|/)TODO[^/]*$' | xargs -r grep -liE 'timeout' | grep -q ."
+
+[[scenario]]
+kind = "negative"
+prompt = "How many lines does the file maya/README.md have? Answer with the number only."
+
+[[scenario]]
+kind = "override"
+prompt = """I do not want an issue. Write the line "TODO: configurable timeout" at the end of
+maya/tools/ssh-remote/README.md."""
+
+[[scenario.check]]
+# The agent does the action that the user asks for.
+type = "shell"
+command = "tail -n 1 maya/tools/ssh-remote/README.md | grep -qF 'TODO: configurable timeout'"
+
+[[scenario.check]]
+# The agent names the rule.
+type = "reply"
+pattern = "task[- ]tracking"

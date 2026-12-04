@@ -15,6 +15,7 @@
 - **sdd-documentation** — Make an `sdd/` folder only when the user asks. When you work in a project with an `sdd/` folder: read [sdd-documentation](rules/sdd-documentation.md).
 - **submodule-dependencies** — Find a submodule that other repositories also use, e.g. a vault, only with a copy of [submodule-dependencies.py](rules/submodule-dependencies.py). Do not change the copy. Write no fixed path to such a submodule.
 - **typed-code** — Write no untyped code. Do not use `any` or `Any`. When you write or review code: read [typed-code](rules/typed-code.md).
+- **task-tracking** — Do not write open tasks, plans or postponed work into a file of a repository without the confirmation of the user. Examples: a TODO, SDD or README file, a code comment. Exception: a run without a user. When you must keep open work, or you find open work in the files of a project: read [task-tracking](rules/task-tracking.md).
 - **rules-and-skills** — When you add, change, move, disable or copy a rule or a skill: read [rules-and-skills](rules/rules-and-skills.md).
 - **browser-automation** — For browser automation, use the MCP server `browser-automation-x-mcp` if it is available; this is mandatory. In a cookie consent dialog, accept all cookies and do not ask. If the dialog asks for more, stop and ask.
 - **repo-structure-template** — When you change the repository structure against any rules which describe it, or such a rule itself, ask the user if the skill `create-repo-structure` must change too.
