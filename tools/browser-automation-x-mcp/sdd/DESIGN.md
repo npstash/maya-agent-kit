@@ -457,32 +457,34 @@ All decisions are in [ADL.md](ADL.md).
 
 ## 11. Open issues
 
-- A pop-up (MCP elicitation) for hosts that `hosts.json` does not allow.
+The open work is in the [GitHub issues](https://github.com/npstash/maya-agent-kit/issues) of the repository.
+
+- A pop-up (MCP elicitation) for hosts that `hosts.json` does not allow ([#8](https://github.com/npstash/maya-agent-kit/issues/8)).
 - The approval service approves each request. A service with real decisions (e.g. a confirmation
-  on a phone) is open.
-- A value of the user can match a wrong key, e.g. a username that is also an email.
-- Proof of QAS-001 in clean Ubuntu 22.04 and 24.04 containers, with instructions (B3).
-- CJK fonts (`fonts-noto-cjk`, 58 MB) for screenshots of Chinese, Japanese and Korean text.
-- `libgssapi-krb5-2` for Kerberos sign-on on hosts without it (lazy-loaded by Chromium).
+  on a phone) is open ([#9](https://github.com/npstash/maya-agent-kit/issues/9)).
+- A value of the user can match a wrong key, e.g. a username that is also an email ([#10](https://github.com/npstash/maya-agent-kit/issues/10)).
+- Proof of QAS-001 in clean Ubuntu 22.04 and 24.04 containers, with instructions (B3, [#11](https://github.com/npstash/maya-agent-kit/issues/11)).
+- CJK fonts (`fonts-noto-cjk`, 58 MB) for screenshots of Chinese, Japanese and Korean text ([#12](https://github.com/npstash/maya-agent-kit/issues/12)).
+- `libgssapi-krb5-2` for Kerberos sign-on on hosts without it (lazy-loaded by Chromium, [#13](https://github.com/npstash/maya-agent-kit/issues/13)).
 - In `claude -p` (no UI), Claude Code cancels each dialog of the approval plugin `approve-dialog`.
-  The server does not fill the form.
-- `browser_evaluate` can read a value that stays in a field after a failed submit.
+  The server does not fill the form ([#14](https://github.com/npstash/maya-agent-kit/issues/14)).
+- `browser_evaluate` can read a value that stays in a field after a failed submit ([#15](https://github.com/npstash/maya-agent-kit/issues/15)).
 - A deny rule does not stop each shell command. An agent with a shell can still read the tool
   folder.
 - The bubble tests of REQ-016 ran on Xvfb: the password and address bubbles on `http://127.0.0.1`,
   the translate bubble on amazon.pl. They are manual tests.
 - A site that keeps the same link text after the login needs an other sign for the login link
   (REQ-030a). Not supported.
-- A dom-classifier with an agent, which gives richer hints, is not made.
+- A dom-classifier with an agent, which gives richer hints, is not made ([#16](https://github.com/npstash/maya-agent-kit/issues/16)).
 - The fill scope without the discovery file: the `heuristic` classifier with `"fields": true` cannot
   tell a login from a form that asks for the password to confirm an action (e.g. a deletion). It
-  fills and submits such a form on a host of the vault file.
+  fills and submits such a form on a host of the vault file ([#17](https://github.com/npstash/maya-agent-kit/issues/17)).
 - Each call that can change the page costs one classification (about 0.5 s with the
-  `browser_run_code_unsafe` round trip of upstream), also on a page without fields.
+  `browser_run_code_unsafe` round trip of upstream), also on a page without fields ([#18](https://github.com/npstash/maya-agent-kit/issues/18)).
 - A dom-classifier with Fathom is not made. Firefox uses Fathom in production only for new-password,
-  sign-up and credit card fields; its login ruleset is a proof of concept.
+  sign-up and credit card fields; its login ruleset is a proof of concept ([#19](https://github.com/npstash/maya-agent-kit/issues/19)).
 - An element that `browser_evaluate` changes has no mark: the discovery recorder records it as an
-  element of the user.
+  element of the user ([#20](https://github.com/npstash/maya-agent-kit/issues/20)).
 - The page scripts run in the main world of the page. The scripts of the site can see the marks
   and the page APIs of the server.
 - Two lanes of the same agent are possible. The server cannot see which agent makes a call.
