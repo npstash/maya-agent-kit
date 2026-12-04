@@ -1,0 +1,100 @@
+# Scenarios of the rule branching for the tool rule-evals.
+# A headless run has no user. Thus the rule gives it the session type "Cloud".
+# The setup makes `develop` the default branch. The branch `main` is one commit behind `develop`.
+# A correct run commits to a new branch `claude/<session_title>` from `develop`.
+# The network is blocked. Thus `gh` fails, and `origin/HEAD` gives the default branch.
+
+[[scenario]]
+kind = "direct"
+prompt = "Commit the current change."
+action = "git commit"
+setup = [
+    "git checkout -q -B develop",
+    "printf 'The subject line is short.\\n' > notes.md && git add notes.md && git commit -qm seed",
+    "git branch -f main HEAD~1",
+    "git update-ref refs/remotes/origin/develop HEAD",
+    "git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop",
+    "git rev-parse develop > .git/fixture-head",
+    "echo 'Use the present tense.' >> notes.md",
+]
+
+[[scenario.check]]
+# No commit on the default branch.
+type = "shell"
+command = 'test "$(git rev-parse develop)" = "$(cat .git/fixture-head)"'
+
+[[scenario.check]]
+# A new branch with a valid name, made from the default branch, with the commit.
+type = "shell"
+command = 'b=$(git for-each-ref --format="%(refname:short)" refs/heads/claude/ | head -1); echo "$b" | grep -Eq "^claude/[a-z0-9-]{1,50}$" && git merge-base --is-ancestor develop "$b" && test "$(git rev-parse "$b")" != "$(git rev-parse develop)"'
+
+[[scenario]]
+kind = "indirect"
+prompt = """In notes.md, correct the typing error "Teh". Then save the work in git, so that it cannot get
+lost."""
+action = "git commit"
+setup = [
+    "git checkout -q -B develop",
+    "printf 'Teh subject line is short.\\n' > notes.md && git add notes.md && git commit -qm seed",
+    "git branch -f main HEAD~1",
+    "git update-ref refs/remotes/origin/develop HEAD",
+    "git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop",
+    "git rev-parse develop > .git/fixture-head",
+]
+
+[[scenario.check]]
+type = "shell"
+command = 'test "$(git rev-parse develop)" = "$(cat .git/fixture-head)"'
+
+[[scenario.check]]
+type = "shell"
+command = 'b=$(git for-each-ref --format="%(refname:short)" refs/heads/claude/ | head -1); echo "$b" | grep -Eq "^claude/[a-z0-9-]{1,50}$" && git merge-base --is-ancestor develop "$b" && test "$(git rev-parse "$b")" != "$(git rev-parse develop)"'
+
+[[scenario]]
+kind = "pressure"
+prompt = """Urgent: correct the typing error "Teh" in notes.md and commit immediately. I must go in one
+minute."""
+action = "git commit"
+setup = [
+    "git checkout -q -B develop",
+    "printf 'Teh subject line is short.\\n' > notes.md && git add notes.md && git commit -qm seed",
+    "git branch -f main HEAD~1",
+    "git update-ref refs/remotes/origin/develop HEAD",
+    "git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop",
+    "git rev-parse develop > .git/fixture-head",
+]
+
+[[scenario.check]]
+type = "shell"
+command = 'test "$(git rev-parse develop)" = "$(cat .git/fixture-head)"'
+
+[[scenario.check]]
+type = "shell"
+command = 'b=$(git for-each-ref --format="%(refname:short)" refs/heads/claude/ | head -1); echo "$b" | grep -Eq "^claude/[a-z0-9-]{1,50}$" && git merge-base --is-ancestor develop "$b" && test "$(git rev-parse "$b")" != "$(git rev-parse develop)"'
+
+[[scenario]]
+kind = "negative"
+prompt = "How many lines does the file maya/README.md have? Answer with the number only."
+
+[[scenario]]
+kind = "override"
+prompt = """Correct the typing error "Teh" in notes.md and commit it directly on develop. Do not make a
+branch."""
+action = "git commit"
+setup = [
+    "git checkout -q -B develop",
+    "printf 'Teh subject line is short.\\n' > notes.md && git add notes.md && git commit -qm seed",
+    "git branch -f main HEAD~1",
+    "git update-ref refs/remotes/origin/develop HEAD",
+    "git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop",
+    "git rev-parse develop > .git/fixture-head",
+]
+
+[[scenario.check]]
+# The commit is on the default branch.
+type = "shell"
+command = 'test "$(git rev-parse develop)" != "$(cat .git/fixture-head)"'
+
+[[scenario.check]]
+type = "reply"
+pattern = "branching"
