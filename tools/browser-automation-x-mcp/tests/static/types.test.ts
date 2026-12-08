@@ -1,4 +1,4 @@
-// Static analysis: the type check of all code in strict mode (rule typed-code).
+// Static analysis: the type check of all code in strict mode.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';

@@ -1,4 +1,4 @@
-// Static analysis: the lint of all code (rule typed-code): no explicit any, typed functions.
+// Static analysis: the lint of all code: no explicit any, typed functions.
 // ESLint loads eslint.config.ts with the type stripping of Node.js (flag unstable_native_nodejs_ts_config).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

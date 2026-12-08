@@ -19,7 +19,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
   temp folder of the OS, 0 test failures
 - **Related ADR:** —
 - **Verification (test):** `run.sh test` on WSL (done) and on GitHub runners (CI). MISSING: clean
-  container test for Ubuntu 22.04 and 24.04 (open item B3).
+  container test for Ubuntu 22.04 and 24.04 (open item B3, [#11](https://github.com/npstash/maya-agent-kit/issues/11)).
 
 ## QAS-002 — No masked value reaches the client
 
@@ -70,7 +70,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 - **Response:** The server forwards the call and the result.
 - **Response measure:** Added time per call < SERVER_OVERHEAD_MAX
 - **Related ADR:** —
-- **Verification (test):** MISSING: a measure of the time with and without the server (Playwright MCP alone)
+- **Verification (test):** MISSING: a measure of the time with and without the server (Playwright MCP alone, [#21](https://github.com/npstash/maya-agent-kit/issues/21))
 
 ---
 
@@ -78,11 +78,11 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 
 | ID | Attribute | Measure | ADR | Test |
 | :-: | :-: | :-: | :-: | :-: |
-| QAS-001 | Portability | 0 OS installs, 0 failures | — | `run.sh test`; MISSING: clean containers |
+| QAS-001 | Portability | 0 OS installs, 0 failures | — | `run.sh test`; MISSING: clean containers ([#11](https://github.com/npstash/maya-agent-kit/issues/11)) |
 | QAS-002 | Security | 0 masked values visible | — | `tests/functional/policy.test.ts` |
 | QAS-003 | Security | about:blank after a denied page | — | `tests/functional/policy.test.ts` |
 | QAS-004 | Security | 0 forwarded disabled calls | — | `tests/functional/policy.test.ts` |
-| QAS-005 | Performance | < SERVER_OVERHEAD_MAX | — | MISSING |
+| QAS-005 | Performance | < SERVER_OVERHEAD_MAX | — | MISSING ([#21](https://github.com/npstash/maya-agent-kit/issues/21)) |
 
 ## Default values
 

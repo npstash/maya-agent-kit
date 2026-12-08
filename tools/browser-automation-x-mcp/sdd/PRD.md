@@ -74,14 +74,14 @@ See [SRS.md](SRS.md).
 
 ## 7. User stories (living layer — GitHub Issues)
 
-| # | Story | Requirements | Milestone | Status | Link |
-| :-: | :-: | :-: | :-: | :-: | :-: |
-| 1 | As an agent, I use the browser tools of the server. | REQ-001–REQ-004 | v1 | done | MISSING: issue |
-| 2 | As a user, I run the server on Ubuntu without root and without OS installs. | REQ-010–REQ-015 | v2 | done | MISSING: issue |
-| 3 | As a user, I disable dangerous tools, and the agent sees why a call fails. | REQ-020, REQ-021 | v2 | done | MISSING: issue |
-| 4 | As a user, I give form values from the vault, a file or a dialog; the server fills and submits the forms of configured pages, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | v3 | done | MISSING: issue |
-| 5 | As a user, I block hosts and keep a list of the opened hosts. | REQ-040–REQ-043 | v2 | done | MISSING: issue |
-| 6 | As a user, I read a log of each call without secrets. | REQ-050, REQ-051 | v1 | done | MISSING: issue |
-| 7 | As a user, I run a headed browser on a server without a display, and sites that block a headless browser accept it. | REQ-015, REQ-017, REQ-018 | v2 | done | MISSING: issue |
-| 8 | As a user, I fill a form one time with the discovery recorder on; it writes the fields with the keys of my values, and later runs fill the form without a manual config. | REQ-031, REQ-039, REQ-039a, REQ-039b | v4 | done | MISSING: issue |
-| 9 | As a user, I approve a fill with values of the vault before the server fills the form. | REQ-036a–REQ-036c | v4 | done | MISSING: issue |
+| # | Story | Requirements | Milestone | Link |
+| :-: | :-: | :-: | :-: | :-: |
+| 1 | As an agent, I use the browser tools of the server. | REQ-001–REQ-004 | v1 | — |
+| 2 | As a user, I run the server on Ubuntu without root and without OS installs. | REQ-010–REQ-015 | v2 | — |
+| 3 | As a user, I disable dangerous tools, and the agent sees why a call fails. | REQ-020, REQ-021 | v2 | — |
+| 4 | As a user, I give form values from the vault, a file or a dialog; the server fills and submits the forms of configured pages, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | v3 | — |
+| 5 | As a user, I block hosts and keep a list of the opened hosts. | REQ-040–REQ-043 | v2 | — |
+| 6 | As a user, I read a log of each call without secrets. | REQ-050, REQ-051 | v1 | — |
+| 7 | As a user, I run a headed browser on a server without a display, and sites that block a headless browser accept it. | REQ-015, REQ-017, REQ-018 | v2 | — |
+| 8 | As a user, I fill a form one time with the discovery recorder on; it writes the fields with the keys of my values, and later runs fill the form without a manual config. | REQ-031, REQ-039, REQ-039a, REQ-039b | v4 | — |
+| 9 | As a user, I approve a fill with values of the vault before the server fills the form. | REQ-036a–REQ-036c | v4 | — |
