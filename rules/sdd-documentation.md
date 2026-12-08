@@ -41,6 +41,9 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - List each test of the project in it, in the category of the test, with its description and the item that it verifies.
 - Write in each description what the test does, what it checks and the expected behaviour. Read the code of the test for it. Do not repeat the name of the test.
 - Write the full procedure of each manual test: the preconditions, the numbered steps and the expected result of each step.
+- Describe only the tests and their procedures. Do not write a test result, the state of a test (e.g. done, not done, passed, failed) or the date of a run.
+- Do not link a GitHub issue from `STP.md`. Mark a planned test only with **MISSING:**.
+- Do not write an issue that asks for a change of `STP.md` when the issue closes, e.g. a result or the removal of a link.
 - When you add, change or remove a test, update `STP.md` in the same commit.
 
 ## Values
