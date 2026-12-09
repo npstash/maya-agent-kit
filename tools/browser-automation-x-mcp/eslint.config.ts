@@ -1,4 +1,4 @@
-// Lint of the static analysis phase: no explicit any, typed functions.
+// Lint of the static analysis phase (rule typed-code): no explicit any, typed functions.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 

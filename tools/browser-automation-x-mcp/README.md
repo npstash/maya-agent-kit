@@ -515,7 +515,7 @@ path installs the dev packages: TypeScript and ESLint. Each test uses a copy of 
 committed config and the real storage state stay unchanged. The test client opens a lane and gives
 it in each call.
 
-- [tests/static/](tests/static/): `tsc --noEmit` and ESLint.
+- [tests/static/](tests/static/): `tsc --noEmit` and ESLint (rule typed-code).
 - [tests/unit/policy.test.ts](tests/unit/policy.test.ts): `server.json`, `hosts.json`, host access, tool
   switches, URL patterns, the plugin host (values, approvals, keys of a value, scrub), the discovery
   file, and the plugins (the vault through the test double in

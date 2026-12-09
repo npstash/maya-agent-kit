@@ -1,4 +1,4 @@
-# Code standards
+# Typed code
 
 This rule covers Python and TypeScript. It does not cover shell scripts. Do not add a linter for a shell script.
 
@@ -8,29 +8,6 @@ This rule covers Python and TypeScript. It does not cover shell scripts. Do not 
 - Declare each exposed interface separately from its implementation: an interface or an
   abstract class, then a class that implements it. An exposed interface is an API that another
   component, project or process uses. An internal class needs no interface.
-
-## Patterns
-
-- Use a known design pattern where it fits the problem. Examples: GoF patterns, enterprise
-  integration patterns, architecture patterns, concurrency patterns.
-- Use the patterns and the structure that the project already has.
-
-## Interfaces
-
-- Name each exposed interface after its role for the caller, e.g. "credential store". Do not
-  name it after its mechanism, e.g. "chain" or "bridge".
-- Hide the internal structure behind the interface. Do not export internal parts, e.g. the
-  handlers of a chain.
-- Let the caller select a behaviour with a method or a parameter. Do not make the caller select
-  an implementation class.
-- Give each frequent configuration a preset that returns the finished object.
-- Keep the construction out of the product. A product does not give its own builder or factory.
-
-## Comments
-
-- Write in a comment only what the code does and why.
-- Do not refer to a decision, an ADL entry, an ADR, a document, an SDD, a rule or another
-  earlier artifact.
 
 ## Same code for the type checker and the run
 

@@ -14,7 +14,7 @@
 - **architecture-decision-log** — When the user accepts an architecture decision or a business rule, or you change an `ADL.md` or an ADR: read [architecture-decision-log](rules/architecture-decision-log.md).
 - **sdd-documentation** — Make an `sdd/` folder only when the user asks. When you work in a project with an `sdd/` folder: read [sdd-documentation](rules/sdd-documentation.md).
 - **submodule-dependencies** — Find a submodule that other repositories also use, e.g. a vault, only with a copy of [submodule-dependencies.py](rules/submodule-dependencies.py). Do not change the copy. Write no fixed path to such a submodule.
-- **code-standards** — Write no untyped code. Do not use `any` or `Any`. Do not refer to decisions or documents in a code comment. When you write or review code: read [code-standards](rules/code-standards.md).
+- **typed-code** — Write no untyped code. Do not use `any` or `Any`. When you write or review code: read [typed-code](rules/typed-code.md).
 - **task-tracking** — Do not write open tasks, plans or postponed work into a file of a repository without the confirmation of the user. Examples: a TODO, SDD or README file, a code comment. Exception: a run without a user. When you must keep open work, or you find open work in the files of a project: read [task-tracking](rules/task-tracking.md).
 - **rules-and-skills** — When you add, change, move, disable or copy a rule or a skill: read [rules-and-skills](rules/rules-and-skills.md).
 - **browser-automation** — For browser automation, use the MCP server `browser-automation-x-mcp` if it is available; this is mandatory. In a cookie consent dialog, accept all cookies and do not ask. If the dialog asks for more, stop and ask.

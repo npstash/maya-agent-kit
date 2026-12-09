@@ -211,7 +211,7 @@ def test_evaluator_writes_a_record_for_each_run(tmp_path: Path) -> None:
 
 
 def test_static_types() -> None:
-    """The static analysis: mypy in strict mode."""
+    """The static analysis: mypy in strict mode (rule typed-code)."""
     cache: Path = TOOL_DIR / ".local_assets" / "mypy-cache"
     command: list[str] = [sys.executable, "-m", "mypy", "--strict", "--cache-dir", str(cache), "src", "tests"]
     done: subprocess.CompletedProcess[str] = subprocess.run(command, cwd=TOOL_DIR, capture_output=True, text=True)
