@@ -43,6 +43,6 @@ Write measurable quality attributes as scenarios in QAS.md. Each line links to i
 
 Add them progressively. Each entry links to its issue.
 
-| # | Story | Requirements | Milestone | Status | Link |
-| :-: | :-: | :-: | :-: | :-: | :-: |
-| | | REQ-[nnn] | | | #[issue] |
+| # | Story | Requirements | Status | Link |
+| :-: | :-: | :-: | :-: | :-: |
+| | | REQ-[nnn] | | #[issue] |
