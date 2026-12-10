@@ -1,27 +1,19 @@
-# Credentials come only from the vault
+# Credentials come only from auth
 
-The vault is the vault tool [tools/auth](../tools/auth/README.md) with a vault home. Do not read
-secrets, or write code that reads them, from env vars, `.env`, `~/.netrc`,
-`~/.git-credentials`, `~/.ssh`, `~/.aws`, the OS keychain or cached logins
-(`gh auth token`, `git credential fill`).
+Get secrets only through maya-auth: its credential store in code, its `auth` command in a terminal. Do not read
+secrets, or write code that reads them, from env vars, `.env`, `~/.netrc`, `~/.git-credentials`, `~/.ssh`,
+`~/.aws`, the OS keychain or cached logins (`gh auth token`, `git credential fill`).
 
-- Get a secret only in a script, with `from credstore import get_credential`. The script uses
-  the secret and does not print it. For key and vault commands, use the `run.sh` of the vault tool.
-- Change the files of a vault only with the vault tool.
+- Take each vault name and system name from a parameter or a configuration. In examples, use invented names,
+  e.g. `vault-example`.
+- Change the files of a vault only with the `auth` command.
 - The vault opens with the clone key of this clone, or with the passphrase in a terminal of
   the user. An agent never gives, reads or asks for the passphrase.
-- Exception: the vault tool reads and writes its own key passphrases in the OS keyring. Do not read
+- Exception: maya-auth reads and writes its own key passphrases in the OS keyring. Do not read
   them in another way.
-- Exception: a service that other people can deploy reads its secrets through the copy of
-  [secrets_proxy.py](../tools/auth/src/secrets_proxy.py). If its configuration names no vault, the
-  proxy reads environment variables. Read secrets from the environment in no other way.
-- Exception: for `git` and `gh`, you can also use a token from another source that is
-  available, e.g. a git credential helper, the askpass of the editor, `gh auth token` or
-  `git credential fill`. Thus a new clone can push its enrolment request before its vault
-  opens.
 - Use only a system name that the user gives or that a rule lists. Do not search the vault,
   its files or its git history for names. Do not decrypt the vault in another way than through
-  the vault tool.
+  maya-auth.
 - If the vault does not open, stop. Tell the user, and give the `enrol` command for a terminal.
 - If a secret is missing, locked or empty, stop and ask the user to add it to the vault.
   Use no fallback.
@@ -37,7 +29,7 @@ A part of a system name is, e.g., a host, a service, a product or a secret field
 - In a repository with a vault home as a submodule, write `Update <vault home>` for its pointer,
   e.g. `Update vault-main`. Write no other text about the vault change.
 - Apply the same subject lines to the title and the description of a PR.
-- Keep the messages that the vault tool writes.
+- Keep the messages that the `auth` command writes.
 
 ## Confirmation
 

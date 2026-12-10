@@ -28,7 +28,7 @@ agents (section 9).
 - Constraints:
   - The tool lives in the `maya-agent-kit` container. It writes files only into its folder (rules
     nothing-outside-repo, per-project-runtimes).
-  - Secrets come only from the vault tool `maya/tools/auth` (rule credentials-from-vault).
+  - Secrets come only from the credential store of maya-auth.
   - No OS package installs, no root.
   - The client starts the server as a child process (stdio).
 

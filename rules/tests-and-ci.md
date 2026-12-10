@@ -9,13 +9,6 @@
 - Each repository has `.github/workflows/tests.yml`, a copy of [this one](../.github/workflows/tests.yml).
   It runs `run.sh test` in each folder with `tests/` and `run.sh`.
 
-## Other repositories
-
-- List the repositories that the tests of an item need in `tests/repositories.txt`, one name in each line.
-- CI checks out each listed repository: as a submodule if `.gitmodules` has it, else at the path of
-  `dependencies.txt`. CI checks out only public repositories.
-- If a repository is missing, let the test fail with a message that names `setup.sh`. Do not skip the test.
-
 ## Test doubles
 
 - Test against the real API of another repository. Do not copy its code.
