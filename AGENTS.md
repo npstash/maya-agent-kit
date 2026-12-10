@@ -8,6 +8,7 @@
 - **agent-identity** — @rules/agent-identity.md
 - **per-project-runtimes** — Never change a global runtime. When you make or change a runtime, dependencies or a `run.sh`: read [per-project-runtimes](rules/per-project-runtimes.md).
 - **branching** — Never commit to the default branch without the confirmation of the user. When you commit, push or open a PR: read [branching](rules/branching.md).
+- **request-scope** — Spend tokens only on what the request needs. If the user only asks a question, answer it and change nothing. Run no analysis, scan or change that is not needed or confirmed. Choose the shortest equivalent answer.
 - **versioning** — In a version X.Y.Z, increase X only when the user asks. Increase Y only in a PR or with the confirmation of the user. In a session with a user, increase Z only with the confirmation of the user.
 - **tests-and-ci** — Tests write only into `.local_assets/`. When you write, change or run tests or CI: read [tests-and-ci](rules/tests-and-ci.md).
 - **credentials-from-vault** — Get secrets only from the vault. Never write a secret into a transcript, log or file. Never ask for one in chat. Never write a system name of a vault, or a part of it, into a commit message or a PR. When a task needs a secret, authentication, or a vault or enrolment action, or you commit a change of a vault home or of its submodule pointer: read [credentials-from-vault](rules/credentials-from-vault.md).
