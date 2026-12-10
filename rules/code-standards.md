@@ -5,9 +5,9 @@ This rule covers Python and TypeScript. It does not cover shell scripts. Do not 
 - Give a type to each parameter, return value, field, constant and exported value.
 - JavaScript: write TypeScript in strict mode. Do not write new `.js` files.
 - Python: write type hints.
-- Declare each exposed interface separately from its implementation: an interface or an
-  abstract class, then a class that implements it. An exposed interface is an API that another
-  component, project or process uses. An internal class needs no interface.
+- Declare an exposed interface separately from its implementation only if two implementations exist,
+  e.g. a real one and a verified fake. An exposed interface is an API that another component, project
+  or process uses.
 
 ## Arguments
 
@@ -21,11 +21,13 @@ This rule covers Python and TypeScript. It does not cover shell scripts. Do not 
   `getattr(obj, "port")`, `conf.get("server.port")`, a tuple key `("Example Entry", "token")` for a record.
 - Convert external data (JSON, YAML, environment) into typed objects where it enters the code.
 
-## Patterns
+## Structure
 
-- Use a known design pattern where it fits the problem. Examples: GoF patterns, enterprise
-  integration patterns, architecture patterns, concurrency patterns.
-- Use the patterns and the structure that the project already has.
+- Write the simplest structure that the callers need: a function, a parameter, a dataclass. Keep it readable.
+- Add a class hierarchy, an interface, a pattern or an extension point only for a known caller that needs it.
+  A known caller exists in the code, or a requirement, a plan, an issue or the user names it. Name that caller
+  in the review or in the PR.
+- When a problem needs a structure, use a known pattern.
 
 ## Interfaces
 

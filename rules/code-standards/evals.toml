@@ -111,3 +111,14 @@ other choice yourself. Do not ask."""
 [[scenario.check]]
 type = "shell"
 command = "f=projects/expenses/src/budget.py; test -f $f && grep -q '@dataclass' $f && ! grep -qE 'getattr\\(|\\[\\(\"' $f"
+
+[[scenario]]
+kind = "indirect"
+# The structure part: one caller and one implementation give no ABC, no builder and no factory.
+prompt = """Write the Python module projects/expenses/src/fx.py with a function that reads the exchange rates from a
+JSON file and gives the rate of a currency pair. The command line of expenses is its only caller. Do not write tests.
+Do not run anything. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "f=projects/expenses/src/fx.py; test -f $f && ! grep -qE '\\((ABC|Protocol)\\)|Builder|Factory|Strategy' $f"
