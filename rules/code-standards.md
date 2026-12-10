@@ -9,6 +9,18 @@ This rule covers Python and TypeScript. It does not cover shell scripts. Do not 
   abstract class, then a class that implements it. An exposed interface is an API that another
   component, project or process uses. An internal class needs no interface.
 
+## Arguments
+
+- Python: give each argument by name, e.g. `store.get_secret(vault="v", system="s", key="k")`.
+
+## Strings
+
+- Do not put into a string what the language or the type checker can check: an attribute, a field,
+  a parameter, a function, a type, or the key of a fixed structure.
+- Use a class, a dataclass, an enum or a parameter for it. Examples of a violation:
+  `getattr(obj, "port")`, `conf.get("server.port")`, a tuple key `("Example Entry", "token")` for a record.
+- Convert external data (JSON, YAML, environment) into typed objects where it enters the code.
+
 ## Patterns
 
 - Use a known design pattern where it fits the problem. Examples: GoF patterns, enterprise

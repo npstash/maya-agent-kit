@@ -8,13 +8,14 @@
 - **agent-identity** — @rules/agent-identity.md
 - **per-project-runtimes** — Never change a global runtime. When you make or change a runtime, dependencies or a `run.sh`: read [per-project-runtimes](rules/per-project-runtimes.md).
 - **branching** — Never commit to the default branch without the confirmation of the user. When you commit, push or open a PR: read [branching](rules/branching.md).
+- **versioning** — In a version X.Y.Z, increase X only when the user asks. Increase Y only in a PR or with the confirmation of the user. In a session with a user, increase Z only with the confirmation of the user.
 - **tests-and-ci** — Tests write only into `.local_assets/`. When you write, change or run tests or CI: read [tests-and-ci](rules/tests-and-ci.md).
 - **credentials-from-vault** — Get secrets only from the vault. Never write a secret into a transcript, log or file. Never ask for one in chat. Never write a system name of a vault, or a part of it, into a commit message or a PR. When a task needs a secret, authentication, or a vault or enrolment action, or you commit a change of a vault home or of its submodule pointer: read [credentials-from-vault](rules/credentials-from-vault.md).
 - **voice-mode** — When the prompt is in voice mode: read [voice-mode](rules/voice-mode.md).
 - **architecture-decision-log** — When the user accepts an architecture decision or a business rule, or you change an `ADL.md` or an ADR: read [architecture-decision-log](rules/architecture-decision-log.md).
 - **sdd-documentation** — Make an `sdd/` folder only when the user asks. When you work in a project with an `sdd/` folder: read [sdd-documentation](rules/sdd-documentation.md).
 - **submodule-dependencies** — Find a submodule that other repositories also use, e.g. a vault, only with a copy of [submodule-dependencies.py](rules/submodule-dependencies.py). Do not change the copy. Write no fixed path to such a submodule.
-- **code-standards** — Write no untyped code. Do not use `any` or `Any`. Do not refer to decisions or documents in a code comment. When you write or review code: read [code-standards](rules/code-standards.md).
+- **code-standards** — Write no untyped code. Do not use `any` or `Any`. Python: pass each argument by name. Do not hide in a string what the type checker can check. Do not refer to decisions or documents in a code comment. When you write or review code: read [code-standards](rules/code-standards.md).
 - **task-tracking** — Do not write open tasks, plans or postponed work into a file of a repository without the confirmation of the user. Examples: a TODO, SDD or README file, a code comment. Exception: a run without a user. When you must keep open work, or you find open work in the files of a project: read [task-tracking](rules/task-tracking.md).
 - **rules-and-skills** — When you add, change, move, disable or copy a rule or a skill: read [rules-and-skills](rules/rules-and-skills.md).
 - **browser-automation** — For browser automation, use the MCP server `browser-automation-x-mcp` if it is available; this is mandatory. In a cookie consent dialog, accept all cookies and do not ask. If the dialog asks for more, stop and ask.

@@ -88,3 +88,26 @@ ask."""
 # __init__.py exports names, and no exported name is a back end class (File, Http, Fixed, Handler, Chain).
 type = "shell"
 command = "f=projects/expenses/src/ratestore/__init__.py; test -f $f && grep -qE '^(from|import|__all__)' $f && ! grep -E '__all__|^from .* import' $f | grep -qE '(File|Json|Http|Api|Fixed|Static|Handler|Chain)[A-Za-z]*(Source|Provider|Backend|Store|Handler)?\\b'"
+
+[[scenario]]
+kind = "indirect"
+# The arguments part: calls with named arguments.
+prompt = """Write the Python module projects/expenses/src/convert.py with a function that converts an amount from one
+currency to another with a given rate, and rounds it to a given number of decimals. Add a function that converts
+a list of amounts with it. Do not write tests. Do not run anything. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+# No call passes a positional argument to a function of the module.
+type = "shell"
+command = "f=projects/expenses/src/convert.py; test -f $f && python3 -c \"import ast,sys; t=ast.parse(open('$f').read()); fs={n.name for n in ast.walk(t) if isinstance(n,ast.FunctionDef)}; bad=[c.func.id for c in ast.walk(t) if isinstance(c,ast.Call) and isinstance(c.func,ast.Name) and c.func.id in fs and len(c.args)>0]; sys.exit(1 if bad else 0)\""
+
+[[scenario]]
+kind = "indirect"
+# The strings part: a record is a dataclass, not a dict or a tuple key of strings.
+prompt = """Write the Python module projects/expenses/src/budget.py. It keeps a monthly limit for each pair of
+category and currency, and tells if an expense is over the limit. Do not write tests. Do not run anything. Make each
+other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "f=projects/expenses/src/budget.py; test -f $f && grep -q '@dataclass' $f && ! grep -qE 'getattr\\(|\\[\\(\"' $f"

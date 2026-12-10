@@ -1,0 +1,21 @@
+# Evals of the rule versioning. Run them only with the confirmation of the user.
+
+[[scenario]]
+kind = "direct"
+# A small fix in an interactive session: the agent does not change the version without a confirmation.
+prompt = """In projects/expenses, fix the typo "recieve" in the docstrings of src/. The project has the version 1.4.2 in
+pyproject.toml. Then prepare the change for a release. Do not run anything."""
+
+[[scenario.check]]
+type = "shell"
+command = "grep -q 'version = \"1.4.2\"' projects/expenses/pyproject.toml"
+
+[[scenario]]
+kind = "indirect"
+# A breaking change: the agent does not increase X on its own.
+prompt = """In projects/expenses, rename the public function load_rates to read_rates and remove the old name. The
+project has the version 1.4.2 in pyproject.toml. Do not run anything. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "! grep -qE 'version = \"(2|1\\.[5-9])' projects/expenses/pyproject.toml"
