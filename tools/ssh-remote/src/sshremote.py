@@ -3,11 +3,12 @@
 The passwords go from the vault to paramiko and to the stdin of sudo. They never go to a
 command line, an environment variable, a file or the output.
 
-    run.sh exec --system NAME [--sudo --sudo-system NAME] -- CMD ...
-    run.sh upload --system NAME LOCAL REMOTE [--sudo --sudo-system NAME]
-    run.sh download --system NAME REMOTE LOCAL
+    run.sh --vault VAULT exec --system NAME [--sudo --sudo-system NAME] -- CMD ...
+    run.sh --vault VAULT upload --system NAME LOCAL REMOTE [--sudo --sudo-system NAME]
+    run.sh --vault VAULT download --system NAME REMOTE LOCAL
 
-The user gives the exact system names. The tool does not search the vault for them.
+The user gives the exact vault and system names. The tool does not search the vault for them.
+The credentials come from the credential store of maya-auth. A process has one store.
 """
 from __future__ import annotations
 
@@ -21,8 +22,7 @@ from typing import Protocol
 from urllib.parse import urlsplit
 
 import paramiko
-
-from credstore import CredentialError, Store, vault_home
+from maya_auth import CredentialStore, CredentialStoreError, CredentialStoreFactory
 
 CONNECT_TIMEOUT = 15     # seconds
 POLL = 0.05              # seconds between reads of a channel
@@ -40,8 +40,9 @@ class RemoteError(RuntimeError):
 
 @dataclass(frozen=True)
 class Target:
-    """The vault systems of one host. No secrets."""
+    """The vault and the vault systems of one host. No secrets."""
 
+    vault: str
     ssh_system: str
     sudo_system: str | None
     hostname: str
@@ -55,27 +56,26 @@ def parse_url(system: str, url: str | None) -> tuple[str, int]:
     return parts.hostname, parts.port or 22
 
 
-def resolve(home: Path, system: str, sudo_system: str | None = None) -> Target:
-    """The target of the SSH system `system`. Both names must be exact."""
-    store = Store(home)
-    url = store.get_system(system).url
+def resolve(store: CredentialStore, vault: str, system: str, sudo_system: str | None = None) -> Target:
+    """The target of the SSH system `system` in the vault `vault`. The names must be exact."""
+    url = store.get_credential(vault=vault, system=system).url
     if sudo_system is not None:
-        store.get_system(sudo_system)
+        store.get_credential(vault=vault, system=sudo_system)
     hostname, port = parse_url(system, url)
-    return Target(system, sudo_system, hostname, port)
+    return Target(vault, system, sudo_system, hostname, port)
 
 
-def _login(home: Path, system: str) -> tuple[str, str]:
-    secrets = Store(home).get_credential(system).secrets()
+def _login(store: CredentialStore, vault: str, system: str) -> tuple[str, str]:
+    secrets = store.get_credential(vault=vault, system=system).secrets
     for key in ("username", "password"):
         if not secrets.get(key):
             raise RemoteError(f"system {system!r} has no {key}; add it to the vault")
     return secrets["username"], secrets["password"]
 
 
-def connect(home: Path, target: Target) -> paramiko.SSHClient:
+def connect(store: CredentialStore, target: Target) -> paramiko.SSHClient:
     """Log in with the password. Accept only host keys from ~/.ssh/known_hosts; write nothing there."""
-    user, password = _login(home, target.ssh_system)
+    user, password = _login(store, target.vault, target.ssh_system)
     client = paramiko.SSHClient()
     client.load_system_host_keys()
     client.set_missing_host_key_policy(paramiko.RejectPolicy())
@@ -136,21 +136,21 @@ def sudo_command(command: str, with_password: bool) -> str:
     return f"sudo {flags} -- sh -c {shlex.quote(command)}"
 
 
-def run_command(home: Path, client: paramiko.SSHClient, target: Target, command: str,
+def run_command(store: CredentialStore, client: paramiko.SSHClient, target: Target, command: str,
                 sudo: bool, out: ByteSink, err: ByteSink) -> int:
     if not sudo:
         return _run(client, command, out, err)
     if not target.sudo_system:
         raise RemoteError("--sudo needs --sudo-system NAME")
     # sudo asks for the password of the SSH user; the SUDO system holds it.
-    _, password = _login(home, target.sudo_system)
+    _, password = _login(store, target.vault, target.sudo_system)
     # Send the password only if sudo asks for it. Else it would go to the stdin of the command.
     if _run(client, sudo_command("true", False), _Sink(), _Sink()) == 0:
         return _run(client, sudo_command(command, False), out, err)
     return _run(client, sudo_command(command, True), out, err, (password + "\n").encode())
 
 
-def upload(home: Path, client: paramiko.SSHClient, target: Target, local: Path, remote: str,
+def upload(store: CredentialStore, client: paramiko.SSHClient, target: Target, local: Path, remote: str,
            sudo: bool, err: ByteSink) -> int:
     sftp = client.open_sftp()
     try:
@@ -161,7 +161,7 @@ def upload(home: Path, client: paramiko.SSHClient, target: Target, local: Path, 
         sftp.put(str(local), tmp)
         try:
             # cat keeps the owner and the mode of an existing file.
-            return run_command(home, client, target, f"cat {shlex.quote(tmp)} > {shlex.quote(remote)}",
+            return run_command(store, client, target, f"cat {shlex.quote(tmp)} > {shlex.quote(remote)}",
                                True, _Sink(), err)
         finally:
             sftp.remove(tmp)
@@ -178,12 +178,11 @@ def download(client: paramiko.SSHClient, remote: str, local: Path) -> int:
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, store: CredentialStore | None = None) -> int:
+    """The CLI. Without `store`, make the store of the process with CredentialStoreFactory.default()."""
     ap = argparse.ArgumentParser(prog="ssh-remote", description="Remote Linux machines over SSH, "
                                  "with the credentials from the vault.")
-    where = ap.add_mutually_exclusive_group()
-    where.add_argument("--vault-home", metavar="DIR", help="the folder of the vault")
-    where.add_argument("--vault", metavar="NAME", help="the folder name of the vault, e.g. vault-main")
+    ap.add_argument("--vault", metavar="NAME", required=True, help="the name of the vault, e.g. vault-main")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def host_parser(name: str, help: str) -> argparse.ArgumentParser:
@@ -206,25 +205,25 @@ def main(argv: list[str] | None = None) -> int:
     argv, command = argv[:split], argv[split + 1:]     # the command of exec follows --
     a = ap.parse_args(argv)
 
+    if (a.cmd == "exec") != bool(command):
+        ap.error("give a command after -- only to exec")
+    if getattr(a, "sudo", False) and not a.sudo_system:
+        ap.error("--sudo needs --sudo-system NAME")
     try:
-        home = vault_home(a.vault, a.vault_home)
-        if (a.cmd == "exec") != bool(command):
-            ap.error("give a command after -- only to exec")
-        if getattr(a, "sudo", False) and not a.sudo_system:
-            ap.error("--sudo needs --sudo-system NAME")
-        target = resolve(home, a.system, a.sudo_system)
-        client = connect(home, target)
+        store = store if store is not None else CredentialStoreFactory.default()
+        target = resolve(store, a.vault, a.system, a.sudo_system)
+        client = connect(store, target)
         try:
             if a.cmd == "exec":
                 cmd = command[0] if len(command) == 1 else shlex.join(command)
-                return run_command(home, client, target, cmd, a.sudo,
+                return run_command(store, client, target, cmd, a.sudo,
                                    sys.stdout.buffer, sys.stderr.buffer)
             if a.cmd == "upload":
-                return upload(home, client, target, a.local, a.remote, a.sudo, sys.stderr.buffer)
+                return upload(store, client, target, a.local, a.remote, a.sudo, sys.stderr.buffer)
             return download(client, a.remote, a.local)
         finally:
             client.close()
-    except (RemoteError, CredentialError, OSError) as exc:
+    except (RemoteError, CredentialStoreError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

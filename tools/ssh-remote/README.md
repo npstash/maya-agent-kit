@@ -1,7 +1,8 @@
 # tools/ssh-remote — remote Linux machines over SSH
 
 Run commands on a remote Linux machine, and copy files to and from it. The credentials
-come from the [vault](../auth/README.md). Code: [src/sshremote.py](src/sshremote.py).
+come from the credential store of [maya-auth](https://github.com/npstash/maya-auth).
+Code: [src/sshremote.py](src/sshremote.py).
 Decisions: [ADL.md](ADL.md).
 
 ## Commands
@@ -11,13 +12,15 @@ run.sh exec --system NAME [--sudo --sudo-system NAME] -- CMD ...   # run CMD; th
 run.sh upload --system NAME LOCAL REMOTE [--sudo --sudo-system NAME]   # copy a local file to the host
 run.sh download --system NAME REMOTE LOCAL                         # copy a file from the host
 run.sh --vault NAME ...                                            # the vault, e.g. vault-main; necessary
-run.sh --vault-home DIR ...                                        # or the folder of the vault
 ```
 
 - `exec` writes the stdout and the stderr of the remote command.
 - One argument after `--` is a shell command line, e.g. `-- 'ls | wc -l'`. More arguments
   are quoted one by one.
 - `--system` and `--sudo-system` give the exact names of the vault systems. See "Vault entries".
+- The process has one credential store: `CredentialStoreFactory.default()` of maya-auth. The store
+  finds the vault `vaults/<NAME>` from the working folder upwards. Thus run the tool in the repository
+  that holds the vault.
 
 ## Vault entries
 
@@ -50,4 +53,6 @@ run.sh --vault-home DIR ...                                        # or the fold
 
 ## Python
 
-`run.sh` adds `src/` and `../auth/src` to `PYTHONPATH`. Tests: `run.sh test`.
+`run.sh` makes `.venv/` from `requirements.txt` and adds `src/` to `PYTHONPATH`. The requirements pin
+the wheel of maya-auth by the URL of its release. Tests: `run.sh test`. The tests use one fake store
+of maya-auth for the whole test process.

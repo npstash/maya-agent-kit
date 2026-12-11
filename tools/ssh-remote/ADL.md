@@ -14,3 +14,7 @@
 - 20261101-14 Opus-5.5 2c0de445e142 Remove the HOST argument; the host comes only from the url of the SSH system
 - 20261101-15 Nestor 2c0de445e142 The CLI needs --vault NAME or --vault-home DIR; there is no default vault
 - 20261101-16 Opus-5.5 2c0de445e142 Find the vault with vault_home() of the vault tool; remove the copy of the reference lookup code
+- 20261211-01 Nestor cef3b5790c74 The tool uses maya-auth 0.0.5, pinned by its release URL in its own requirements.txt and venv, instead of tools/auth
+- 20261211-02 Nestor cef3b5790c74 The process has one credential store of CredentialStoreFactory.default(); get_credential gives the login secrets, and its url gives the host
+- 20261211-03 Nestor cef3b5790c74 The tests use one fake store of maya-auth for the whole test process
+- 20261211-04 Opus-5.5 cef3b5790c74 Remove --vault-home; --vault is required, and the store finds vaults/<name> from the working folder upwards

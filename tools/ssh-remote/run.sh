@@ -3,7 +3,7 @@
 # `run.sh test` runs the project's tests, pulling in requirements-dev.txt on demand.
 set -euo pipefail
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-export PYTHONPATH="$dir/src:$dir/../auth/src"
+export PYTHONPATH="$dir/src"
 if ! cmp -s "$dir/requirements.txt" "$dir/.venv/requirements.txt" 2>/dev/null; then
     [[ -x "$dir/.venv/bin/python" ]] || python3 -m venv "$dir/.venv"
     "$dir/.venv/bin/python" -m pip install --quiet -r "$dir/requirements.txt"

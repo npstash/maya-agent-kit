@@ -16,7 +16,7 @@ Use the [ssh-remote tool](../../tools/ssh-remote/README.md).
 1. Get the exact name of the SSH system from the user, e.g. `NUC15 SSH in LAN`. For root, get
    also the name of the sudo system, e.g. `NUC15 SUDO`. Do not search the vault for names.
    Get also the vault, e.g. `vault-main`. Each command needs `--vault <vault>` after `run.sh`.
-   The commands below leave it out.
+   The commands below leave it out. Run the commands in the repository that holds the vault.
 2. Run a command: `$TOOL/run.sh exec --system "SSH NAME" -- 'CMD'`. For root, add
    `--sudo --sudo-system "SUDO NAME"`.
 3. Copy a file: `$TOOL/run.sh upload --system "SSH NAME" LOCAL REMOTE [--sudo --sudo-system "SUDO NAME"]`
@@ -35,9 +35,9 @@ For each error: stop and tell the user.
 | Error | Action |
 | --- | --- |
 | `... is not in ~/.ssh/known_hosts` | Give the user the `ssh` command from the error, for a terminal. The user compares the fingerprint. Do not add the key yourself. |
-| `unknown system 'X'` | Ask the user for the exact system name. Do not try other names. |
+| `no source gives the system 'X'` | Ask the user for the exact system name. Do not try other names. |
 | `--sudo needs --sudo-system NAME` | Ask the user for the exact name of the sudo system. |
 | `has no password` / `has no username` | Ask the user to fill the secret in the vault. |
 | `Authentication failed` | Ask the user to check the password in the vault. |
-| `no way to open the vault` | This clone is not enrolled in the vault. Tell the user. |
+| `the vault home does not open` | This clone is not enrolled in the vault. Tell the user, and give the `enrol` command of the error for a terminal. |
 | `sudo: ... incorrect password` | Ask the user to check the password of the sudo system. |
