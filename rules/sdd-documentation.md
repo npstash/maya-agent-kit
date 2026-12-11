@@ -15,6 +15,14 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - You can add a subsection to a section of the template. It must add details or group the content of its parent, and stay in the scope of its parent.
 - If content fits no section of the template, ask the user. Change the structure only with the explicit approval of the user.
 
+## Other documents
+
+- Describe each subject that an SDD template covers only in the SDD. Do not describe it in another document,
+  e.g. a README, a file in `docs/` or a comment block.
+- Do not copy SDD content into another document. Another document can refer to the SDD.
+- Do not refer from the SDD to a document outside `sdd/`.
+- In a project with `sdd/`, the README holds only the description of the repository and links into the SDD.
+
 ## Target environment
 
 - Write "target host", "target environment" or "target runtime" for the deployment target. Do not write a host name.
