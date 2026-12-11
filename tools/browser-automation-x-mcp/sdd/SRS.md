@@ -582,12 +582,23 @@ The ask provider is removed.
 #### REQ-039c — Dom-classifier `heuristic`
 
 - **Basic Flow:**
-  1. The plugin shall give each visible field of a form as a field. The hint comes from the
-     attributes: `username`, `password`, `email`, `otp`, else its `name`.
-  2. The submit method of the fields of a form is the click of the first visible submit button of
-     the form. Without a button, it is `requestSubmit()` of the form. A field without a form gets
-     Enter.
+  1. The plugin shall give a submit method for the visible fields of each form: the click of the
+     first visible submit button of the form. Without a button, it is `requestSubmit()` of the
+     form.
+  2. For the visible fields without a form, the submit method shall be Enter in the last of them.
   3. It gives no login links.
+  4. It gives no fields when `fields` of its config is `false` or not set.
+- **Alternative Flow:** `fields` of its config is `true` → the plugin shall also give the login
+  fields of each form, and of the fields without a form:
+  1. Each visible password field without the `autocomplete` token `new-password` is a field with
+     the hint `password`.
+  2. The last text, email or phone field before the first of these password fields is a field.
+     Its hint is `email` for an email field, else `username`.
+  3. Without such a password field, the first field with the `autocomplete` token `username` or
+     `webauthn` is a field, with the same hint rule.
+- **Exception Flow:** `fields` is not `true` or `false` → error.
+- **Note:** A form that asks for the password to confirm an action, e.g. a deletion, looks the same
+  as a login. Set `fields` to `true` only if this risk is accepted.
 
 #### REQ-039d — Match-strategy `propagate`
 

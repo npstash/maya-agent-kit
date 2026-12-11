@@ -64,7 +64,7 @@ stamp="$PLAYWRIGHT_BROWSERS_PATH/.bax-chromium-$pw_version"
 if [[ ! -f "$stamp" ]]; then
     echo "run.sh: install Chromium for Playwright $pw_version" >&2
     deps=()
-    # CI runners have sudo. On other computers, install-deps is a manual step (see README.md).
+    # CI runners have sudo. On other computers, install-deps is a manual step.
     [[ "${CI:-}" == "true" ]] && deps=(--with-deps)
     node "$dir/node_modules/@playwright/mcp/cli.js" install-browser ${deps[@]+"${deps[@]}"} chromium >&2
     touch "$stamp"

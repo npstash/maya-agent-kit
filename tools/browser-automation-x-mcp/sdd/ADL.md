@@ -1,7 +1,6 @@
 # Architecture Decision Log (ADL) — browser-automation-x-mcp
 
-The log of the decisions that change the design. Format and rules:
-[sdd-templates/templates/ADL.md](../../sdd-templates/templates/ADL.md).
+The log of the decisions that change the design. Write one line for each decision.
 
 ## Log
 

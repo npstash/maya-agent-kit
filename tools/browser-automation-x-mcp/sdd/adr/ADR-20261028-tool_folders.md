@@ -37,8 +37,8 @@ arguments that hold placeholders, the connection to the browser tool, and its br
 
 Option b.
 
-- Each browser tool has its own folder, e.g. `playwright/`, with `src/server.js`, `config/tools.ini`,
-  `tests/`, `docs/` and `README.md`.
+- Each browser tool has its own folder, e.g. `playwright/`, with `src/server.js`, `config/tools.ini`
+  and `tests/`.
 - All browser tools share `providers-form-fill/` (renamed from `providers/`), `config/server.ini`,
   `config/hosts.ini`, the code in `src/`, the launcher and the runtime
   ([ADL 20261028-03](../ADL.md)).
@@ -49,7 +49,7 @@ Option b.
 
 ## Consequences
 
-- A new browser tool adds a folder, its steps in the launcher and a row in the README. It uses the
+- A new browser tool adds a folder, and its steps in the launcher. It uses the
   shared providers, host list and code without a copy.
 - The MCP clients start a browser tool with its name: `.mcp.json` has `"args": ["playwright"]`.
 - The tool has one SDD for all browser tools. DESIGN shows the shared parts and each browser tool.

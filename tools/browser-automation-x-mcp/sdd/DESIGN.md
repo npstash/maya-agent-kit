@@ -19,15 +19,14 @@ strict mode. Node runs the `.ts` files with type stripping; there is no build st
 The internals are hidden from the agent. The agent sees the server `browser-automation-x-mcp` with
 the browser tools. No text for the agent names upstream, Playwright, the form fill or its plugins
 (REQ-005 of SRS). Deny rules of the agent tools close the tool folder and the config folder to the
-agents (section 9).
+agents (section 9.3).
 
 ## 2. Architectural drivers
 
 - Functional requirements: [SRS.md](SRS.md)
 - Quality attributes: [QAS-001](QAS.md#qas-001--portable-start-on-ubuntu) to [QAS-005](QAS.md#qas-005--overhead-of-the-server)
 - Constraints:
-  - The tool lives in the `maya-agent-kit` container. It writes files only into its folder (rules
-    nothing-outside-repo, per-project-runtimes).
+  - The tool lives in the `maya-agent-kit` container. It writes files only into its folder.
   - Secrets come only from the credential store of maya-auth.
   - No OS package installs, no root.
   - The client starts the server as a child process (stdio).
@@ -44,7 +43,7 @@ flowchart TD
     U -->|edits config files| S
     S -->|HTTP/HTTPS, browser| W[Web sites<br/><i>external systems</i>]
     S -->|get system, get secret; CLI| V[Vault tool maya/tools/auth<br/><i>near, outside</i>]
-    S -->|POST /approve; HTTPS, pinned certificate| AS[Approval service<br/><i>e.g. projects/other/approve-provider-service</i>]
+    S -->|POST /approve; HTTPS, pinned certificate| AS[Approval service<br/><i>e.g. approve-provider-service of the workspace</i>]
     S -->|reads, writes| K[(Config folder<br/><i>--config-dir, outside</i>)]
     S -->|download Node.js; HTTPS| N[nodejs.org]
     S -->|download Chromium; HTTPS| P[Playwright CDN]
@@ -404,10 +403,86 @@ of the repository.
 
 ## 9. Deployment
 
-- Deployment, configuration and client setup: [README.md](../README.md).
-- The deny rules of the agent tools close the tool folder, the config folder and `.mcp.json` to the
-  agents: `permissions.deny` in the root `.claude/settings.json`, and the matching settings of the
-  other agent tools. The output folder stays open.
+The server runs as a child process of the MCP client on the computer of the user: Linux or macOS,
+x64 or arm64. Each session of a client has its own server.
+
+### 9.1 Runtime and start
+
+```bash
+./run.sh install                  # make the runtime and install the browser, then stop
+./run.sh --config-dir <DIR>       # start the server on stdio
+./run.sh test [phase...]          # run all test phases, or the given phases
+```
+
+- Run `install` one time before you add the server to a client. The first install downloads
+  approximately 350 MB. A client can stop a server that does not start in time.
+- The launcher writes its messages to stderr. stdout is the MCP channel.
+- To find the missing Linux libraries again, delete `.local_assets/syslibs/`.
+- A library without a package stops the launcher with its name. Add the library to `EXCEPTIONS` in
+  `playwright/src/setup/syslibs.ts`.
+
+### 9.2 Client setup
+
+Give the server the name SERVER_NAME. The command is `<tool folder>/run.sh` with the arguments
+`--config-dir <DIR>`.
+
+- **Project file `.mcp.json`:** the root `.mcp.json` of the repository has the server, with `"type":
+  "stdio"`, the command, the arguments and optionally `RENDER_MODE` in `env`.
+  `enabledMcpjsonServers` in the root `.claude/settings.json` approves it. Else Claude Code asks
+  at the first start.
+- **Kilo:** `.kilo/kilo.jsonc` has the same entry. Kilo keeps a server that runs: reload the VSCode
+  window after a change.
+- **Claude Code CLI, user scope:** `claude mcp add --scope user browser-automation-x-mcp --
+  <tool folder>/run.sh --config-dir <DIR>`. `claude mcp list` and `/mcp` show the state.
+- **VSCode extension and desktop app:** they use the configuration of the Claude Code CLI on the
+  same computer. If VSCode runs in WSL, run `claude mcp add` in the WSL terminal.
+- **Agent SDK:** give the server in the MCP servers of the options. Allow
+  `mcp__browser-automation-x-mcp__*`. Disallow `mcp__playwright` and
+  `mcp__plugin_playwright_playwright`.
+- **Cowork:** add the server to `claude_desktop_config.json`, then start the app again. Not
+  verified.
+- To block another Playwright MCP, add these entries to `permissions.deny` of
+  `.claude/settings.json`: `mcp__playwright`, `mcp__plugin_playwright_playwright`,
+  `Bash(npx @playwright/mcp:*)`, `Bash(npx playwright:*)`.
+
+To check the setup, ask the agent to open `https://example.com` and give the title. The log must
+then have a `client_ready` event and a `tool_call` event for `browser_navigate`.
+
+| Symptom | Correction |
+| --- | --- |
+| The server does not start at the first start | Run `run.sh install` first. |
+| `error while loading shared libraries` in the log | Add the library to `EXCEPTIONS` (section 9.1). |
+| `unknown argument` | Remove each argument except `--config-dir` (REQ-004 of SRS). |
+| No window opens | Set `RENDER_MODE=HEADED` (REQ-015 of SRS). On WSLg the window can open behind the editor. |
+
+### 9.3 Deny rules
+
+The deny rules of the agent tools close the tool folder, the config folder and `.mcp.json` to the
+agents.
+
+- Put them into `permissions.deny` of the root `.claude/settings.json`, and into the matching
+  settings of the other agent tools, e.g. `.kilo/kilo.jsonc`.
+- Keep OUTPUT_DIR open: the agents read the snapshots and the screenshots there.
+- Keep each link to the tool folder out of the files that the agents read.
+- For a change of the tool or of the config by an agent, remove the rules for the session. Then put
+  them back.
+
+### 9.4 Configuration
+
+The config folder is a folder of the repository that uses the tool, e.g.
+`local/configs/browser-automation-x-mcp`. Section 8 gives the files. To learn the forms of a site
+with the recorder:
+
+1. Map the root domain of the site to its vault system in the vault file. Do this before the
+   submit: without it, the vault has no keys for the site.
+2. Turn on the page-script `discovery` in `server.json`.
+3. Do each step of the login in the browser of a lane.
+4. Turn off the recorder.
+
+- Use a login link with a text that shows only before the login (REQ-030a of SRS).
+- Read the latest log with `tail -f "$(ls -t .local_assets/logs/*/*.log | head -1)"`.
+
+### 9.5 Dependencies
 
 | Dependency | Container | Use |
 | --- | --- | --- |
@@ -420,11 +495,13 @@ of the repository.
 | `ldd`, `apt-get`, `apt-cache`, `dpkg-deb` (Ubuntu base) | Launcher | Missing libraries, no root |
 | `curl`, `tar`, `sha256sum` / `certutil` | Launcher | Download of Node.js |
 | Vault tool `maya/tools/auth` | Plugin `vault` | Secrets |
-| Approval service, e.g. `projects/other/approve-provider-service` of the workspace | Plugin `approve-https` | Approvals |
+| Approval service, e.g. the project `approve-provider-service` of the workspace | Plugin `approve-https` | Approvals |
 
-Test phases (section "Verification" of the SDD workflow): `run.sh test` runs all phases;
-`run.sh test <phase>` runs one phase. A failure does not stop the run. A passed test gives a short
-summary; a failed test gives its full output.
+### 9.6 Test phases
+
+`run.sh test` runs all phases. `run.sh test <phase>` runs one phase. A failure does not stop the
+run. A passed test gives a short summary. A failed test gives its full output. Only this command
+installs the dev packages. [STP.md](STP.md) lists each test.
 
 | Phase | Folder |
 | --- | --- |
@@ -433,8 +510,12 @@ summary; a failed test gives its full output.
 | Functional | `tests/functional/` |
 | Online and QAS | `tests/online/` |
 
-Manual test: see [README.md](../README.md#tests), and run `claude -p` with `--mcp-config` as
-[README.md](../README.md#client-setup) says.
+### 9.7 Update of Playwright MCP
+
+1. Change the version of `@playwright/mcp` in `package.json`.
+2. Run `npm install` in the tool folder with the Node.js of `.local_assets/runtime/`. This updates
+   `package-lock.json`.
+3. Run `./run.sh test`. The launcher installs the new Chromium.
 
 ## 10. Architecture decisions
 

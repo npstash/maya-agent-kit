@@ -111,7 +111,7 @@ These earlier decisions change:
 - A crash of Chromium or Playwright stops all lanes of the server process.
 - The server uses `createConnection()`. An update of `@playwright/mcp` can change this API.
   The tests must cover it.
-- SRS, DESIGN and README get the lanes, the tools, the limits and the storage-state file. The
+- SRS and DESIGN get the lanes, the tools, the limits and the storage-state file. The
   tests get lanes in parallel, the limits, the idle reclaim and the merge of the state.
 
 ## Later changes

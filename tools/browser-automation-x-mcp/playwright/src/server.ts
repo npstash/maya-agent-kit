@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Entry point: the MCP server on stdio.
-// --config-dir DIR gives the config folder. The server takes no other argument. See README.md.
+// --config-dir DIR gives the config folder. The server takes no other argument.
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { loggerOptions, processEnv, takeConfigDir, tmpDirForChromium } from './config.ts';
 import { errorMessage } from '../../src/json.ts';
