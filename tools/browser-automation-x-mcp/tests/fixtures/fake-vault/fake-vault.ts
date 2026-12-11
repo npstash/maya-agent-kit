@@ -1,4 +1,4 @@
-// Test double of maya/tools/auth/run.sh: "get-system NAME" and "get-secret NAME KEY" on vault.json.
+// Test double of the command "auth" of maya-auth: "get-system NAME" and "get-secret NAME KEY" on vault.json.
 // FAKE_VAULT_LOG: a file that gets the arguments of each call, one JSON line each.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ if (!system) {
   process.stderr.write(`error: unknown system '${name}'\n`);
   process.exit(1);
 } else if (command === 'get-system') {
-  process.stdout.write(`${name}\t${system.url ?? '-'}\t${Object.keys(system.credentials).join(',') || '-'}\n`);
+  process.stdout.write(`${name}\n  url:            ${system.url ?? '-'}\n  secrets:        ${Object.keys(system.credentials).join(', ') || '-'}\n  authority info: -\n`);
 } else if (command === 'get-secret' && system.credentials[secret] !== undefined) {
   process.stdout.write(`${system.credentials[secret]}\n`);
 } else {

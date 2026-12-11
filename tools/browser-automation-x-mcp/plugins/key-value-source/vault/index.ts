@@ -1,5 +1,4 @@
-// Key-value-source "vault" (REQ-034 of sdd/SRS.md): the secrets of a vault (maya/tools/auth),
-// through its run.sh.
+// Key-value-source "vault": the secrets of a vault, through the command "auth" of maya-auth.
 //
 //   "config": { "vault": "vault-<name>", "file": "<file in the config folder>" }
 //
@@ -9,8 +8,6 @@
 // The keys of a page are the secret names of its system. The case of a key has no effect.
 // keysOf(): compares a value with each secret of the system; the values are not kept.
 import { execFile } from 'node:child_process';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import type { KeyValueSource } from '../../../src/plugins/key-value-source.ts';
 import { SourceError } from '../../../src/plugins/key-value-source.ts';
@@ -20,8 +17,8 @@ import { chainOf, mtimeOf, pluginFile, readObject, writeObject } from '../../com
 
 const run = promisify(execFile);
 
-// The launcher of the vault tool beside this tool. Tests give a test double in BROWSER_AUTOMATION_X_MCP_VAULT_TOOL.
-const VAULT_TOOL: string = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', 'auth', 'run.sh');
+// The vault tool: the command "auth" of maya-auth, on PATH. Tests give a test double in BROWSER_AUTOMATION_X_MCP_VAULT_TOOL.
+const VAULT_TOOL: string = 'auth';
 
 // The data of a node of the vault file.
 interface VaultNode {
@@ -76,13 +73,13 @@ export default class VaultSource implements KeyValueSource {
     }
   }
 
-  // The secret names of a system, from get-system: "name<TAB>url<TAB>secret,secret".
+  // The secret names of a system, from the line "  secrets: <name>, <name>" of get-system. "-" is no secret.
   private secrets(system: string): Promise<string[]> {
     let names = this.secretNames.get(system);
     if (!names) {
       names = this.vault(['get-system', system]).then((stdout) => {
-        const list = (stdout.split(/\r?\n/)[0] ?? '').split('\t')[2];
-        return list && list !== '-' ? list.split(',') : [];
+        const list = /^\s+secrets:[ \t]*(.*)$/m.exec(stdout)?.[1]?.trim();
+        return list && list !== '-' ? list.split(/,\s*/) : [];
       }).catch((error: unknown) => {
         this.secretNames.delete(system);   // ask again at the next call
         throw error;

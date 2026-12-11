@@ -1,7 +1,7 @@
 // Unit tests of the shared parts: server.json, hosts.json, host access, tool switches, the plugin
 // host and the plugins.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import https from 'node:https';
@@ -439,12 +439,13 @@ describe('vault source', () => {
 
 // The fake vault cannot see a change of the real vault tool. This test compares the commands.
 describe('vault tool contract', () => {
-  const tool = path.resolve(TOOL_DIR, '..', 'auth', 'run.sh');
+  const tool = 'auth';
   const help = (...args: string[]): string => {
     return execFileSync(tool, args, { encoding: 'utf8' });
   };
+  const missing = spawnSync(tool, ['--help'], { stdio: 'ignore' }).error !== undefined;
 
-  test('the vault tool has the options and commands of the vault provider', { skip: !fs.existsSync(tool) && `no vault tool at ${tool}` }, () => {
+  test('the vault tool has the options and commands of the vault provider', { skip: missing && `no command ${tool} on PATH` }, () => {
     const usage = help('--help');
     assert.match(usage, /--vault NAME/);
     const commands = (usage.match(/\{([a-z,-]+)\}/)?.[1] ?? '').split(',');
