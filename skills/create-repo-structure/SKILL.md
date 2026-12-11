@@ -48,5 +48,6 @@ show the difference and ask the user.
 
 1. Run `setup.sh`.
 2. Give the list of the created items, and the items that the user must decide.
-3. To create a vault, tell the user to use the vault tool, `maya/tools/auth`. Do not create one.
+3. To create a vault, tell the user to use the command `auth create-vault` of the apt package `maya-auth`.
+   Do not create one.
 4. Commit only as the branching rule of the repository says.
