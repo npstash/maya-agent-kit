@@ -30,9 +30,16 @@ yourself, also if it looks small, internal or easy to reverse. Examples:
 
 ## How to ask
 
+- Ask only in the text of the reply. Do not open a question dialog. Do not call a tool that opens a
+  confirmation dialog for the user. Tell the user in the text what the tool needs.
 - Split the work into sections. Send one section with its questions in each reply.
 - Give each question an id (`A1`, `B2`…), lettered options with consequences, and a
   recommendation.
+- Put the explanation of a question directly before the question, in the same block. When the user asks
+  about a question, give the answer, then the full question with its options again.
+- The user reads a reply from the top and stops at the first part that gets a response. When the user
+  responds to a part of a reply, treat each later part as not read. Repeat each later part that is still
+  necessary in the next reply.
 - End the reply with the status of the section (closed or open) and the next step. Then wait.
 - Deliver content that needs no decision without a stop.
 - If the other decisions are few and cheap to reverse, do not ask: take the actions and
