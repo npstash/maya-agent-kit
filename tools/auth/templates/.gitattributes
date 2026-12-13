@@ -1,6 +1,0 @@
-* text=auto eol=lf
-
-# openssl enc and RSA-OAEP ciphertext
-master.enc.key binary
-admin.enc.key binary
-*.master.enc binary

@@ -1,3 +1,0 @@
-cryptography>=42,<51
-keyring>=25,<26
-argcomplete>=3,<4
