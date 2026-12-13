@@ -1,0 +1,3 @@
+# yt-dlp pins its own dependencies with the extras "pin" and "pin-deno". Deno runs the JavaScript of YouTube.
+yt-dlp[default,pin,deno,pin-deno]==2026.12.12
+mcp==2.3.0
