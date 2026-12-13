@@ -22,6 +22,11 @@ different branch. Get its name with `gh repo view --json defaultBranchRef`.
 - Write `<session_title>` in lowercase, with `a-z`, `0-9` and `-`, and a maximum of 50
   characters.
 
+## Staged files
+
+- Stage each file by name. Do not use `git add -A` or `git add .`.
+- Read the list of the staged files before the commit, in a separate command.
+
 ## Interactive
 
 - Commit on the branch that is selected in the repository. Do not make a new branch.
