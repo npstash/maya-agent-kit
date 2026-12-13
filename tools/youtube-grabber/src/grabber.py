@@ -55,6 +55,10 @@ def grab(url: str, mode: Mode, output_dir: Path, ffmpeg_dir: Path | None) -> Pat
     options = build_options(mode=mode, output_dir=output_dir, ffmpeg_dir=ffmpeg_dir)
     try:
         with yt_dlp.YoutubeDL(params=options) as ydl:
+            # noplaylist does not stop a URL without a video id, e.g. a playlist page or a channel.
+            preview = ydl.extract_info(url=url, download=False, process=False)
+            if isinstance(preview, dict) and preview.get("_type") == "playlist":
+                raise GrabError(f"{url} is a playlist or a channel. Give the URL of one video.")
             info = ydl.extract_info(url=url, download=True)
     except yt_dlp.utils.DownloadError as error:
         raise GrabError(str(error)) from error

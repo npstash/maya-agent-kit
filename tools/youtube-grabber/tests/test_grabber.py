@@ -45,10 +45,13 @@ def test_yt_dlp_logs_to_logger_not_stdout(tmp_path: Path) -> None:
     assert options["quiet"] is True
 
 
-def fake_youtube_dl(info: object) -> mock.MagicMock:
+VIDEO_PREVIEW: dict[str, str] = {"_type": "url", "url": URL}
+
+
+def fake_youtube_dl(info: object, preview: object = VIDEO_PREVIEW) -> mock.MagicMock:
     instance = mock.MagicMock(spec=yt_dlp.YoutubeDL)
     instance.__enter__.return_value = instance
-    instance.extract_info.return_value = info
+    instance.extract_info.side_effect = [preview, info]
     return instance
 
 
@@ -60,7 +63,10 @@ def test_grab_returns_final_path(tmp_path: Path) -> None:
     assert result == final.resolve()
     assert (tmp_path / "out").is_dir()
     factory.assert_called_once()
-    instance.extract_info.assert_called_once_with(url=URL, download=True)
+    assert instance.extract_info.call_args_list == [
+        mock.call(url=URL, download=False, process=False),
+        mock.call(url=URL, download=True),
+    ]
 
 
 def test_grab_without_reported_file_fails(tmp_path: Path) -> None:
@@ -72,7 +78,15 @@ def test_grab_without_reported_file_fails(tmp_path: Path) -> None:
 
 def test_download_error_becomes_grab_error(tmp_path: Path) -> None:
     instance = fake_youtube_dl(info=None)
-    instance.extract_info.side_effect = yt_dlp.utils.DownloadError("Video unavailable")
+    instance.extract_info.side_effect = yt_dlp.utils.DownloadError(msg="Video unavailable")
     with mock.patch.object(target=yt_dlp, attribute="YoutubeDL", return_value=instance):
         with pytest.raises(GrabError, match="Video unavailable"):
             grab(url=URL, mode=Mode.AUDIO, output_dir=tmp_path, ffmpeg_dir=None)
+
+
+def test_playlist_url_is_refused_before_download(tmp_path: Path) -> None:
+    instance = fake_youtube_dl(info=None, preview={"_type": "playlist", "id": "PL1"})
+    with mock.patch.object(target=yt_dlp, attribute="YoutubeDL", return_value=instance):
+        with pytest.raises(GrabError, match="playlist or a channel"):
+            grab(url=URL, mode=Mode.AUDIO, output_dir=tmp_path, ffmpeg_dir=None)
+    instance.extract_info.assert_called_once_with(url=URL, download=False, process=False)

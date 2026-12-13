@@ -7,7 +7,9 @@ import pytest
 
 import server
 from grabber import Mode
-from server import make_server, repo_root
+from ffmpeg import FfmpegError
+from mcp.server.mcpserver.exceptions import ToolError
+from server import NoRepositoryError, make_server, repo_root
 
 
 def test_repo_root_finds_git_folder(tmp_path: Path) -> None:
@@ -17,8 +19,10 @@ def test_repo_root_finds_git_folder(tmp_path: Path) -> None:
     assert repo_root(start=nested) == tmp_path
 
 
-def test_repo_root_falls_back_to_start(tmp_path: Path) -> None:
-    assert repo_root(start=tmp_path) in (tmp_path, *tmp_path.parents)
+def test_repo_root_without_repository_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(target=Path, name="exists", value=lambda self: False)
+    with pytest.raises(NoRepositoryError, match="No repository above"):
+        repo_root(start=Path("/a/b"))
 
 
 def call_tool(root: Path, default_dir: Path, arguments: dict[str, str]) -> list[Path]:
@@ -57,3 +61,24 @@ def test_tool_is_listed() -> None:
         return [tool.name for tool in await mcp_server.list_tools()]
 
     assert anyio.run(names) == ["youtube_grab"]
+
+
+def test_tool_accepts_absolute_output_dir(tmp_path: Path) -> None:
+    arguments = {"url": "u", "mode": "audio", "output_dir": str(tmp_path / "abs")}
+    seen = call_tool(root=tmp_path / "root", default_dir=tmp_path / "default", arguments=arguments)
+    assert seen == [tmp_path / "abs"]
+
+
+def test_tool_error_reaches_client(tmp_path: Path) -> None:
+    def failing_grab(url: str, mode: Mode, output_dir: Path) -> Path:
+        raise FfmpegError("ffmpeg is not installed")
+
+    mcp_server = make_server(root=tmp_path, default_output_dir=tmp_path / "default")
+
+    async def run() -> None:
+        await mcp_server.call_tool(name="youtube_grab", arguments={"url": "u", "mode": "audio"})
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(target=server, name="_grab", value=failing_grab)
+        with pytest.raises(ToolError, match="ffmpeg is not installed"):
+            anyio.run(run)

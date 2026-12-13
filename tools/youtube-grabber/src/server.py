@@ -7,21 +7,26 @@ from pathlib import Path
 
 import anyio.to_thread
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 
-from ffmpeg import locate_ffmpeg
-from grabber import Mode, grab
+from ffmpeg import FfmpegError, locate_ffmpeg
+from grabber import GrabError, Mode, grab
 
 VERSION: str = "0.1.0"
 TOOL_ASSETS: Path = Path(__file__).resolve().parent.parent / ".local_assets"
 
 
+class NoRepositoryError(RuntimeError):
+    pass
+
+
 def repo_root(start: Path) -> Path:
-    """Return the first folder from start upwards that has a .git entry, else start."""
+    """Return the first folder from start upwards that has a .git entry."""
     for folder in (start, *start.parents):
         if (folder / ".git").exists():
             return folder
-    return start
+    raise NoRepositoryError(f"No repository above {start}. Start the server in a repository.")
 
 
 def make_server(root: Path, default_output_dir: Path) -> MCPServer[object]:
@@ -34,11 +39,15 @@ def make_server(root: Path, default_output_dir: Path) -> MCPServer[object]:
         """Download a YouTube video into a single file and return its absolute path.
 
         mode "audio" gives an MP3 at 192 kbps. mode "video" gives an MP4 (H.264 and AAC if available),
-        up to 1080p. output_dir is optional; a relative path is relative to the repository root.
+        up to 1080p. output_dir is optional. A relative path starts at the repository root.
         The default is .local_assets/youtube-grabber/ in the repository root.
         """
-        target = default_output_dir if output_dir is None else root / output_dir
-        path = await anyio.to_thread.run_sync(lambda: _grab(url=url, mode=mode, output_dir=target.resolve()))
+        target = default_output_dir if output_dir is None else root / Path(output_dir).expanduser()
+        try:
+            path = await anyio.to_thread.run_sync(lambda: _grab(url=url, mode=mode, output_dir=target.resolve()))
+        except (FfmpegError, GrabError) as error:
+            # A ToolError gives its message to the client. Other exceptions give only a generic message.
+            raise ToolError(str(error)) from error
         return str(path)
 
     return server
