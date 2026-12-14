@@ -54,8 +54,11 @@ The index has one list of rules. Each agent reads each line.
 - Put a skill into `skills/<name>/SKILL.md`, or `skills/<agent>/<name>/SKILL.md` for one agent.
 - The `description` in the frontmatter is the trigger. Write the index line with the name and
   the link only.
-- Never put a skill into `.claude/skills/`. `setup.sh` makes the links there. Run it after you
-  add or remove a skill.
+- For each skill, put a small file into `.claude/skills/<name>/SKILL.md` of the container. It has
+  the frontmatter of the skill, and one instruction: to read the skill and to follow it.
+- When you change the frontmatter of a skill, change its small file too.
+- Never put the skill itself into `.claude/skills/`. `setup.sh` copies the small files into
+  `.claude/skills/` of the repository. Run it after you add or remove a skill, and commit the copies.
 
 ## Add, change or merge
 

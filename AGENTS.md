@@ -29,6 +29,7 @@
 - [create-repo-structure](skills/create-repo-structure/SKILL.md)
 - [ssh-remote](skills/ssh-remote/SKILL.md)
 - [eval-rule](skills/eval-rule/SKILL.md)
+- [install-tool](skills/install-tool/SKILL.md)
 
 ## Setup
-- [setup.sh](setup.sh) — check out submodules, turn on `.githooks/`, link skills. Each repository has a copy.
+- [setup.sh](setup.sh) — check out submodules, turn on `.githooks/`, copy the small skill files into `.claude/skills/`. Each repository has a copy.

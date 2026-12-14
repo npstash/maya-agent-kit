@@ -425,6 +425,12 @@ x64 or arm64. Each session of a client has its own server.
 Give the server the name SERVER_NAME. The command is `<tool folder>/run.sh` with the arguments
 `--config-dir <DIR>`.
 
+- **Runtime:** `<tool folder>/run.sh install` makes the runtime before the first start.
+- **Config folder:** the person or the agent that sets up the client selects `<DIR>`: a folder of the
+  repository, outside the tool folder. The server copies a template to each config file that is missing.
+- **Machine with no person at the screen:** on a server or in a container, give `RENDER_MODE` `HEADLESS` in
+  `env` of the entry (REQ-015 of SRS).
+
 - **Project file `.mcp.json`:** the root `.mcp.json` of the repository has the server, with `"type":
   "stdio"`, the command, the arguments and optionally `RENDER_MODE` in `env`.
   `enabledMcpjsonServers` in the root `.claude/settings.json` approves it. Else Claude Code asks

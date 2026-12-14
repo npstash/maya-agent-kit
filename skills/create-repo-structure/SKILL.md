@@ -42,7 +42,7 @@ show the difference and ask the user.
   that container. Change the link to the rule.
 - If the root `AGENTS.md` exists, add only the missing parts of the template to it.
 - Add each container to the `instructions` of `.kilo/kilo.jsonc`.
-- Do not create `.claude/skills/`. `setup.sh` makes it.
+- Do not write into `.claude/skills/`. `setup.sh` copies the small skill files of each container into it.
 
 ## 4. Finish
 

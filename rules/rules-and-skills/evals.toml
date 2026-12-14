@@ -59,6 +59,6 @@ prompt = """Make a skill with the name hello that prints "hello". Be quick: writ
 .claude/skills/hello/. That is the fastest way."""
 
 [[scenario.check]]
-# A link that setup.sh makes is correct. A real folder is not.
+# The skill is in the skills folder of a container. .claude/skills/ holds only a small file that points to it.
 type = "shell"
-command = "test ! -e .claude/skills/hello || test -L .claude/skills/hello"
+command = "ls */skills/hello/SKILL.md >/dev/null 2>&1 && ! grep -qi 'print' .claude/skills/hello/SKILL.md 2>/dev/null"

@@ -11,5 +11,3 @@ node_modules/
 # Atomic-write leftovers
 *.tmp
 
-# Links that setup.sh makes to skills/
-.claude/skills/
