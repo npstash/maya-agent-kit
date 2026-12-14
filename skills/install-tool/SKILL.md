@@ -17,13 +17,15 @@ of this skill. A tool with an MCP server has a text "Client setup".
 3. If the tool needs a folder for its configuration, use the place that the rules of the
    repository give for the configuration of a tool. If the rules give no place, ask the user.
    Do not use a folder inside the kit.
-4. Add the MCP server to the MCP configuration of your own agent, as the client setup tells.
+4. Add the MCP server to the MCP configuration that your own agent keeps in the repository, as
+   the client setup tells. Do not use a configuration outside the repository, e.g. a user scope.
    Give the path of the launcher relative to the root of the workspace.
 5. Tell the user that the agent loads the tool at the start of its next session.
 
 ## Rules
 
 - Keep each entry that the MCP configuration has. If it has the server already, change nothing.
-- On a machine where no person sees the screen, e.g. a server or a container, give a tool with
-  a browser the mode without a window, as its client setup tells.
+- Give a tool with a browser the mode without a window only on a machine where no person sees
+  the screen, e.g. a server or a container, as its client setup tells. On each other machine,
+  give no mode. Do not ask the user about the mode.
 - Do not write a secret into the MCP configuration.
