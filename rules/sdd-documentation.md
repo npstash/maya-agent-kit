@@ -38,6 +38,12 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - When more than one implementation serves an API, define each behaviour that a client sees in the design of the API, also the failures. The design of each implementation refers to it and adds only what the API leaves open.
 - Use a flow in section 7 for a behaviour that is complex, important or affects many API items. Describe it there in detail. The API items refer to the flow.
 
+## Diagrams
+
+- Draw each relation between the two elements that have it. Do not draw an arrow that skips an element.
+- Draw only a relation that the component sections or the interface sections state.
+- If a flow gets too long, split it into two diagrams. Do not hide a step.
+
 ## Requirements and dependencies
 
 - The project with the SRS is the root of the product requirements. Cover each requirement in its DESIGN.md or in an API of a direct dependency.
