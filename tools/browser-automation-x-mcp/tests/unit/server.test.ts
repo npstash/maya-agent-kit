@@ -329,6 +329,7 @@ describe('syslibs', () => {
       'libdbus-1.so.3': ['libdbus-1-3t64', 'libdbus-1-3'],
       'libgssapi_krb5.so.2': ['libgssapi-krb5-2t64', 'libgssapi-krb5-2'],
       'libbz2.so.1.0': ['libbz2-1.0t64', 'libbz2-1.0'],
+      'libGLdispatch.so.0': ['libglvnd0t64', 'libglvnd0'],
     };
     for (const [soname, packages] of Object.entries(cases)) assert.deepEqual(packageCandidates(soname), packages, soname);
   });

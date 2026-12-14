@@ -33,6 +33,7 @@ const EXCEPTIONS: Readonly<Record<string, string>> = {
   'libxml2.so.2': 'libxml2',
   'libhogweed.so.6': 'libnettle8',
   'libXfont2.so.2': 'libxfont2',
+  'libGLdispatch.so.0': 'libglvnd0',
 };
 
 const FONT_PACKAGES: readonly string[] = ['fonts-liberation', 'fonts-dejavu-core', 'fonts-noto-color-emoji'];
