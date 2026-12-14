@@ -64,7 +64,7 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261101-09 Nestor 6fa20c67240a Resolve DEFAULT to HEADED_INVISIBLE on WSL and on Linux without a display, else to HEADED; resolve HEADED without a display to HEADED_INVISIBLE; never fall back to HEADLESS; stop with an error when Xvfb is necessary and not available
 - 20261101-10 Nestor 6fa20c67240a Apply the render mode also with a config file of Playwright MCP
 - 20261101-11 Nestor 6fa20c67240a Stop Xvfb with the parent-death signal of setpriv; record each Xvfb in .local_assets/xvfb/ and kill the Xvfb of each server that does not run at each server start; do not reuse Xvfb
-- 20261101-12 Nestor 2c0de445e142 Keep all config files of the server in a config folder outside the tool, e.g. local/configs/browser-automation-x-mcp of the repository
+- 20261101-12 Nestor 2c0de445e142 Keep all config files of the server in a config folder outside the tool
 - 20261101-13 Nestor 2c0de445e142 The server needs the argument --config-dir DIR; a relative path is relative to the working folder
 - 20261101-14 Nestor 2c0de445e142 The tool keeps a template of each config file; the server copies a template to a missing file
 - 20261101-15 Nestor 2c0de445e142 The config folder is flat: server.ini, host-policy.ini, tools.ini, provider-<name>.ini

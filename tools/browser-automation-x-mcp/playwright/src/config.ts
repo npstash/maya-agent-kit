@@ -43,7 +43,7 @@ export function takeConfigDir(args: readonly string[], cwd: string = process.cwd
     else if (arg.startsWith('--config-dir=')) configDir = arg.slice('--config-dir='.length);
     else throw new Error(`unknown argument ${arg}. The server takes only --config-dir DIR.`);
   }
-  if (!configDir) throw new Error('give the config folder with --config-dir DIR, e.g. --config-dir local/configs/browser-automation-x-mcp');
+  if (!configDir) throw new Error('give the config folder with --config-dir DIR');
   return { configDir: path.resolve(cwd, configDir) };
 }
 

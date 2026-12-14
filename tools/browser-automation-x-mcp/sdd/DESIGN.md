@@ -13,8 +13,7 @@ installs. The browser is always Chromium.
 
 The server code is in `playwright/`. The code in `src/`, the plugins (`plugins/`) and the
 config templates in `config/` are the parts that do not use Playwright. The code is TypeScript in
-strict mode. Node runs the `.ts` files with type stripping; there is no build step. The config files are in a config folder of the repository that uses the tool, e.g.
-`local/configs/browser-automation-x-mcp`.
+strict mode. Node runs the `.ts` files with type stripping; there is no build step. The config files are in a config folder of the repository that uses the tool. The argument `--config-dir` gives it.
 
 The internals are hidden from the agent. The agent sees the server `browser-automation-x-mcp` with
 the browser tools. No text for the agent names upstream, Playwright, the form fill or its plugins
@@ -399,8 +398,7 @@ host, then its parents, to the root domain.
 | match-strategy | `match-strategy.ts` | `match(fields: [{ ref, hint }], keys, page)` → `[{ ref, key }]` |
 | page-script | `page-script.ts` | `pageScript()` → source of a `PageScriptFunction<M>`; `onMessage({ lane, data, identified: [{ id, keys }] }, page)`; `laneClosed(lane)`. The page code gets `PageApi<M>`: `send(data, values: [{ id, value }])`, `touchedByServer(element)` |
 
-`<config>` is the config folder that `--config-dir` gives, e.g. `local/configs/browser-automation-x-mcp`
-of the repository.
+`<config>` is the config folder that `--config-dir` gives.
 
 ## 9. Deployment
 
@@ -470,8 +468,7 @@ agents.
 
 ### 9.4 Configuration
 
-The config folder is a folder of the repository that uses the tool, e.g.
-`local/configs/browser-automation-x-mcp`. Section 8 gives the files. To learn the forms of a site
+The config folder is a folder of the repository that uses the tool. Section 8 gives the files. To learn the forms of a site
 with the recorder:
 
 1. Map the root domain of the site to its vault system in the vault file. Do this before the

@@ -14,8 +14,8 @@ export const VERSION: string = (require('../package.json') as { version: string 
 // The plugins: plugins/<category>/<plugin>/index.ts.
 export const PLUGINS_DIR: string = path.join(TOOL_DIR, 'plugins');
 
-// The config files are in the config folder that the argument --config-dir gives, e.g.
-// local/configs/browser-automation-x-mcp of the repository. The tool folder has a template of each file.
+// The config files are in the config folder that the argument --config-dir gives.
+// The tool folder has a template of each file.
 //   server.json   plugin instances and tool switches (src/server-config.ts)   config/server.template.json
 //   hosts.json    the access of the hosts (src/hosts.ts)                     config/hosts.template.json
 // The plugins make their own files in the config folder.
