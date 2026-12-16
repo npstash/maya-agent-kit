@@ -27,6 +27,7 @@
 - [credentials](skills/credentials/SKILL.md)
 - [create-adr](skills/create-adr/SKILL.md)
 - [create-repo-structure](skills/create-repo-structure/SKILL.md)
+- [github](skills/github/SKILL.md)
 - [ssh-remote](skills/ssh-remote/SKILL.md)
 - [eval-rule](skills/eval-rule/SKILL.md)
 - [install-tool](skills/install-tool/SKILL.md)
