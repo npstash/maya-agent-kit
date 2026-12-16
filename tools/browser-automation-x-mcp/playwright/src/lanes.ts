@@ -90,7 +90,7 @@ export interface LanesOptions {
   readonly stateFile?: string;
   // The storage-state file; the default is a StorageStateFile of stateFile.
   readonly state?: StateStore;
-  // True for a host that keeps its IndexedDB (a site of sites.json).
+  // True for a host that keeps its IndexedDB (a site of hosts.json).
   readonly keepIndexedDb?: (host: string) => boolean;
   readonly roots?: RootsHandler;
   // Run after a lane opened and before a lane closes.

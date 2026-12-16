@@ -59,7 +59,7 @@ export function loadState(file: string): StorageState {
 }
 
 // Remove the IndexedDB of each origin whose host does not pass keep(host), e.g. a host without a
-// site in sites.json.
+// site in hosts.json.
 export function filterIndexedDb(state: StorageState, keep: (host: string) => boolean): StorageState {
   return {
     cookies: state.cookies,
