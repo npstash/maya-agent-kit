@@ -25,7 +25,7 @@ table of section 7. They have no GitHub Issues yet.
 - **Personas / segments:** A developer on WSL or Linux. A wrapper that runs on Ubuntu Server or
   on GitHub runners.
 - **Key needs:** The same tools as Playwright MCP. No root and no OS installs. Form values from
-  a vault, a file or the user, never from the agent. Control of dangerous tools and of hosts.
+  a vault or the configuration, never from the agent. Control of dangerous tools and of hosts.
   A log of each call.
 
 ## 3. Success criteria (metrics)
@@ -33,7 +33,7 @@ table of section 7. They have no GitHub Issues yet.
 | Metric | Current state | Target |
 | :-: | :-: | :-: |
 | Hosts where `run.sh test` passes without root | WSL Ubuntu 24.04 | Also Ubuntu 22.04/24.04 Server and minimal images (QAS-001) |
-| Resolved form values in results or log | 0 in the tests | 0 (QAS-002) |
+| Masked form values in results or log | 0 in the tests | 0 (QAS-002) |
 | Calls of disabled tools that reach Playwright MCP | 0 in the tests | 0 (QAS-004) |
 
 ## 4. Scope
@@ -49,7 +49,7 @@ table of section 7. They have no GitHub Issues yet.
   discovery recorder (a plugin) that writes the fields that the user fills into its file, with the
   keys of the values. New methods to find fields are new plugins.
 - Texts for the agent that do not name Playwright or the form fill.
-- A deny-list and an allow-list of hosts in one file of the config folder, with the record of opened hosts.
+- The access of each host (allow or deny) in one file of the config folder, with the record of opened hosts.
 - A JSON Lines log of each call.
 - Setup instructions for Claude Code in VSCode, the CLI, the Desktop app, the Agent SDK and Cowork.
 
@@ -67,7 +67,7 @@ See [SRS.md](SRS.md).
 ## 6. Non-functional requirements
 
 - **Portability:** [QAS-001](QAS.md#qas-001--portable-start-on-ubuntu)
-- **Security:** [QAS-002](QAS.md#qas-002--no-filled-value-reaches-the-client), [QAS-003](QAS.md#qas-003--a-denied-host-does-not-stay-open), [QAS-004](QAS.md#qas-004--a-disabled-tool-does-not-run)
+- **Security:** [QAS-002](QAS.md#qas-002--no-masked-value-reaches-the-client), [QAS-003](QAS.md#qas-003--a-denied-host-does-not-stay-open), [QAS-004](QAS.md#qas-004--a-disabled-tool-does-not-run)
 - **Performance:** [QAS-005](QAS.md#qas-005--overhead-of-the-server)
 - **Scalability:** not applicable (one client for each process).
 - **Availability:** not applicable (the client starts the server).
@@ -79,7 +79,7 @@ See [SRS.md](SRS.md).
 | 1 | As an agent, I use the browser tools of the server. | REQ-001–REQ-004 | — |
 | 2 | As a user, I run the server on Ubuntu without root and without OS installs. | REQ-010–REQ-015 | — |
 | 3 | As a user, I disable dangerous tools, and the agent sees why a call fails. | REQ-020, REQ-021 | — |
-| 4 | As a user, I give form values from the vault, a file or a dialog; the server fills and submits the forms of configured pages, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | — |
+| 4 | As a user, I give form values from the vault or the configuration; the server fills and submits the forms of configured pages, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | — |
 | 5 | As a user, I block hosts and keep a list of the opened hosts. | REQ-040–REQ-043 | — |
 | 6 | As a user, I read a log of each call without secrets. | REQ-050, REQ-051 | — |
 | 7 | As a user, I run a headed browser on a server without a display, and sites that block a headless browser accept it. | REQ-015, REQ-017, REQ-018 | — |
