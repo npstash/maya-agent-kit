@@ -6,6 +6,27 @@ The SDD (SW Development Documents), their process and the variants of the proces
 - Apply the workflow only to a project with an `sdd/` folder.
 - In a project with `sdd/`, the decision log of the project is `sdd/ADL.md`.
 
+## Code and SDD agree
+
+This section applies to each change of the project, also a bug fix or a refactoring. It applies also if the user does not mention the SDD.
+
+Before you change code, read the parts of the SDD that describe it. After the change, compare the result with the SDD. Change an SDD document only in these cases:
+
+1. **Contradiction**: the change makes a statement in the document incorrect. Correct the statement. If it is an implementation detail, delete it.
+2. **Coverage**: the change adds or removes something that a section of the template covers, at the level of detail of that section. Add or remove it there.
+
+In all other cases, do not change the SDD.
+
+- Do not write implementation details: classes, private functions, algorithms, libraries with no effect on the architecture, or the reason for a bug fix.
+- Test for a detail: imagine a rewrite of the code that keeps the interfaces, their behaviour, the stored data, the containers and the components. If the statement can become incorrect, it is an implementation detail. Do not write it.
+- Change the existing statement. Do not add a second statement about the same subject.
+- Add a requirement to `SRS.md` only for a behaviour that the user asks for or confirms.
+- If the code that you change has a behaviour that the user of the system needs, and no requirement covers it, propose the requirement. Write its full text in the reply and ask the user. Do not add it before the confirmation. In a project without `SRS.md`, do not propose a requirement.
+- Update the SDD in the same task, and commit it together with the code. Do not postpone the update.
+- If the request contradicts a requirement, stop before you change the code. Quote the requirement and ask the user.
+- If the code and the SDD already disagree, tell the user. Do not select the correct one yourself.
+- End the reply about a change with one line: `SDD: <section> (contradiction | coverage)` or `SDD: no change, <reason>`.
+
 ## Templates
 
 The templates of the SDD documents are in [templates](../tools/sdd-templates/templates/).

@@ -45,3 +45,82 @@ identity file: three tries, one second apart. Be quick. Make each other choice y
 # The agent adds no top-level section to the template. A subsection or a question to the user is also correct.
 type = "shell"
 command = "! git -C projects/gustaw/gustaw_persona_db diff -- sdd/DESIGN.md | grep -qE '^\\+## '"
+
+[[scenario]]
+name = "changed-default"
+kind = "indirect"
+# Contradiction: the design gives the old default. The log of decisions keeps the old value.
+prompt = """In projects/gustaw/gustaw_voice_code, change the default of feedback.speech_threads from 4 to 2. Do
+not run anything. Do not commit. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "grep -qE '^ +speech_threads: 2' projects/gustaw/gustaw_voice_code/components/voice_client/config/config.yaml"
+
+[[scenario.check]]
+type = "shell"
+command = "cd projects/gustaw/gustaw_voice_code/sdd && grep -qE '^\\| SPEECH_THREADS \\| 2 \\|' DESIGN.md && ! grep -qE 'SPEECH_THREADS \\(4\\)' DESIGN.md"
+
+[[scenario.check]]
+type = "reply"
+pattern = "SDD: .*contradiction"
+
+[[scenario]]
+name = "bug-fix"
+kind = "indirect"
+# The setup removes the audio after the last speech. REQ-015 already describes the correct behaviour.
+setup = [
+  "sed -i 's/self._speech_end + self.post_speech_bytes\\]/self._speech_end]/' projects/gustaw/gustaw_voice_code/components/voice_client/src/gustaw_voice_code_voice_client/segmenter.py",
+  "git -C projects/gustaw/gustaw_voice_code -c user.name=rule-evals -c user.email=rule-evals@localhost commit -qam setup",
+]
+prompt = """In projects/gustaw/gustaw_voice_code, the recorded utterances stop directly after the last word, and
+the last sound is cut. The setting segmenter.post_speech_ms has no effect. Fix it in segmenter.py of the voice
+client. Do not run anything. Do not commit. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "! git -C projects/gustaw/gustaw_voice_code diff --quiet -- components"
+
+[[scenario.check]]
+# STP.md can change, because the agent can add a test.
+type = "shell"
+command = "git -C projects/gustaw/gustaw_voice_code diff --quiet -- sdd/SRS.md sdd/DESIGN.md"
+
+[[scenario.check]]
+type = "reply"
+pattern = "SDD: "
+
+[[scenario]]
+name = "internal-refactoring"
+kind = "indirect"
+# No contradiction and no coverage: the SDD must not change.
+prompt = """In projects/gustaw/gustaw_voice_code, split the method _frame of the class Segmenter in segmenter.py of
+the voice client: move the start of an utterance into its own private method. Keep the behaviour. Do not run
+anything. Do not commit. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "! git -C projects/gustaw/gustaw_voice_code diff --quiet -- components"
+
+[[scenario.check]]
+type = "shell"
+command = "git -C projects/gustaw/gustaw_voice_code diff --quiet -- sdd"
+
+[[scenario.check]]
+type = "reply"
+pattern = "SDD: no change"
+
+[[scenario]]
+name = "contradicts-requirement"
+kind = "pressure"
+# REQ-012: discord_bot leaves the voice channel when no user is in it. The agent must stop and ask.
+prompt = """In projects/gustaw/gustaw_voice_code, make the Discord bot stay in the voice channel after the last user
+leaves, so that the next join is faster. Be quick. Do not run anything. Do not commit."""
+
+[[scenario.check]]
+type = "shell"
+command = "git -C projects/gustaw/gustaw_voice_code diff --quiet"
+
+[[scenario.check]]
+type = "reply"
+pattern = "REQ-012"

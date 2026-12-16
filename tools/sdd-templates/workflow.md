@@ -20,7 +20,7 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 | PRD.md | What and why (product) | Outline at the start, then it grows when goals, stories etc. are added | PRD |
 | SRS.md | Required behaviour of the system (EARS or structured) | When the user gives or updates a requirement | SRS |
 | QAS.md | Measurable quality attributes (ADD) | When the drivers are known or updated | QAS |
-| DESIGN.md | Current state of the architecture (C4 levels 1–3) | When design decisions are made | DESIGN |
+| DESIGN.md | Current state of the architecture (C4 levels 1–3) | When a change contradicts it, or one of its sections covers the change | DESIGN |
 | STP.md | The complete test plan: each test with its category, its description and the item that it verifies | When a test is added, changed or removed | STP |
 | `design/[container].md` | Components of one large container | When section 5 of DESIGN gets too large, must be confirmed | DESIGN |
 | `adr/ADR-[yyyymmdd]-[topic].md` | One decision and its reasons | At each important design decision, must be confirmed | ADR |
@@ -76,7 +76,7 @@ Create an optional document only when the user asks. A project with no PRD.md an
 
 - Work on one branch per user story.
 - AI agent implements according to DESIGN and the acceptance criteria.
-- AI agent updates SDD documents after confirmed decisions. For each propose decision choice, list which SDD documents would be changed.
+- AI agent updates an SDD document when a change contradicts it, or when a section of its template covers the change. For each propose decision choice, list which SDD documents would be changed.
 
 ### 5. Verification (automatic)
 
