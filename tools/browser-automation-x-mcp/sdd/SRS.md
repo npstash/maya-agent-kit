@@ -21,7 +21,10 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
     upstream tool (REQ-061). It adds notes for disabled tools (REQ-020) and changes the texts
     (REQ-005).
   - A step of sections 3–5 stops the call → the server gives an error result (UI-02).
-- **Exception Flow:** Upstream gives an error → the server gives the same error to the client.
+- **Exception Flow:**
+  - Upstream gives an error → the server gives the same error to the client.
+  - Upstream gives no answer and no progress in TOOL_TIMEOUT (600000 ms) → the server ends the call
+    with an error.
 
 #### REQ-002 — Forward roots, progress and cancellation
 

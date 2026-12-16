@@ -188,7 +188,7 @@ describe('storage state', () => {
     assert.deepEqual(mergeState({ cookies: [], origins: [] }, state, { cookies: [], origins: [] }, 200).cookies.map((c) => c.name), ['session', 'new']);
   });
 
-  test('keeps IndexedDB only for the hosts that pass the check (the sites of sites.json)', () => {
+  test('keeps IndexedDB only for the hosts that pass the check (the sites of hosts.json)', () => {
     const state = { cookies: [], origins: [origin('https://web.whatsapp.com', '1', { indexedDB: [{ name: 'db' }] }), origin('https://other.test', '1', { indexedDB: [{ name: 'db' }] })] };
     const filtered = filterIndexedDb(state, (host) => host === 'web.whatsapp.com');
     assert.ok(filtered.origins[0].indexedDB);
