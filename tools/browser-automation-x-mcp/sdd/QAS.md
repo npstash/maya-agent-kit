@@ -25,9 +25,9 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 
 - **Quality attribute:** Security (confidentiality)
 - **Source of stimulus:** The agent
-- **Stimulus:** Opens a page that `fields.ini` matches, then reads the page (snapshot, evaluate)
+- **Stimulus:** Opens a page with a classified field, then reads the page (snapshot, evaluate)
 - **Environment:** Normal operation
-- **Artifact:** Server process: form fill, fill registry, logger
+- **Artifact:** Server process: form fill, plugin host, logger
 - **Response:** The server fills and submits the form, and replaces each masked value with MASK in
   each result and log line.
 - **Response measure:** 0 occurrences of a masked value in the results and the log
@@ -39,7 +39,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 
 - **Quality attribute:** Security (integrity)
 - **Source of stimulus:** A web page or the agent
-- **Stimulus:** A navigation, redirect or click to a host in `[deny]`
+- **Stimulus:** A navigation, redirect or click to a host that `hosts.json` denies
 - **Environment:** Normal operation
 - **Artifact:** Server process: host policy
 - **Response:** The server does not open the page, or it opens `about:blank` after the call.
@@ -52,7 +52,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 
 - **Quality attribute:** Security (prompt injection)
 - **Source of stimulus:** The agent, maybe misled by a web page
-- **Stimulus:** Calls a tool that `tools.ini` disables
+- **Stimulus:** Calls a tool that `server.json` disables
 - **Environment:** Normal operation
 - **Artifact:** Server process: tool switches
 - **Response:** The server gives an error result with the reason.
@@ -64,7 +64,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 
 - **Quality attribute:** Performance
 - **Source of stimulus:** The agent
-- **Stimulus:** Calls a tool on a page that `fields.ini` does not match
+- **Stimulus:** Calls a tool on a page without a classified field
 - **Environment:** Normal operation, one client
 - **Artifact:** Server process
 - **Response:** The server forwards the call and the result.

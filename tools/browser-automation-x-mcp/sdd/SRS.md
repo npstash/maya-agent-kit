@@ -485,7 +485,7 @@ The ask provider is removed.
   4. `access` goes down the tree. The nearest value wins: the node of the host, then its parents.
 - **Exception Flow:** A key of `hosts` is not a root domain, a key of `subdomains` is not a
   subdomain of its node, or a node has an other key → the server gives an error.
-- **Note:** The plugin files that have a tree of hosts use the same rules, e.g. REQ-034, REQ-039c.
+- **Note:** The plugin files that have a tree of hosts use the same rules, e.g. REQ-034, REQ-039b.
 
 #### REQ-030a — Login link
 
@@ -719,7 +719,7 @@ The ask provider is removed.
 
 #### REQ-063 — Close a lane
 
-- **Trigger:** `browser_lane_close`, `browser_close`, LANE_IDLE (10 min) without a call
+- **Trigger:** `browser_lane_close`, `browser_close`, LANE_IDLE (10 min) without activity
   (REQ-066), or the shutdown (REQ-003).
 - **Basic Flow:**
   1. The server shall tell the page-script instances that the lane closes (REQ-031d).
@@ -815,7 +815,7 @@ The ask provider is removed.
 | OUTPUT_DIR | `.local_assets/browser-automation-x-mcp/output/` of the working folder | — | — | Output files of upstream |
 | MAX_LANES | 3 | lanes | — | Maximum open lanes of one server |
 | MAX_TABS_PER_LANE | 5 | tabs | — | Maximum tabs of one lane |
-| LANE_IDLE | 10 | min | — | Time without a call, after which a lane closes |
+| LANE_IDLE | 10 | min | — | Time without activity, after which a lane closes |
 | IDLE_CHECK | 30000 | ms | — | Interval of the check for idle lanes |
 | LANES_DIR | `.local_assets/lanes/` | — | — | Profiles of the open lanes: `<pid>-<lane id>` |
 | LANE_OUTPUT_DIR | OUTPUT_DIR/`lanes/` | — | — | Output files of the open lanes: `<pid>-<lane id>` |

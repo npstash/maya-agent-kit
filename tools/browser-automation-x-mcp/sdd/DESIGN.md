@@ -25,7 +25,8 @@ agents (section 9.3).
 - Functional requirements: [SRS.md](SRS.md)
 - Quality attributes: [QAS-001](QAS.md#qas-001--portable-start-on-ubuntu) to [QAS-005](QAS.md#qas-005--overhead-of-the-server)
 - Constraints:
-  - The tool lives in the `maya-agent-kit` container. It writes files only into its folder.
+  - The tool lives in the `maya-agent-kit` container. It writes files only into its folder, the config
+    folder and OUTPUT_DIR.
   - Secrets come only from the credential store of maya-auth.
   - No OS package installs, no root.
   - The client starts the server as a child process (stdio).
@@ -244,11 +245,12 @@ the objects. No mutable state is at module level. The state of one lane for the 
 | Server process | MCP `tools/call` | The call pipeline (5.1). Error results: UI-02 of SRS. |
 | Server process | MCP `elicitation/create` (to the client) | The dialog of the approval plugin `approve-dialog` (UI-03). |
 | Server process | arguments | `--config-dir DIR` (necessary; REQ-019 of SRS). Each other argument stops the server (REQ-004). |
-| Server process | environment | `RENDER_MODE` (REQ-015 of SRS); `BROWSER_AUTOMATION_X_MCP_LOG_DIR`, `_LOG_LEVEL`, `_LOG_SECRETS`, `_STORAGE_STATE`; `BROWSER_AUTOMATION_X_MCP_VAULT_TOOL` (tests: a test double of the vault tool). The server ignores each `PLAYWRIGHT_MCP_*` variable. |
+| Server process | environment | `RENDER_MODE` (REQ-015 of SRS); `BROWSER_AUTOMATION_X_MCP_LOG_DIR`, `_LOG_LEVEL`, `_LOG_SECRETS`, `_STORAGE_STATE`; `BROWSER_AUTOMATION_X_MCP_VAULT_TOOL` (tests: a test double of the vault tool); `BROWSER_AUTOMATION_X_MCP_APPROVAL_TIMEOUT` (tests: a shorter APPROVAL_TIMEOUT for `approve-https`). The server ignores each `PLAYWRIGHT_MCP_*` variable. |
 | Playwright MCP (used) | `createConnection(config, contextGetter)` | One connection for each lane, with the context of the lane. |
 | Playwright MCP (used) | `browser_run_code_unsafe`, `browser_snapshot` | Page code of the form fill and of the dom-classifiers; the snapshot after the submit. |
 | Playwright (used) | `addInitScript`, `exposeBinding` of the lane context | The page scripts of the plugins and their channel. |
 | Launcher | `run.sh [install|test|args]` | Makes the runtime; `install` stops after it; `test` runs the tests. |
+| Launcher | environment | `PLAYWRIGHT_BROWSERS_PATH` (REQ-014 of SRS); `CI` (REQ-011 of SRS); `BROWSER_AUTOMATION_X_MCP_FORCE_FONTS` and `BROWSER_AUTOMATION_X_MCP_PRIVATE_APT` (tests: `1` acts as a host without fonts, or without apt package lists). |
 | Vault tool (used) | `auth --vault NAME get-system SYSTEM` / `get-secret SYSTEM KEY` | `get-system`: the secret names of one system in the line `  secrets: <name>, <name>` (`-`: no secret). `get-secret`: one secret on stdout. |
 | Approval service (used) | `POST <address>/approve` `{ host, keys, client }` → `{ approved }` | TLS with a pinned SHA-256 fingerprint, no authentication (REQ-036b of SRS). |
 
