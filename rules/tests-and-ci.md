@@ -9,6 +9,11 @@
 - Each repository has `.github/workflows/tests.yml`, a copy of [this one](../.github/workflows/tests.yml).
   It runs `run.sh test` in each folder with `tests/` and `run.sh`.
 
+## Tests of a change
+
+- Write a test for each bug fix. Make sure that the test fails without the fix.
+- Do not delete or weaken a test to make it pass. Change a test only if the user confirmed the change of the behaviour.
+
 ## Test doubles
 
 - Test against the real API of another repository. Do not copy its code.

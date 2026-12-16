@@ -64,6 +64,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - Draw each relation between the two elements that have it. Do not draw an arrow that skips an element.
 - Draw only a relation that the component sections or the interface sections state.
 - If a flow gets too long, split it into two diagrams. Do not hide a step.
+- After you change a diagram, run `run.sh check-diagrams <file>` of [sdd-templates](../tools/sdd-templates/README.md).
 
 ## Requirements and dependencies
 

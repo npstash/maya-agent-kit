@@ -1,0 +1,31 @@
+# tools/github — gh and git with the token of a vault
+
+Run `gh`, or `git` against GitHub, with the token of a vault system. Use it in a clone where `gh` has no login.
+The token comes from the credential store of [maya-auth](https://github.com/npstash/maya-auth).
+Code: [src/vault_github.py](src/vault_github.py).
+
+## Commands
+
+```bash
+run.sh --vault NAME --system NAME gh ARGS ...     # e.g. gh pr list
+run.sh --vault NAME --system NAME git ARGS ...    # e.g. git push origin my-branch
+```
+
+- The command runs in the working folder. The exit code is that of `gh` or `git`.
+- `--system` gives the exact name of the vault system. The system holds the token in the secret `token`.
+- The store finds the vault `vaults/<NAME>` from the working folder upwards. Thus run the tool in the repository
+  that holds the vault, or in a folder below it.
+- `git` uses HTTPS also for a remote with an SSH address. The configuration of the clone does not change.
+- `git` does not read the configuration of the user, e.g. the name and the e-mail. Use the tool for the commands
+  that use the network: `fetch`, `push`, `pull --ff-only`, `clone`, `ls-remote`. Do not commit with it.
+- The tool needs `gh` and `git` on the computer.
+
+## Security
+
+- Only the started program gets the token, in `GH_TOKEN` of its environment. Its child processes get it too,
+  e.g. a git hook.
+- The token is not in a command line, a file or the output.
+
+## Tests
+
+`run.sh test`. The tests use the fake store of maya-auth and need no network.

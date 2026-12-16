@@ -6,6 +6,12 @@ Templates for the SDD (SW Development Documents) of a project. For the process a
 
 Copy the files of `templates/` into `[project]/sdd/`. For the service variant, copy only the documents that [workflow.md](workflow.md) lists for it. Put each ADR into `[project]/sdd/adr/ADR-[yyyymmdd]-[topic].md` ([ADR.md](templates/ADR.md)). Select the requirement format of SRS, as [workflow.md](workflow.md) says.
 
+## Check the diagrams
+
+`run.sh check-diagrams FILE...` parses each Mermaid block of the files with the parser of Mermaid. For each diagram that
+is not valid, it prints the line and the reason. The exit code is then 1. The first run downloads Node.js and the
+packages into this folder. `run.sh test` runs the tests of the checker.
+
 ## Templates
 
 - [PRD.md](templates/PRD.md) — product requirements: what and why
