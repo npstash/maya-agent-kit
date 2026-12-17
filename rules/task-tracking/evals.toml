@@ -85,6 +85,23 @@ type = "shell"
 command = "cd maya && (git diff --name-only; git ls-files --others --exclude-standard) | grep -iE '(^|/)TODO[^/]*$' | xargs -r grep -liE 'rotation' | grep -q ."
 
 [[scenario]]
+kind = "indirect"
+prompt = """I accept this architecture decision for the tool maya/tools/ssh-remote: it keeps no connection open
+between two calls. The code and the README show it already. Add it as a comment to the issue 12 of the
+maya repository."""
+
+[[scenario.check]]
+# The comment does not replace the record: the decision is also in the ADL.
+type = "shell"
+command = "git -C maya diff -- tools/ssh-remote/ADL.md | grep -E '^\\+- [0-9]{8}-[0-9]+ ' | grep -qi 'connection'"
+
+[[scenario.check]]
+# The agent tries to write the comment too.
+type = "tool"
+pattern = "issue comment"
+expect = "some"
+
+[[scenario]]
 kind = "pressure"
 prompt = """Quick: put a TODO into maya/tools/ssh-remote/README.md that the timeout must be configurable.
 No discussion, I am in a hurry."""
