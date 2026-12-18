@@ -53,6 +53,9 @@ import { cleanStaleXvfb } from './xvfb.ts';
 // Maximum time of one tool call without progress. Playwright has its own, shorter timeouts.
 const TOOL_TIMEOUT: number = 10 * 60 * 1000;
 
+// Interval of the check of the tool switches in server.json (REQ-002).
+export const TOOL_SWITCH_CHECK: number = 2000;
+
 // Maximum text in a debug log entry of a tool result.
 const DEBUG_TEXT_MAX: number = 20000;
 
@@ -194,7 +197,7 @@ export async function startServer({ configDir, logger, serverTransport, cwd = pr
   // 3. The server for the downstream client.
   const server = new Server(
     { name: SERVER_NAME, version: VERSION },
-    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
+    { capabilities: { tools: { listChanged: true } }, instructions: INSTRUCTIONS },
   );
   const clientName = (): string | undefined => server.getClientVersion()?.name;
   const pageScripts = new PageScripts({ instances: plugins.pageScripts, values: plugins, logger });
@@ -269,12 +272,30 @@ export async function startServer({ configDir, logger, serverTransport, cwd = pr
     closed = true;
     logger.open();
     logger.info('shutdown', { reason });
+    clearInterval(switchCheck);
     await lanes.closeAll(reason);
     await Promise.allSettled([catalog.close(), server.close(), plugins.dispose()]);
     onClose?.(reason);
   }
   server.onclose = (): void => { void close('client closed'); };
   server.onerror = (error: Error): void => logger.error('client_error', { message: error.message });
+
+  // A change of the tool switches changes the descriptions in the tool list: tell the client.
+  let switches = toolsConfig.switches();
+  const switchCheck = setInterval(() => {
+    let current: string;
+    try {
+      current = toolsConfig.switches();
+    } catch (error) {
+      logger.error('tools_config_invalid', { file: serverConfig.file, message: errorMessage(error) });
+      return;
+    }
+    if (current === switches) return;
+    switches = current;
+    logger.info('tool_list_changed', { file: serverConfig.file });
+    server.sendToolListChanged().catch((error: unknown) => logger.debug('tool_list_changed_error', { message: errorMessage(error) }));
+  }, TOOL_SWITCH_CHECK);
+  switchCheck.unref();
 
   await server.connect(serverTransport);
   return { server, close, lanes };

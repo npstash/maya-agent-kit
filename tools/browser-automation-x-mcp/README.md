@@ -1,6 +1,6 @@
 # browser-automation-x-mcp
 
-An MCP server for browser automation with Chromium, based on Playwright MCP. It gives the agent the browser tools,
+An MCP server for browser automation with Chromium. It gives the agent the browser tools,
 and adds lanes, tool switches, an automatic form fill, host lists and a log. A lane is an own browser for one agent:
 agents and sessions use the browser in parallel.
 

@@ -168,6 +168,12 @@ export class ToolsConfig implements ToolSwitches {
     this.logger.info('tools_config_added', { tools: missing, file: this.config.file });
   }
 
+  // The tool switches as one text: a change of the text is a change of the tool list. It logs nothing.
+  switches(): string {
+    const tools = this.config.data().tools;
+    return JSON.stringify(Object.keys(tools).sort().map((name) => [name, tools[name]?.enabled === true]));
+  }
+
   isEnabled(name: string): boolean {
     return this.states().get(name) !== false;
   }

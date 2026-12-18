@@ -188,6 +188,7 @@ None.
 | `tests/functional/policy.test.ts::host access / a redirect and a click to a denied host end on about:blank` | Opens an allowed page that redirects to a denied host, then clicks a link to it. Expects the error and `about:blank` for each. | QAS-003 |
 | `tests/functional/policy.test.ts::tool switches / server.json gets a tool entry for each tool; dangerous tools are disabled; other keys stay` | Reads `server.json` after the start. Expects one entry for each listed tool, disabled DANGEROUS_TOOLS, the tool that the test disabled, an enabled other tool and the plugin instances unchanged. | QAS-004 |
 | `tests/functional/policy.test.ts::tool switches / a disabled tool stays in the list and fails with the reason` | Lists the tools and calls two disabled tools. Expects the `DISABLED:` note, and an error result with the reason for a dangerous tool and without a reason for another tool. | QAS-004 |
+| `tests/functional/policy.test.ts::tool switches / a change of a tool switch in server.json gives tools/list_changed and a new tool list` | Enables a disabled tool in `server.json` while the server runs. Expects `notifications/tools/list_changed` within 5 s, and the tool in the new list without the `DISABLED:` note; then no further notification for 2.5 s without a change. | REQ-002, REQ-020 |
 | **MISSING:** a measure of the overhead | Measures the time of the same calls with and without the server. Expects less than SERVER_OVERHEAD_MAX. | QAS-005 |
 
 ## 6. Manual tests

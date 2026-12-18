@@ -64,7 +64,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 
 - **Quality attribute:** Performance
 - **Source of stimulus:** The agent
-- **Stimulus:** Calls a tool on a page without a classified field
+- **Stimulus:** Calls a tool that cannot change the page (pre-condition of REQ-030 in SRS): no form fill runs
 - **Environment:** Normal operation, one client
 - **Artifact:** Server process
 - **Response:** The server forwards the call and the result.

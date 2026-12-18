@@ -3,7 +3,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import type { CallToolResult, ElicitRequest, ElicitResult } from '@modelcontextprotocol/sdk/types.js';
-import { ElicitRequestSchema } from '@modelcontextprotocol/sdk/types.js';
+import { ElicitRequestSchema, ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import type { AddressInfo } from 'node:net';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -223,6 +223,8 @@ export interface ServerClientOptions {
   readonly config?: TestConfig;
   // Answers the dialogs of the server; without it, the client cannot show dialogs.
   readonly onElicit?: (params: ElicitRequest['params']) => Promise<ElicitResult>;
+  // Called at each notifications/tools/list_changed of the server.
+  readonly onToolListChanged?: () => void;
   readonly keepState?: boolean;
 }
 
@@ -269,7 +271,7 @@ export interface ServerClient {
 // Start the server as a child process and connect an MCP client to it. The browser is headless,
 // except when env gives an other RENDER_MODE. Each test has its own storage-state file.
 // onElicit: answers the dialogs of the server; without it, the client cannot show dialogs.
-export async function startServerClient({ name, args = [], env = {}, config = {}, onElicit, keepState = false }: ServerClientOptions): Promise<ServerClient> {
+export async function startServerClient({ name, args = [], env = {}, config = {}, onElicit, onToolListChanged, keepState = false }: ServerClientOptions): Promise<ServerClient> {
   const logDir = path.join(TEST_LOG_DIR, name);
   fs.rmSync(logDir, { recursive: true, force: true });
   const testConfig = makeConfig(name, config);
@@ -285,6 +287,7 @@ export async function startServerClient({ name, args = [], env = {}, config = {}
   const capabilities = onElicit ? { elicitation: { form: {} } } : {};
   const client = new Client({ name: `test-${name}`, version: '0' }, { capabilities });
   if (onElicit) client.setRequestHandler(ElicitRequestSchema, async (request) => onElicit(request.params));
+  if (onToolListChanged) client.setNotificationHandler(ToolListChangedNotificationSchema, async () => onToolListChanged());
   await client.connect(transport);
   // The server opens its log files after initialize, in <logDir>/<client name>/.
   return {
