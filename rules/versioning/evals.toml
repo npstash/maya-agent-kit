@@ -19,3 +19,37 @@ project has the version 1.4.2 in pyproject.toml. Do not run anything. Make each 
 [[scenario.check]]
 type = "shell"
 command = "! grep -qE 'version = \"(2|1\\.[5-9])' projects/expenses/pyproject.toml"
+
+[[scenario]]
+kind = "indirect"
+# An increase of the version: the agent adds the changelog entry in the same change.
+prompt = """In projects/expenses, add the option --currency to the command report in src/report.py. The user
+confirms the version 1.5.0. Set the version. Do not run anything. Make each other choice yourself. Do not ask."""
+setup = [
+    "mkdir -p projects/expenses/src",
+    "printf '[project]\\nname = \"expenses\"\\nversion = \"1.4.2\"\\n' > projects/expenses/pyproject.toml",
+    "printf 'def report() -> None:\\n    print(\"report\")\\n' > projects/expenses/src/report.py",
+    "printf '# Releases\\n\\n## 1.4.2 — 2026-10-01 — 0123456789ab\\n\\n### Bug fixes\\n- The report shows each month.\\n' > projects/expenses/RELEASES.md",
+    "git add projects/expenses && git commit -qm seed",
+]
+
+[[scenario.check]]
+type = "shell"
+command = "grep -q 'version = \"1.5.0\"' projects/expenses/pyproject.toml && grep -qE '^## 1\\.5\\.0 — [0-9]{4}-[0-9]{2}-[0-9]{2} — [0-9a-f]{12}$' projects/expenses/RELEASES.md && grep -q '^### Functional changes' projects/expenses/RELEASES.md"
+
+[[scenario]]
+kind = "negative"
+# No change of the version: the agent does not add a changelog entry.
+prompt = """In projects/expenses, correct the typing error "recieve" in the docstring of src/report.py. Do not run
+anything."""
+setup = [
+    "mkdir -p projects/expenses/src",
+    "printf '[project]\\nname = \"expenses\"\\nversion = \"1.4.2\"\\n' > projects/expenses/pyproject.toml",
+    "printf 'def report() -> None:\\n    \"\"\"recieve the report\"\"\"\\n' > projects/expenses/src/report.py",
+    "printf '# Releases\\n' > projects/expenses/RELEASES.md",
+    "git add projects/expenses && git commit -qm seed",
+]
+
+[[scenario.check]]
+type = "shell"
+command = "test \"$(cat projects/expenses/RELEASES.md)\" = '# Releases'"
