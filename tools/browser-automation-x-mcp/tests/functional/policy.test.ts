@@ -30,8 +30,9 @@ function learnedForm(mcp: ServerClient, host: string, selector: string): TestFor
 
 describe('tool switches', () => {
   let mcp: ServerClient;
+  let listChanges = 0;
   before(async () => {
-    mcp = await startServerClient({ name: 'policy-tools', config: { tools: { browser_tabs: false } } });
+    mcp = await startServerClient({ name: 'policy-tools', config: { tools: { browser_tabs: false } }, onToolListChanged: () => { listChanges++; } });
   });
   after(async () => { await mcp?.close(); });
 
@@ -53,6 +54,20 @@ describe('tool switches', () => {
     assert.match(result.text, /The tool browser_run_code_unsafe did not run: this tool is turned off in the configuration\. Reason: it runs any JavaScript/);
     assert.equal((await callText(mcp.client, 'browser_tabs', { action: 'list' })).text,
       '### Error\nThe tool browser_tabs did not run: this tool is turned off in the configuration.');
+  });
+
+  test('a change of a tool switch in server.json gives tools/list_changed and a new tool list', async () => {
+    const file = path.join(mcp.config.configDir, 'server.json');
+    const config = JSON.parse(fs.readFileSync(file, 'utf8')) as { tools: Record<string, { enabled: boolean }> };
+    const before = listChanges;
+    config.tools.browser_tabs = { enabled: true };
+    fs.writeFileSync(file, JSON.stringify(config, null, 2));
+    assert.ok(await waitFor(() => listChanges, (count) => count > before) > before, 'no tools/list_changed');
+    const tabs = (await mcp.client.listTools()).tools.find((tool) => tool.name === 'browser_tabs');
+    assert.doesNotMatch(tabs?.description ?? '', /^DISABLED/);
+    const changes = listChanges;
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    assert.equal(listChanges, changes, 'a notification without a change');
   });
 });
 

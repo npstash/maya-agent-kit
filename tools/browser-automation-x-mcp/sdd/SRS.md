@@ -32,13 +32,14 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   1. The server shall answer `roots/list` of each upstream connection with the roots of the client.
   2. The server shall forward progress notifications of a call to the client.
   3. The server shall forward the cancellation of a call to upstream.
-  4. The server shall forward `notifications/tools/list_changed` of upstream to the client.
+  4. The tool switches of `server.json` change (REQ-020) → the server shall send
+     `notifications/tools/list_changed` to the client within TOOL_SWITCH_CHECK (2000 ms).
 - **Alternative Flow:** The client has no roots capability → the server gives an empty list.
 
 #### REQ-003 — Close the lanes at shutdown
 
 - **Trigger:** The client closes the connection, or the server gets SIGINT or SIGTERM.
-- **Basic Flow:** The server shall close each open lane as REQ-063 says, then stop the browser.
+- **Basic Flow:** The server shall close each open lane as REQ-063 says.
 - **Post-condition:** The storage-state file has the logins of each lane (REQ-064).
 
 #### REQ-005 — Texts for the client
@@ -201,8 +202,8 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   1. The server shall start Xvfb on the first free display from XVFB_FIRST_DISPLAY (99), with
      XVFB_SCREEN (1920x1080x24).
   2. Xvfb shall listen only on the abstract socket of Linux.
-  3. The server shall start Xvfb with the browser (REQ-065), and start the browser headed on its
-     display. It shall stop Xvfb with the browser.
+  3. The server shall start Xvfb with the first lane (REQ-065), and start the Chromium of each lane
+     headed on its display. It shall stop Xvfb when the last lane closes.
   4. The server shall record the PID and start time of itself and of Xvfb in XVFB_DIR.
   5. The server shall stop Xvfb and delete the record when it stops.
   6. The kernel shall stop Xvfb when the server process stops (parent-death signal of `setpriv`).
@@ -254,7 +255,8 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   in DANGEROUS_TOOLS and `true` for the others. The other keys of the file shall stay.
 - **Alternative Flow:**
   - `enabled` is not `true` or `false` → the server treats the tool as disabled and logs it.
-  - The user changes the file → the server uses the new values at the next call.
+  - The user changes the file → the server uses the new values at the next call, and tells the
+    client that the tool list changed (REQ-002).
 - **Post-condition:** `tools` lists each tool of the server, sorted.
 
 #### REQ-021 — Call of a disabled tool
@@ -383,9 +385,9 @@ has no code that finds fields: the plugins do this (REQ-031).
 #### REQ-031e — Marks for page scripts
 
 - **Basic Flow:** The server shall mark each element that the form fill touches, and each element
-  of an agent call with a `ref`. A page script shall be able to read the mark.
-- **Alternative Flow:** An element that `browser_evaluate` or `browser_press_key` changes has no
-  mark.
+  of an agent call with a `ref`. For `browser_press_key`, it shall mark the focused element. A page
+  script shall be able to read the mark.
+- **Alternative Flow:** An element that `browser_evaluate` changes has no mark.
 
 #### REQ-032 — Mask of filled values
 
@@ -559,7 +561,8 @@ The ask provider is removed.
   5. It shall write the button that the user clicked into `submit` of the form.
   6. For a submit without a button, it shall write the first visible submit button of the form into
      `submit`. If the form has no such button, it shall write `enter`.
-  7. At a submit, it shall write the last link that the user followed before into `login`. Then it
+  7. At a submit with fields that the user filled, it shall write the last link that the user
+     followed before into `login` of the node of the root domain of the page of the link. Then it
      forgets the link.
   8. It shall change only these entries. The other entries of the file stay.
 - **Alternative Flow:**
@@ -650,8 +653,7 @@ The ask provider is removed.
 
 - **Basic Flow:** The server shall write each event into two files in LOG_DIR/`<client>`/:
   start, client, tool call, result (duration, error flag, size of the content), opened page,
-  filled field, submit, failed fill, events of the plugins, blocked host, upstream stderr,
-  shutdown. `<client>` is the client name of MCP `initialize`, in lowercase with only
+  filled field, submit, failed fill, events of the plugins, blocked host, shutdown. `<client>` is the client name of MCP `initialize`, in lowercase with only
   `a-z`, `0-9` and `-`.
   1. The file name is the start time and the process ID: `mm-dd_hhmmss_<pid>`.
   2. `<name>.log.json` gets one JSON line for each event, with all fields.
@@ -783,7 +785,7 @@ The ask provider is removed.
 - **Purpose:** The agent knows why a call did not run.
 - **Shows:** `### Error` and one sentence: what did not run, and why (disabled tool, blocked host).
   Examples: "The tool <name> did not run: this tool is turned off in the configuration.",
-  "Navigation blocked: <url> is not allowed. The host <host> is on the deny list."
+  "Navigation blocked: <url> is not allowed. The host <host> is denied."
 - **Actions:** None.
 - **Feedback:** The text does not name upstream or a config file (REQ-005).
 - **Realization:** A tool result with `isError: true`.
@@ -796,6 +798,7 @@ The ask provider is removed.
 | --- | --- | --- | --- | --- |
 | APPROVAL_TIMEOUT | 15000 | ms | — | Maximum time of one approval of an approval plugin |
 | TOOL_TIMEOUT | 600000 | ms | — | Maximum time of one call without progress |
+| TOOL_SWITCH_CHECK | 2000 | ms | — | Interval of the check of the tool switches in `server.json` |
 | NODE_VERSION | v24.22.1 | — | `NODE_VERSION` in `run.sh` | Pinned Node.js runtime |
 | RENDER_MODE | DEFAULT | — | `RENDER_MODE` | `DEFAULT`, `HEADED`, `HEADED_INVISIBLE` or `HEADLESS` (REQ-015) |
 | BROWSER | chromium | — | — | The only browser |

@@ -15,8 +15,8 @@ table of section 7. They have no GitHub Issues yet.
   and credentials away from the agent, and controls tools and hosts. It runs on each computer
   without OS installs. The implementation uses Playwright MCP and Chromium only.
 - **Opacity:** The agent does not know that Playwright or a form fill exists. It sees the server
-  `browser-automation-x-mcp` and the browser tools. The server fills and submits the forms of the
-  configured pages itself.
+  `browser-automation-x-mcp` and the browser tools. The server fills and submits the forms that its
+  plugins find itself.
 
 ## 2. Target group
 
@@ -41,6 +41,8 @@ table of section 7. They have no GitHub Issues yet.
 ### In scope
 
 - A stdio MCP server that forwards the tools of Playwright MCP.
+- Lanes: an own browser for each agent, so that agents and sessions use the browser in parallel.
+  A lane starts with the saved logins, or without them.
 - A launcher for Linux and macOS with a pinned Node.js, Chromium and missing Linux
   libraries, all in the tool folder.
 - Tool switches in a committed config file.
@@ -79,9 +81,10 @@ See [SRS.md](SRS.md).
 | 1 | As an agent, I use the browser tools of the server. | REQ-001–REQ-004 | — |
 | 2 | As a user, I run the server on Ubuntu without root and without OS installs. | REQ-010–REQ-015 | — |
 | 3 | As a user, I disable dangerous tools, and the agent sees why a call fails. | REQ-020, REQ-021 | — |
-| 4 | As a user, I give form values from the vault or the configuration; the server fills and submits the forms of configured pages, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | — |
+| 4 | As a user, I give form values from the vault or the configuration; the server fills and submits the forms that its plugins find, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | — |
 | 5 | As a user, I block hosts and keep a list of the opened hosts. | REQ-040–REQ-043 | — |
 | 6 | As a user, I read a log of each call without secrets. | REQ-050, REQ-051 | — |
 | 7 | As a user, I run a headed browser on a server without a display, and sites that block a headless browser accept it. | REQ-015, REQ-017, REQ-018 | — |
 | 8 | As a user, I fill a form one time with the discovery recorder on; it writes the fields with the keys of my values, and later runs fill the form without a manual config. | REQ-031, REQ-039, REQ-039a, REQ-039b | — |
 | 9 | As a user, I approve a fill with values of the vault before the server fills the form. | REQ-036a–REQ-036c | — |
+| 10 | As a user, I run several agents and sessions that use the browser in parallel, each with the saved logins or without them. | REQ-060–REQ-066 | — |

@@ -3,7 +3,7 @@
 - ADL entry: `20261106-01` to `20261106-15` in [ADL.md](../ADL.md)
 - Name: Nestor
 - Commit: a5ea4caf7298
-- Status: Accepted
+- Status: Superseded by ADR-20261108-plugin_architecture
 
 ## Context
 

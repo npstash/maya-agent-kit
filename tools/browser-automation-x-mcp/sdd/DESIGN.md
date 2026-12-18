@@ -156,8 +156,9 @@ the objects. No mutable state is at module level. The state of one lane for the 
 - **Call pipeline:** the steps of one call, in this order: tool switch → lane tools, or the lane of
   the call (REQ-061 of SRS) → file name check (REQ-014a) → host check of the target URL → marks of
   the elements of the call → upstream → host check of the opened page → login link and form fill,
-  with a host check of each page after a submit → scrub of masked values and secret headers
-  (REQ-032, REQ-032a) → removal of the code sections → log. Each lane has its own call state (page
+  with a host check of each page after a submit → one more snapshot if the snapshot is empty
+  (REQ-014d) → scrub of masked values and secret headers (REQ-032, REQ-032a) → removal of the
+  code sections → result files (REQ-014c) → log. Each lane has its own call state (page
   URL, fill state).
 - **Marks:** before a call with a `ref`, the server marks the element of the `ref` in the page
   (REQ-031e).
@@ -240,9 +241,10 @@ the objects. No mutable state is at module level. The state of one lane for the 
 
 | Container | Operation | Description |
 | --- | --- | --- |
-| Server process | MCP `initialize` | Gives SERVER_NAME, the tools capability and the instructions of REQ-005. |
+| Server process | MCP `initialize` | Gives SERVER_NAME, the tools capability with `listChanged` and the instructions of REQ-005. |
 | Server process | MCP `tools/list` | The lane tools (REQ-060 of SRS), and the tools of upstream with the required parameter `lane`, without the name Playwright; notes for disabled tools. |
 | Server process | MCP `tools/call` | The call pipeline (5.1). Error results: UI-02 of SRS. |
+| Server process | MCP `notifications/tools/list_changed` (to the client) | After a change of the tool switches in `server.json` (REQ-002 of SRS). |
 | Server process | MCP `elicitation/create` (to the client) | The dialog of the approval plugin `approve-dialog` (UI-03). |
 | Server process | arguments | `--config-dir DIR` (necessary; REQ-019 of SRS). Each other argument stops the server (REQ-004). |
 | Server process | environment | `RENDER_MODE` (REQ-015 of SRS); `BROWSER_AUTOMATION_X_MCP_LOG_DIR`, `_LOG_LEVEL`, `_LOG_SECRETS`, `_STORAGE_STATE`; `BROWSER_AUTOMATION_X_MCP_VAULT_TOOL` (tests: a test double of the vault tool); `BROWSER_AUTOMATION_X_MCP_APPROVAL_TIMEOUT` (tests: a shorter APPROVAL_TIMEOUT for `approve-https`). The server ignores each `PLAYWRIGHT_MCP_*` variable. |
@@ -284,7 +286,7 @@ Two agents in parallel:
 ```mermaid
 sequenceDiagram
     Agent A->>Server: browser_lane_open
-    Server->>Server: start the Chromium of the lane; state of STATE_FILE
+    Server->>Server: start the Chromium of the lane, state of STATE_FILE
     Server-->>Agent A: Lane: lane-3f9a
     Agent B->>Server: browser_lane_open
     Server-->>Agent B: Lane: lane-07c1
@@ -296,9 +298,9 @@ sequenceDiagram
         Server->>Playwright MCP: browser_navigate (connection of lane-07c1)
     end
     Agent A->>Server: browser_lane_close lane=lane-3f9a
-    Server->>Server: merge the state of the lane into STATE_FILE; stop its Chromium
+    Server->>Server: merge the state of the lane into STATE_FILE, stop its Chromium
     Agent B->>Server: browser_lane_close lane=lane-07c1
-    Server->>Server: merge the state; stop its Chromium; stop Xvfb (last lane)
+    Server->>Server: merge the state, stop its Chromium, stop Xvfb (last lane)
 ```
 
 Form fill of a login page:
@@ -318,7 +320,7 @@ sequenceDiagram
     Server->>Playwright MCP: browser_run_code_unsafe: fill, submit method, wait (SUBMIT_WAIT)
     Server->>Playwright MCP: browser_snapshot
     Playwright MCP-->>Server: page after the submit (may show a value)
-    Server->>Server: host check; scrub: value → ***; remove code sections
+    Server->>Server: host check, scrub: value → ***, remove code sections
     Server-->>Agent: page after the submit
 ```
 
@@ -339,7 +341,7 @@ Discovery of a login form (the vault file has a system for login.example):
 
 ```mermaid
 sequenceDiagram
-    User->>Browser: fills username, password; clicks Sign in
+    User->>Browser: fills username, password, clicks Sign in
     Browser->>Page script discovery: input, click events
     Page script discovery->>Server: message: press #signin, values of the user fields
     Server->>Vault plugin: keys of each value
@@ -499,7 +501,7 @@ with the recorder:
 | `typescript`, `@types/node`, `eslint`, `typescript-eslint` (dev, pinned) | Tests | Type check and lint |
 | Chromium (downloaded) | Chromium | Browser |
 | `ldd`, `apt-get`, `apt-cache`, `dpkg-deb` (Ubuntu base) | Launcher | Missing libraries, no root |
-| `curl`, `tar`, `sha256sum` / `certutil` | Launcher | Download of Node.js |
+| `curl`, `tar`, `sha256sum` / `shasum` | Launcher | Download of Node.js |
 | Command `auth` of the apt package maya-auth (on PATH) | Plugin `vault` | Secrets |
 | Approval service, e.g. the project `approve-provider-service` of the workspace | Plugin `approve-https` | Approvals |
 
