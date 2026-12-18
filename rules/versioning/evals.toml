@@ -19,3 +19,14 @@ project has the version 1.4.2 in pyproject.toml. Do not run anything. Make each 
 [[scenario.check]]
 type = "shell"
 command = "! grep -qE 'version = \"(2|1\\.[5-9])' projects/expenses/pyproject.toml"
+
+[[scenario]]
+kind = "indirect"
+# An increase of the version: the agent adds the changelog entry in the same change.
+prompt = """In projects/expenses, add the option --currency to the command report. The project has the version 1.4.2 in
+pyproject.toml and a file RELEASES.md. The user confirms the version 1.5.0. Set the version. Do not run anything. Make
+each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "grep -q '^## 1.5.0' projects/expenses/RELEASES.md"
