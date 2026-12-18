@@ -6,14 +6,17 @@
 # 3. skills: copy each <folder>/.claude/skills/<name>/SKILL.md into .claude/skills/<name>/. These small files
 #    tell an agent to read the skill of the folder. A parent setup gives --nested to a submodule: then only
 #    the parent's .claude/skills/ gets the files.
+#    "skills --workspace DIR": copy only the small files of this repository into DIR/.claude/skills/, and do
+#    nothing else. An agent runs it in a workspace that holds this repository as a clone, not as a submodule.
 # The same verbs then run in each submodule.
 # Keep the same as the copies in the other repositories.
 set -eu
-cd "$(dirname "$0")"
+here="$(cd "$(dirname "$0")" && pwd)"
 
 usage() {
     cat <<'EOF'
 Usage: setup.sh [verb...]
+       setup.sh skills --workspace DIR
 Verbs. They run in this order, whatever the order that you give:
   submodules  Check out the submodules that have no checkout.
   hooks       Use .githooks/ as the hooks folder, if the repository has one.
@@ -21,8 +24,23 @@ Verbs. They run in this order, whatever the order that you give:
   all         Do all the steps above. This is the default.
   help        Show this text.
 The same verbs then run in each submodule. "skills" runs only in the top repository.
+"skills --workspace DIR" copies only the small skill files of this repository into DIR/.claude/skills/.
 EOF
 }
+
+if [ "${1:-}" = skills ] && [ "${2:-}" = --workspace ]; then
+    [ $# -eq 3 ] || { usage >&2; exit 2; }
+    [ -d "$3" ] || { echo "error: no folder '$3'" >&2; exit 2; }
+    workspace="$(cd "$3" && pwd)"
+    for skill in "$here"/.claude/skills/*/; do
+        [ -f "${skill}SKILL.md" ] || continue
+        target="$workspace/.claude/skills/$(basename "$skill")"
+        mkdir -p "$target"
+        cmp -s "${skill}SKILL.md" "$target/SKILL.md" || cp "${skill}SKILL.md" "$target/SKILL.md"
+    done
+    exit 0
+fi
+cd "$here"
 
 nested=false
 if [ "${1:-}" = --nested ]; then nested=true; shift; fi
