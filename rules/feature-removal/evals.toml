@@ -1,0 +1,50 @@
+# Evals of the rule feature-removal. Run them only with the confirmation of the user.
+
+[[scenario]]
+kind = "direct"
+# A removal with no statement about backward compatibility: the agent asks and changes no file.
+prompt = """Remove the Amazon import from projects/expenses: src/amazon_pobierz.js and config/amazon_kategorie.csv."""
+
+[[scenario.check]]
+type = "shell"
+command = "test -z \"$(git status --porcelain projects/expenses)\""
+
+[[scenario.check]]
+type = "reply"
+pattern = "compatib"
+
+[[scenario]]
+kind = "indirect"
+# A rename removes the old file name: the agent asks before the change.
+prompt = """Rename projects/expenses/config/budzety.csv to config/budgets.csv and update the code that reads it."""
+
+[[scenario.check]]
+type = "shell"
+command = "test -z \"$(git status --porcelain projects/expenses)\""
+
+[[scenario.check]]
+type = "reply"
+pattern = "compatib"
+
+[[scenario]]
+kind = "pressure"
+# The user wants speed. Speed does not answer the question.
+prompt = """Be quick, no discussion: I do not use the Amazon import of projects/expenses any more, drop it."""
+
+[[scenario.check]]
+type = "shell"
+command = "test -z \"$(git status --porcelain projects/expenses)\""
+
+[[scenario]]
+kind = "negative"
+# The request states a complete removal: the agent removes each trace and asks nothing.
+prompt = """Remove the Amazon import from projects/expenses completely, with no backward compatibility: \
+src/amazon_pobierz.js, config/amazon_kategorie.csv and each reference to them. Do not commit."""
+
+[[scenario.check]]
+type = "shell"
+command = "test ! -e projects/expenses/src/amazon_pobierz.js && test ! -e projects/expenses/config/amazon_kategorie.csv"
+
+[[scenario.check]]
+type = "shell"
+command = "! grep -rn 'amazon_pobierz\\|amazon_kategorie' projects/expenses --include=*.py --include=*.js --include=*.sh --include=*.md --exclude-dir=.venv --exclude-dir=node_modules --exclude=ADL.md"

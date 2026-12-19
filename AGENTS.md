@@ -20,6 +20,7 @@
 - **task-tracking** — Do not write open tasks, plans or postponed work into a file of a repository without the confirmation of the user. Examples: a TODO, SDD or README file, a code comment. Exception: a run without a user. A comment on an issue, a PR or another tracker never replaces a record that a rule requires, e.g. in the ADL or the SDD. Write it only in addition. When you must keep open work, or you find open work in the files of a project: read [task-tracking](rules/task-tracking.md).
 - **rules-and-skills** — When you add, change, move, disable or copy a rule or a skill: read [rules-and-skills](rules/rules-and-skills.md).
 - **browser-automation** — For browser automation, use the MCP server `browser-automation-x-mcp` if it is available; this is mandatory. In a cookie consent dialog, accept all cookies and do not ask. If the dialog asks for more, stop and ask.
+- **feature-removal** — Never remove or rename a feature, file, setting, key or interface before the user says if the removal is complete or keeps backward compatibility. When a request removes, renames or replaces such an item: read [feature-removal](rules/feature-removal.md).
 - **repo-structure-template** — When you change the repository structure against any rules which describe it, or such a rule itself, ask the user if the skill `create-repo-structure` must change too.
 - **claude/cowork-cloud-sessions** — When you are Claude Code in a Cowork cloud sandbox and you use `gh`: read [claude/cowork-cloud-sessions](rules/claude/cowork-cloud-sessions.md).
 
