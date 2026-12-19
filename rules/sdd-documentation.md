@@ -39,10 +39,9 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 ## Other documents
 
 - Describe each subject that an SDD template covers only in the SDD. Do not describe it in another document,
-  e.g. a README, a file in `docs/` or a comment block.
+  e.g. a file in `docs/` or a comment block.
 - Do not copy SDD content into another document. Another document can refer to the SDD.
 - Do not refer from the SDD to a document outside `sdd/`.
-- In a project with `sdd/`, the README holds only the description of the repository and links into the SDD.
 
 ## Target environment
 
