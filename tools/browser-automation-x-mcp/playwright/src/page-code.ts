@@ -221,11 +221,23 @@ export async function fillRefs(page: Page, data: FillRefsData): Promise<FillRefs
     const form = 'form' in el && el.form instanceof HTMLFormElement ? el.form : undefined;
     if (form) form.__baxTouched = true;
   }).catch(() => {});
+  // Some pages make a field read-only until it gets the focus, against the autofill of browsers.
+  // Give such a field the focus and wait for the page; if it stays read-only, make it editable.
+  const readOnly = (handle: import('playwright-core').ElementHandle<Element>): Promise<boolean> =>
+    handle.evaluate((el) => el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.readOnly : false).catch(() => false);
+  const unlock = async (handle: import('playwright-core').ElementHandle<Element>): Promise<void> => {
+    if (!await readOnly(handle)) return;
+    await handle.focus().catch(() => {});
+    const deadline = Date.now() + 1000;
+    while (await readOnly(handle) && Date.now() < deadline) await page.waitForTimeout(50);
+    await handle.evaluate((el) => { el.removeAttribute('readonly'); }).catch(() => {});
+  };
   let filled = 0;
   for (const field of data.fields) {
     const handle = await elementOf(field.ref);
     if (!handle) continue;
     await mark(handle);
+    await unlock(handle);
     await handle.fill(field.value);
     filled++;
   }

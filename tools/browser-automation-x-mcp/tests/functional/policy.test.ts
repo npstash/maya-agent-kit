@@ -144,6 +144,7 @@ describe('form fill', () => {
         { fields: { 'input[autocomplete="username"]': 'username', '#pass': 'password' } },
         { fields: { '#login-user': 'username' } },
         { fields: { '#login-pass': 'password' } },
+        { fields: { '#ro-user': 'username', '#ro-pass': 'password' } },
       ],
     },
   };
@@ -194,6 +195,16 @@ describe('form fill', () => {
     assert.equal(site.submissions.length, before + 1);
     assert.deepEqual(site.submissions.at(-1), { username: USERNAME, password: PASSWORD });
     assert.match(text, /Page Title: Submitted/);
+  });
+
+  test('a field that is read-only until the focus gets the fill; a field that stays read-only too', async () => {
+    for (const query of ['', '?locked=1']) {
+      const before = site.submissions.length;
+      const text = await call(mcp.client, 'browser_navigate', { url: `${site.url}/readonly.html${query}` });
+      assert.equal(site.submissions.length, before + 1, `readonly.html${query}`);
+      assert.deepEqual(site.submissions.at(-1), { username: USERNAME, password: PASSWORD });
+      assert.match(text, /Page Title: Submitted/);
+    }
   });
 
   test('a page without a classified field gets no fill; no fill_no_field outside a login flow', async () => {

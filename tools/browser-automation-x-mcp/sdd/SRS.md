@@ -291,7 +291,9 @@ has no code that finds fields: the plugins do this (REQ-031).
      first method in the order of the dom-classifier instances wins. It shall fill only the fields
      that this method serves.
   4. It shall get the values of the keys (REQ-031a), fill the fields that have a value, and
-     submit (REQ-038).
+     submit (REQ-038). Before it fills a read-only field, it shall give the field the focus and
+     wait for the page, a maximum of 1000 ms. If the field stays read-only, it shall make the
+     field editable.
   5. It shall check the host of the page after the submit (REQ-041) before each other step.
   6. It shall repeat steps 1–5 on the new page, a maximum of FILL_ROUNDS (3) rounds.
   7. It shall give the client a snapshot of the page after the last submit, in place of the

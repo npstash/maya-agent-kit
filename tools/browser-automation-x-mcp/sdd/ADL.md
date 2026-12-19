@@ -201,3 +201,5 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261211-01 Nestor 35c4752b7d1a The vault provider runs the command auth of the apt package maya-auth from PATH
 - 20261218-01 Nestor f459af5df9b5 The server does not forward the tool list changes of Playwright MCP: its tool list is fixed while the server runs; this changes 20261024-05
 - 20261218-02 Nestor f459af5df9b5 The server sends tools/list_changed to the client when the tool switches of server.json change
+- 20261219-01 Nestor 9f99569681ab The form fill gives a read-only target field the focus and waits for the page; if the field stays read-only, the fill makes it editable
+- 20261219-02 Nestor 9f99569681ab A fill that ends with an error counts as the one fill of its host and keys on the page; no retry

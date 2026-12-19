@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Read-only login</title></head>
+<body>
+  <h1>Read-only login</h1>
+  <form method="post" action="/submit">
+    <p><label for="ro-user">User</label> <input id="ro-user" name="username" readonly></p>
+    <p><label for="ro-pass">Password</label> <input id="ro-pass" name="password" type="password" readonly></p>
+    <p><button type="submit">Sign in</button></p>
+  </form>
+  <script>
+    // The user field gets editable on focus, as on pages against the autofill of browsers.
+    // ?locked=1: the password field also stays read-only after the focus.
+    const user = document.getElementById('ro-user');
+    user.addEventListener('focus', () => setTimeout(() => user.removeAttribute('readonly'), 200));
+    const pass = document.getElementById('ro-pass');
+    if (new URLSearchParams(location.search).get('locked') !== '1') {
+      pass.addEventListener('focus', () => setTimeout(() => pass.removeAttribute('readonly'), 200));
+    }
+  </script>
+</body>
+</html>
