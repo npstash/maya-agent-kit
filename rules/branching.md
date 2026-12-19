@@ -11,7 +11,7 @@ different branch. Get its name with `gh repo view --json defaultBranchRef`.
 ## Session type
 
 - **Interactive**: the user works with the agent on the device of the user.
-- **Cloud**: the agent runs in the cloud, or without a user, e.g. a scheduled run.
+- **Non-Interactive**: the agent runs in the cloud, or without a user, e.g. a scheduled run.
 
 ## Branch name
 
@@ -29,12 +29,14 @@ different branch. Get its name with `gh repo view --json defaultBranchRef`.
 
 ## Interactive
 
-- Commit on the branch that is selected in the repository. Do not make a new branch.
+- Commit on the branch that is selected in the repository.
 - Push and open a PR only when the user asks.
-- If the branch is the default branch, stop before each commit. Get the confirmation of the
-  user, or make a new branch and a PR. Ask again for each commit.
+- If the branch is the default branch, stop before each commit. Ask the user for one of these:
+  - a commit on the default branch;
+  - a new branch.
+- Ask again for each commit.
 
-## Cloud
+## Non-Interactive
 
 - Commit to a new branch.
 - Propose the branch name, make the branch from the base branch. It takes the changes of the work tree.
