@@ -2,7 +2,6 @@
 
 Run `gh`, or `git` against GitHub, with the token of a vault system. Use it in a clone where `gh` has no login.
 The token comes from the credential store of [maya-auth](https://github.com/npstash/maya-auth).
-Code: [src/vault_github.py](src/vault_github.py).
 
 ## Commands
 
@@ -29,3 +28,7 @@ run.sh --vault NAME --system NAME git ARGS ...    # e.g. git push origin my-bran
 ## Tests
 
 `run.sh test`. The tests use the fake store of maya-auth and need no network.
+
+## Source layout
+
+- [src/vault_github.py](src/vault_github.py)

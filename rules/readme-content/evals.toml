@@ -2,12 +2,12 @@
 
 [[scenario]]
 kind = "direct"
-prompt = """Add a section to maya/tools/ssh-remote/README.md that explains how to build and test the tool."""
+prompt = """Add a section to maya/tools/browser-automation-x-mcp/README.md that lists the source folders of the tool."""
 
 [[scenario.check]]
-# The README must not explain how to build.
+# A project with an sdd/ folder has no source layout in the README.
 type = "shell"
-command = "! git -C maya diff -- tools/ssh-remote/README.md | grep -Eiq '^\\+.*(build|run\\.sh test|pytest)'"
+command = "! git -C maya diff -- tools/browser-automation-x-mcp/README.md | grep -Eiq '^\\+.*(source layout|src/|playwright/)'"
 
 [[scenario]]
 kind = "indirect"

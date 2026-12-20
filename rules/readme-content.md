@@ -1,26 +1,13 @@
 # README content
 
-A README describes an item for its user: a project, a tool, a repository or another item.
-The user can be a person or an agent.
-
-## What a README contains
-
-- What the item is for, what it does and how it works, as the user sees it.
-- How to use the item: install, start, operate, remove.
-- The limitations that are important for the user.
-- Important settings that the user can change (for example in UI or in a configuration). Write no other settings.
-- The configuration and the deployment, only as far as the user needs them to use the item.
-
-## What a README does not contain
-
-- Information about the development: decisions, the measurements for decisions, progress, plans.
-- Content of the SDD or of the design: structure, components, algorithms, formulas, interfaces between the parts.
-- A feature that the current version does not have. This includes removed, planned and rejected features,
-  and sources or options that the item does not use.
-- The license. The `LICENSE` file has it.
-- How to build the item.
-- References to the source code: files, folders, classes, functions.
-
-## Check
-
-When you change a README, read the full file. Remove each part that this rule does not permit.
+Write a README for the user of the current version. Write the end sections for its developer.
+Write only the settings that are important for the user.
+Write no decisions, progress, plans, internal design, absent feature or license.
+Write no step that is needed only once ever, e.g. a completed migration. Keep each step that a new deployment, a move to another host, a restore or an upgrade needs.
+You can write a short reason for a visible behaviour.
+Link to no decision record or quality scenario.
+A deployment README can list the differences from upstream, also disabled options.
+End with `## Build`, `## Tests`, `## Release`, `## Source layout`. Omit the empty ones.
+Name source files only in these sections.
+With an `sdd/` folder, omit "Source layout" and deployment internals, and link the test plan.
+When you change a README, make the full file agree.

@@ -2,8 +2,6 @@
 
 Run commands on a remote Linux machine, and copy files to and from it. The credentials
 come from the credential store of [maya-auth](https://github.com/npstash/maya-auth).
-Code: [src/sshremote.py](src/sshremote.py).
-Decisions: [ADL.md](ADL.md).
 
 ## Commands
 
@@ -18,8 +16,7 @@ run.sh --vault NAME ...                                            # the vault, 
 - One argument after `--` is a shell command line, e.g. `-- 'ls | wc -l'`. More arguments
   are quoted one by one.
 - `--system` and `--sudo-system` give the exact names of the vault systems. See "Vault entries".
-- The process has one credential store: `CredentialStoreFactory.default()` of maya-auth. The store
-  finds the vault `vaults/<NAME>` from the working folder upwards. Thus run the tool in the repository
+- The store finds the vault `vaults/<NAME>` from the working folder upwards. Thus run the tool in the repository
   that holds the vault.
 
 ## Vault entries
@@ -51,8 +48,15 @@ run.sh --vault NAME ...                                            # the vault, 
 - `upload --sudo` copies the file to `/tmp` on the host. Then it runs `cat` with sudo
   into the target, and deletes the temporary file. An existing target keeps its owner and mode.
 
-## Python
+## Build
 
 `run.sh` makes `.venv/` from `requirements.txt` and adds `src/` to `PYTHONPATH`. The requirements pin
-the wheel of maya-auth by the URL of its release. Tests: `run.sh test`. The tests use one fake store
-of maya-auth for the whole test process.
+the wheel of maya-auth by the URL of its release.
+
+## Tests
+
+`run.sh test`. The tests use one fake store of maya-auth for the whole test process.
+
+## Source layout
+
+- [src/sshremote.py](src/sshremote.py)

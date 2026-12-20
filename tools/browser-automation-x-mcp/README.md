@@ -6,8 +6,9 @@ agents and sessions use the browser in parallel.
 
 - Product: [sdd/PRD.md](sdd/PRD.md)
 - Requirements: [sdd/SRS.md](sdd/SRS.md)
-- Quality attributes: [sdd/QAS.md](sdd/QAS.md)
 - Design: [sdd/DESIGN.md](sdd/DESIGN.md)
 - Runtime, client setup and configuration: [sdd/DESIGN.md, section 9](sdd/DESIGN.md#9-deployment)
-- Test plan: [sdd/STP.md](sdd/STP.md)
-- Decision log: [sdd/ADL.md](sdd/ADL.md)
+
+## Tests
+
+Test plan: [sdd/STP.md](sdd/STP.md)

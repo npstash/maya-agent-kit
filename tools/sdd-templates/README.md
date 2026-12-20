@@ -10,7 +10,7 @@ Copy the files of `templates/` into `[project]/sdd/`. For the service variant, c
 
 `run.sh check-diagrams FILE...` parses each Mermaid block of the files with the parser of Mermaid. For each diagram that
 is not valid, it prints the line and the reason. The exit code is then 1. The first run downloads Node.js and the
-packages into this folder. `run.sh test` runs the tests of the checker.
+packages into this folder.
 
 ## Templates
 
@@ -21,3 +21,7 @@ packages into this folder. `run.sh test` runs the tests of the checker.
 - [STP.md](templates/STP.md) — the complete test plan
 - [ADR.md](templates/ADR.md) — one architecture decision and its reasons
 - [ADL.md](templates/ADL.md) — log of the design decisions
+
+## Tests
+
+`run.sh test` runs the tests of the checker.

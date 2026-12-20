@@ -2,7 +2,6 @@
 
 An MCP server on stdio. It downloads the audio, or the audio and the video, of a YouTube video into one file.
 It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) and ffmpeg.
-Code: [src/server.py](src/server.py), [src/grabber.py](src/grabber.py), [src/ffmpeg.py](src/ffmpeg.py).
 
 ## Tool `youtube_grab`
 
@@ -48,3 +47,7 @@ Code: [src/server.py](src/server.py), [src/grabber.py](src/grabber.py), [src/ffm
 
 - `run.sh test` runs the static analysis and the unit tests.
 - `run.sh test -m target` runs the target tests. They download a short video from YouTube.
+
+## Source layout
+
+- [src/server.py](src/server.py), [src/grabber.py](src/grabber.py), [src/ffmpeg.py](src/ffmpeg.py)

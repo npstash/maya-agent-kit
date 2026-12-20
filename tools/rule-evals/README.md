@@ -7,8 +7,7 @@ rules-and-skills and the skill `eval-rule` use it.
 
 - A scenario is a prompt with checks. The scenarios of a rule are in `rules/<id>/evals.toml` of its container.
 - Each run starts headless Claude Code (`claude -p`) in a new copy of the repository.
-- The copies are in `<repo>_evals/` beside the repository. A copy in the repository loads the
-  `AGENTS.md` of the repository as a parent, and the result is wrong.
+- The copies are in `<repo>_evals/` beside the repository.
 - The tool deletes `<repo>_evals/` at the end, also after an error.
 - Claude Code makes a scratchpad folder for each copy in the temp folder of the system. The tool
   deletes these folders also.
@@ -30,7 +29,6 @@ run.sh eval --label <name> [--rules <id,id|all>] [--ruleset <git-ref|worktree>]
             [--models opus,sonnet] [--runs 3] [--parallel 4] [--judge-model opus]
             [--kinds <kind,kind|all>] [--claude-bin <path|auto>] [--budget-usd 2] [--timeout 900] [--keep]
 run.sh report --label <name>
-run.sh test
 ```
 
 - `--ruleset` selects the rules: a git ref, or `worktree` for the files as they are.
@@ -80,3 +78,7 @@ expect = "none"                # none | some
   with `@`, or the rule is inline.
 - **Passed**: the runs that pass all checks.
 - **Launch tokens**: the input tokens of the first request.
+
+## Tests
+
+`run.sh test` runs the tests of the tool.
