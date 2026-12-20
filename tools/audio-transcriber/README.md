@@ -20,6 +20,7 @@ e.g. gustav_audio_service.
 - The result has `text`, `path`, `language`, `duration`, `model` and `warnings`.
 - `text` is the full transcript. With `save`, `text` is `null` and `path` is the absolute path of the text file.
 - `model` lists the configuration of each model that did the work. A combined configuration gives two items.
+  The list is empty when the service gives no `model`.
 - `warnings` has the warnings of the service, e.g. `prompt_ignored`.
 - The text file is `<audio file name>.txt`, e.g. `talk.mp3.txt`. A new file with the same name replaces it.
 - The default folder of the text files is `.local_assets/audio-transcriber/` in the repository root.
@@ -40,13 +41,14 @@ of a combined configuration.
 The tools give the error as text and do not retry:
 
 - The service is not reachable: the error gives the URL of the service.
-- The service answers with an error: the error gives the HTTP status, the error code and the message of the
-  service, e.g. `413 upload_too_large` for a file that is too large.
+- The service answers with an error: the error gives the HTTP status, the error code, the URL and the message.
+  E.g., a file that is too large gives `413 upload_too_large`.
+- The text file cannot be written: the error gives the path. The transcript is not kept.
 
 ## Runtime
 
 - `run.sh` makes the runtime in `.venv/` and starts the server.
-- `run.sh --url URL` sets the base URL of the service. It is necessary.
+- `run.sh --url URL` sets the base URL of the service, without `/v1`. It is necessary.
 - `run.sh --model ID` sets the model for a call with no `model`. The default is the alias `default`.
 - `run.sh --output-dir DIR` sets the folder of the text files. A relative path starts at the working folder.
 - If the working folder is not in a repository, the server does not start.

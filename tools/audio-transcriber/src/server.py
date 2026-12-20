@@ -43,7 +43,7 @@ def make_server(client: TranscriptionClient, root: Path, default_model: str, out
     server: MCPServer[object] = MCPServer(name="audio-transcriber", version=VERSION)
 
     @server.tool(
-        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False),
+        annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, open_world_hint=False),
     )
     async def transcribe_audio(
         path: str,
@@ -66,7 +66,10 @@ def make_server(client: TranscriptionClient, root: Path, default_model: str, out
         speakers: none, identify or diarize. Some services ignore it.
         save: true writes the text to a file and returns its path in place of the text. Use it for long audio.
         """
-        audio = root / Path(path).expanduser()
+        try:
+            audio = root / Path(path).expanduser()
+        except RuntimeError as error:
+            raise ToolError(f"The path {path!r} is not valid: {error}") from error
         request = TranscriptionRequest(
             audio=audio,
             model=model or default_model,
@@ -85,8 +88,11 @@ def make_server(client: TranscriptionClient, root: Path, default_model: str, out
         saved: str | None = None
         if save:
             target = output_dir / f"{audio.name}.txt"
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(data=result.text, encoding="utf-8")
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(data=result.text, encoding="utf-8")
+            except OSError as error:
+                raise ToolError(f"Cannot write {target}: {error.strerror}") from error
             text, saved = None, str(target)
         return TranscriptionResult(
             text=text,
@@ -112,7 +118,7 @@ def make_server(client: TranscriptionClient, root: Path, default_model: str, out
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="MCP server audio-transcriber on stdio")
-    parser.add_argument("--url", required=True, help="base URL of the transcription service, e.g. http://127.0.0.1:38445")
+    parser.add_argument("--url", required=True, help="base URL of the transcription service without /v1, e.g. http://127.0.0.1:38445")
     parser.add_argument("--model", default=DEFAULT_MODEL, help=f"model when a call gives none; default {DEFAULT_MODEL}")
     parser.add_argument("--output-dir", type=Path, default=None, help="folder of the saved texts; relative to the working folder")
     args = parser.parse_args()

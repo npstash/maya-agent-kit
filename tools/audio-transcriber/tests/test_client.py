@@ -36,7 +36,7 @@ def make_request(audio: Path, language: str | None = None, audio_preprocessing: 
 
 
 def transcribe(handler: Handler, request: TranscriptionRequest) -> Transcription:
-    client = TranscriptionClient(url="http://service:1/", transport=httpx2.MockTransport(handler))
+    client = TranscriptionClient(url="http://service:1/", transport=httpx2.MockTransport(handler=handler))
 
     async def run() -> Transcription:
         return await client.transcribe(request=request)
@@ -97,7 +97,7 @@ def test_openai_error_gives_code_and_message(audio: Path) -> None:
         error = {"error": {"message": "too big", "type": "invalid_request_error", "code": "upload_too_large", "param": None}}
         return httpx2.Response(status_code=413, json=error)
 
-    with pytest.raises(TranscriptionError, match="413 upload_too_large: too big"):
+    with pytest.raises(TranscriptionError, match="413 upload_too_large for http://service:1/v1/audio/transcriptions: too big"):
         transcribe(handler=handler, request=make_request(audio=audio))
 
 
@@ -105,7 +105,7 @@ def test_other_error_gives_status_and_body(audio: Path) -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(status_code=502, text="bad gateway")
 
-    with pytest.raises(TranscriptionError, match="502: bad gateway"):
+    with pytest.raises(TranscriptionError, match="502 for http://service:1/v1/audio/transcriptions: bad gateway"):
         transcribe(handler=handler, request=make_request(audio=audio))
 
 
@@ -133,6 +133,22 @@ def test_answer_that_is_not_valid_gives_error(audio: Path) -> None:
         transcribe(handler=handler, request=make_request(audio=audio))
 
 
+def test_model_as_text_and_null_lists_are_accepted(audio: Path) -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(status_code=200, json={"text": "hello", "model": "whisper-1", "warnings": None})
+
+    result = transcribe(handler=handler, request=make_request(audio=audio))
+    assert result.model == ["whisper-1"] and result.warnings == []
+
+
+def test_path_with_nul_byte_gives_error(tmp_path: Path) -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise AssertionError("no request expected")
+
+    with pytest.raises(TranscriptionError, match="is not valid"):
+        transcribe(handler=handler, request=make_request(audio=tmp_path / "a\x00b"))
+
+
 def test_list_models_keeps_all_fields() -> None:
     entries = [
         {"id": "whisper-turbo-gpu", "object": "model", "engine": "whisper", "traits": []},
@@ -143,7 +159,7 @@ def test_list_models_keeps_all_fields() -> None:
         assert request.method == "GET" and request.url.path == "/v1/models"
         return httpx2.Response(status_code=200, content=json.dumps({"object": "list", "data": entries}).encode())
 
-    client = TranscriptionClient(url="http://service:1", transport=httpx2.MockTransport(handler))
+    client = TranscriptionClient(url="http://service:1", transport=httpx2.MockTransport(handler=handler))
 
     async def run() -> object:
         return await client.list_models()

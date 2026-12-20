@@ -44,6 +44,16 @@ class Transcription:
 
 
 @dataclass(frozen=True)
+class _RawTranscription:
+    # Other services can give model as one text, or null in place of a list.
+    text: str
+    language: str | None = None
+    duration: float | None = None
+    model: str | list[str] | None = None
+    warnings: list[ResultWarning] | None = None
+
+
+@dataclass(frozen=True)
 class _ErrorDetail:
     message: str
     code: str | None = None
@@ -88,6 +98,8 @@ class TranscriptionClient:
             handle = request.audio.open(mode="rb")
         except OSError as error:
             raise TranscriptionError(f"Cannot read {request.audio}: {error.strerror}") from error
+        except ValueError as error:
+            raise TranscriptionError(f"The path {request.audio!r} is not valid: {error}") from error
         with handle:
             response = await self._send(
                 method="POST",
@@ -95,7 +107,15 @@ class TranscriptionClient:
                 data=_form(request=request),
                 files={"file": (request.audio.name, handle)},
             )
-        return _parse(model=Transcription, response=response)
+        raw = _parse(model=_RawTranscription, response=response)
+        models = [raw.model] if isinstance(raw.model, str) else raw.model or []
+        return Transcription(
+            text=raw.text,
+            language=raw.language,
+            duration=raw.duration,
+            model=models,
+            warnings=raw.warnings or [],
+        )
 
     async def list_models(self) -> list[dict[str, JsonValue]]:
         """Return the entries of GET /v1/models with all their fields."""
@@ -114,7 +134,11 @@ class TranscriptionClient:
             try:
                 response = await http.request(method=method, url=self.url + path, data=data, files=files)
             except httpx2.TransportError as error:
-                raise TranscriptionError(f"The transcription service at {self.url} is not reachable: {str(error) or type(error).__name__}") from error
+                reason = str(error) or type(error).__name__
+                raise TranscriptionError(f"The transcription service at {self.url} is not reachable: {reason}") from error
+            except (httpx2.HTTPError, httpx2.InvalidURL) as error:
+                reason = str(error) or type(error).__name__
+                raise TranscriptionError(f"The request to {self.url + path} failed: {reason}") from error
         if response.status_code >= 400:
             raise TranscriptionError(_error_text(response=response))
         return response
@@ -122,16 +146,18 @@ class TranscriptionClient:
 
 def _error_text(response: httpx2.Response) -> str:
     """Return the message of an error in the OpenAI error form, else the status and the body."""
+    status = f"The transcription service answered {response.status_code}"
+    url = response.request.url
     try:
-        detail = TypeAdapter(_ErrorBody).validate_json(response.content).error
+        detail = TypeAdapter(type=_ErrorBody).validate_json(response.content).error
     except ValidationError:
-        return f"The transcription service answered {response.status_code}: {response.text[:500]}"
+        return f"{status} for {url}: {response.text[:500]}"
     code = f" {detail.code}" if detail.code else ""
-    return f"The transcription service answered {response.status_code}{code}: {detail.message}"
+    return f"{status}{code} for {url}: {detail.message}"
 
 
 def _parse[ResultT](model: type[ResultT], response: httpx2.Response) -> ResultT:
     try:
-        return TypeAdapter(model).validate_json(response.content)
+        return TypeAdapter(type=model).validate_json(response.content)
     except ValidationError as error:
         raise TranscriptionError(f"The transcription service gave an answer that is not valid: {error}") from error

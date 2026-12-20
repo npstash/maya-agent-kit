@@ -41,7 +41,7 @@ class Service:
 
 
 def call(service: Service, root: Path, arguments: dict[str, str | bool]) -> dict[str, object]:
-    client = TranscriptionClient(url="http://service:1", transport=httpx2.MockTransport(service.handle))
+    client = TranscriptionClient(url="http://service:1", transport=httpx2.MockTransport(handler=service.handle))
     mcp_server = make_server(client=client, root=root, default_model="combo", output_dir=root / "out")
 
     async def run() -> object:
@@ -93,8 +93,14 @@ def test_save_writes_text_and_returns_path(root: Path) -> None:
     assert target.read_text(encoding="utf-8") == "hello"
 
 
+def test_failed_save_gives_reason(root: Path) -> None:
+    (root / "out").write_text(data="a file in place of the folder", encoding="utf-8")
+    with pytest.raises(ToolError, match="Cannot write"):
+        call(service=Service(), root=root, arguments={"path": "rec/talk.wav", "save": True})
+
+
 def test_service_error_reaches_client(root: Path) -> None:
-    with pytest.raises(ToolError, match="503 service_stopping: busy"):
+    with pytest.raises(ToolError, match="503 service_stopping for http://service:1/v1/audio/transcriptions: busy"):
         call(service=Service(status_code=503), root=root, arguments={"path": "rec/talk.wav"})
 
 
@@ -104,7 +110,7 @@ def test_list_models_returns_entries(tmp_path: Path) -> None:
     def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(status_code=200, json={"object": "list", "data": entries})
 
-    client = TranscriptionClient(url="http://service:1", transport=httpx2.MockTransport(handler))
+    client = TranscriptionClient(url="http://service:1", transport=httpx2.MockTransport(handler=handler))
     mcp_server = make_server(client=client, root=tmp_path, default_model="d", output_dir=tmp_path)
 
     async def run() -> object:
