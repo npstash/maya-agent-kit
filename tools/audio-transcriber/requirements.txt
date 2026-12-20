@@ -1,0 +1,3 @@
+# The MCP SDK brings httpx2. Pin it, because the client uses it directly.
+mcp==2.3.0
+httpx2==2.18.1
