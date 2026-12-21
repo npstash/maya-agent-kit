@@ -7,7 +7,7 @@ import pytest
 import yt_dlp
 
 import grabber
-from grabber import GrabError, Mode, build_options, grab
+from grabber import ORIGINAL_FORMAT, GrabError, Mode, build_options, grab
 
 URL: str = "https://www.youtube.com/watch?v=abc"
 
@@ -90,3 +90,9 @@ def test_playlist_url_is_refused_before_download(tmp_path: Path) -> None:
         with pytest.raises(GrabError, match="playlist or a channel"):
             grab(url=URL, mode=Mode.AUDIO, output_dir=tmp_path, ffmpeg_dir=None)
     instance.extract_info.assert_called_once_with(url=URL, download=False, process=False)
+
+
+def test_original_mode_keeps_the_audio_stream(tmp_path: Path) -> None:
+    options = build_options(mode=Mode.ORIGINAL, output_dir=tmp_path, ffmpeg_dir=None)
+    assert options["format"] == ORIGINAL_FORMAT
+    assert "postprocessors" not in options

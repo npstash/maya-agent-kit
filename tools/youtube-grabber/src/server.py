@@ -13,7 +13,7 @@ from mcp_types import ToolAnnotations
 from ffmpeg import FfmpegError, locate_ffmpeg
 from grabber import GrabError, Mode, grab
 
-VERSION: str = "0.1.0"
+VERSION: str = "0.2.0"
 TOOL_ASSETS: Path = Path(__file__).resolve().parent.parent / ".local_assets"
 
 
@@ -38,7 +38,8 @@ def make_server(root: Path, default_output_dir: Path) -> MCPServer[object]:
     async def youtube_grab(url: str, mode: Mode, output_dir: str | None = None) -> str:
         """Download a YouTube video into a single file and return its absolute path.
 
-        mode "audio" gives an MP3 at 192 kbps. mode "video" gives an MP4 (H.264 and AAC if available),
+        mode "audio" gives an MP3 at 192 kbps. mode "original" gives the original audio stream without
+        a conversion (usually Opus in WebM, or AAC in M4A). mode "video" gives an MP4 (H.264 and AAC if available),
         up to 1080p. output_dir is optional. A relative path starts at the repository root.
         The default is .local_assets/youtube-grabber/ in the repository root.
         """

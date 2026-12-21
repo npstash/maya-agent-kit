@@ -11,11 +11,14 @@ LOG: logging.Logger = logging.getLogger(name="youtube-grabber")
 AUDIO_CODEC: str = "mp3"
 AUDIO_QUALITY_KBPS: str = "192"
 MAX_HEIGHT: int = 1080
+# The original audio stream over plain HTTPS, without dynamic range compression; no conversion.
+ORIGINAL_FORMAT: str = "ba[protocol=https][format_id!*=drc]/ba[protocol=https]/bestaudio"
 OUTPUT_TEMPLATE: str = "%(title)s [%(id)s].%(ext)s"
 
 
 class Mode(str, Enum):
     AUDIO = "audio"
+    ORIGINAL = "original"
     VIDEO = "video"
 
 
@@ -39,6 +42,8 @@ def build_options(mode: Mode, output_dir: Path, ffmpeg_dir: Path | None) -> dict
         options["postprocessors"] = [
             {"key": "FFmpegExtractAudio", "preferredcodec": AUDIO_CODEC, "preferredquality": AUDIO_QUALITY_KBPS},
         ]
+    elif mode is Mode.ORIGINAL:
+        options["format"] = ORIGINAL_FORMAT
     else:
         h = MAX_HEIGHT
         # Prefer H.264 and AAC. If they do not exist, take the best streams up to the height limit.

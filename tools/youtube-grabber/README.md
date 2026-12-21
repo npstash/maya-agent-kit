@@ -8,7 +8,7 @@ It uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) and ffmpeg.
 | Parameter | Value |
 | --- | --- |
 | `url` | The URL of one video. The tool ignores a playlist in this URL. It refuses a playlist or channel URL. |
-| `mode` | `audio`: MP3, 192 kbps. `video`: MP4, maximum 1080p. |
+| `mode` | `audio`: MP3, 192 kbps. `original`: the original audio stream without a conversion, usually Opus in WebM. `video`: MP4, maximum 1080p. |
 | `output_dir` | Optional. The output folder. A relative path starts at the repository root. |
 
 - The result is the absolute path of the file.
