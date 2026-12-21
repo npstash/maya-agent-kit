@@ -1,5 +1,0 @@
--r requirements.txt
-# The MCP SDK brings anyio. Pin it, because the tests use it directly.
-anyio==4.16.0
-pytest>=9,<10
-mypy>=2.4,<3
