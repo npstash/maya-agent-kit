@@ -15,7 +15,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 
-from maya_auth import CredentialStore, CredentialStoreError, CredentialStoreFactory
+from maya_creds import CredentialStore, CredentialStoreError, CredentialStoreFactory
 
 TOKEN_KEY = "token"
 

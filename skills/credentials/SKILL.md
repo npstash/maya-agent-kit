@@ -1,26 +1,26 @@
 ---
 name: credentials
-description: Get a username, password, token or other secret for an external system (GitHub, Jira, an API, a database...) from the vault, through a script that uses the credential store of maya-auth. Also enrol this clone into the vault, approve a request of another clone, unenrol this clone, and manage keys and systems with the auth command. Use it each time a task must authenticate, before env vars, ~/.netrc, gh auth, a keychain, or a request to the user. Triggers - "credentials for X", "token for X", "log in to X", "authenticate against X", "API key", "enrol this clone", "approve the clone", "unenrol this clone", 401/403 errors.
+description: Get a username, password, token or other secret for an external system (GitHub, Jira, an API, a database...) from the vault, through a script that uses the credential store of maya-creds. Also enrol this clone into the vault, approve a request of another clone, unenrol this clone, and manage keys and systems with the creds command. Use it each time a task must authenticate, before env vars, ~/.netrc, gh auth, a keychain, or a request to the user. Triggers - "credentials for X", "token for X", "log in to X", "authenticate against X", "API key", "enrol this clone", "approve the clone", "unenrol this clone", 401/403 errors.
 ---
 
 # Credentials
 
-maya-auth is the only source of secrets. It has two parts:
+maya-creds is the only source of secrets. It has two parts:
 
-- The **credential store**: the Python library `maya_auth`, in the wheel `maya-auth`. A script reads secrets
+- The **credential store**: the Python library `maya_creds`, in the wheel `maya-creds`. A script reads secrets
   through it.
-- The command **`auth`**: the vault CLI, from the apt package `maya-auth`. It changes the vault, the keys and
-  the recipients. Run `auth --help` and `auth <verb> --help` for the options.
-- The **vault store**: the class `maya_auth.vault.store.Store` of the wheel. Use it in a script when `auth` is
+- The command **`creds`**: the vault CLI, from the apt package `maya-creds`. It changes the vault, the keys and
+  the recipients. Run `creds --help` and `creds <verb> --help` for the options.
+- The **vault store**: the class `maya_creds.vault.store.Store` of the wheel. Use it in a script when `creds` is
   not installed, e.g. in a container with no root access (section 1).
 
 Never take a secret from the environment of the machine.
 
 - The **vault home** is a separate folder with the vault files: a repository `vault-<name>` in `vaults/`.
-- Each `auth` command needs `--vault vault-<name>`, or `--vault-home <vault home>`, before the verb. The
+- Each `creds` command needs `--vault vault-<name>`, or `--vault-home <vault home>`, before the verb. The
   commands below leave it out. `--vault` searches `vaults/<name>` from the working folder upwards.
 - Use the vault that the user gives, or that a rule lists. If you have none, ask. Without an option,
-  `auth` stops and gives the vaults that it finds.
+  `creds` stops and gives the vaults that it finds.
 
 The rule of the repository about credentials tells which commands, commits and pushes need
 the confirmation of the user. It applies to each step below.
@@ -35,19 +35,19 @@ give the passphrase. Do not ask for it.
 | `enrol` (it writes a request), `approve-enrol`, `unenrol`, `refresh-inf`, `recipients`, `delete-private-clone-key`, `edit`, `sync`, `get-system`, `set-system`, `delete-system`, `rename-system`, `rename-secret`, `copy-system` and `move-system` (a clone key opens the two vaults), `list-keyring-secrets`, `delete-keyring-secret`, `delete-all-keyring-secrets` | `list-systems`, `create-vault`, `enrol` with the passphrase (self-enrolment), `push-enrol`, `rotate-master-key`, `unenrol-and-rotate-master-key`, `change-passphrase`, `copy-system` and `move-system` (a vault does not open) |
 
 For a command in the right column, give the user the full command, e.g.
-`auth --vault vault-example unenrol-and-rotate-master-key old-laptop`. Then wait.
+`creds --vault vault-example unenrol-and-rotate-master-key old-laptop`. Then wait.
 
 Do not run `get-secret` to see or to pass a secret. Use a script (section 3).
 
-### Without the `auth` command
+### Without the `creds` command
 
-Check with `command -v auth`. If `auth` is not installed, do the actions of the left column in a script with
-the vault store of the wheel. Do not install `auth` without the confirmation of the user.
+Check with `command -v creds`. If `creds` is not installed, do the actions of the left column in a script with
+the vault store of the wheel. Do not install `creds` without the confirmation of the user.
 
 1. Make the venv of the script as in section 3, step 1.
 2. Open the vault home with the clone key: `store = Store(vault_home=<vault home>)`, then `store.open()`.
 3. Call the method of the action, e.g. `store.set_system(system=<name>, secrets={<key>: <value>})`,
-   `store.edit(systems=[<name>])` and `store.sync()`. Commit the vault home as for `auth`.
+   `store.edit(systems=[<name>])` and `store.sync()`. Commit the vault home as for `creds`.
 4. Give the vault home, the system names and the values as arguments. Give a secret value only on the
    stdin of the script. Do not print a secret value or the returned credential.
 
@@ -58,9 +58,9 @@ system name that the user gives or that a rule lists, with the exact spelling.
 
 - Do not guess names. Do not look for names in `vault.json`, `access.log`, git history or
   other files.
-- Do not decrypt the vault in another way than through maya-auth.
+- Do not decrypt the vault in another way than through maya-creds.
 - To see the URL, the secret names and the authority info of a named system:
-  `auth get-system "<name>"`. It shows no values.
+  `creds get-system "<name>"`. It shows no values.
 
 ## 3. Use a secret in a script
 
@@ -69,13 +69,13 @@ script, through the credential store. The script uses the secret and does not pr
 
 1. Make a venv for the script in its project, e.g. `.local_assets/<task>/.venv` for scratch work.
    Install the pinned wheel of the release into it:
-   `pip install "maya-auth @ https://github.com/npstash/maya-auth/releases/download/maya-auth-v<version>/maya_auth-<version>-py3-none-any.whl"`.
+   `pip install "maya-creds @ https://github.com/npstash/maya-creds/releases/download/maya-creds-v<version>/maya_creds-<version>-py3-none-any.whl"`.
 2. Give the vault name and the system name to the script as arguments or configuration. Do not
    write them into the code.
 3. Run the script in the workspace. The store searches `vaults/<vault>` from the working folder upwards.
 
 ```python
-from maya_auth import CredentialStoreFactory, SecretNotFoundError
+from maya_creds import CredentialStoreFactory, SecretNotFoundError
 
 store = CredentialStoreFactory.default()          # one store in each process
 with store.preload() as preload:                  # one preload in each process
@@ -89,7 +89,7 @@ token = store.get_secret(vault=args.vault, system=args.system, key="token")
 - A missing secret raises `SecretNotFoundError`. Its message gives the reason of each source. Its `reasons`
   give each reason as a `SourceMiss` with a `MissKind`.
 - Each read from the vault writes a line into `access.log` of the vault home.
-- The project README of maya-auth gives the full API.
+- The project README of maya-creds gives the full API.
 
 For a command-line tool that needs a token, run it from the script, e.g.
 `subprocess.run(["gh", "pr", "list"], env={**os.environ, "GH_TOKEN": token})`.
@@ -112,9 +112,9 @@ For each error: stop and ask. Do not use an env var or a file of the machine ins
 | `... is still enrolled ...` | `delete-private-clone-key` before the push of `unenrol`. | Commit and push the vault home first. |
 | `more than one recipient` | This clone has more key files in the vault home. | Show the names and ask which one. |
 | `Skipped keys: ...` | A key file is from another machine, or its keyring entry is missing. | Tell the user. Enrol again with a new name if the user agrees. |
-| `unknown system 'X'` | `auth` has no entry with this exact name. | Ask the user for the exact name, or ask the user to add the system. |
+| `unknown system 'X'` | `creds` has no entry with this exact name. | Ask the user for the exact name, or ask the user to add the system. |
 | `give the vault with --vault NAME ...` | No vault option. | Give `--vault` with the vault that the user gives. |
-| `vault-<name> is not found ...` | `auth` found no folder of this vault. | Run `auth` in the workspace, or give `--vault-home`. |
+| `vault-<name> is not found ...` | `creds` found no folder of this vault. | Run `creds` in the workspace, or give `--vault-home`. |
 | `recipient name 'X' is taken` | Another clone has this name. | Enrol with no name, or with another name. |
 | `this command needs the master passphrase` | The command needs the passphrase. | Give the user the command to run in a terminal. |
 
@@ -122,19 +122,19 @@ For each error: stop and ask. Do not use an env var or a file of the machine ins
 
 Do this only when the user asks, with the names that the user gives.
 
-1. `auth edit "<name>" ...` writes an edit file for each system and prints its path.
+1. `creds edit "<name>" ...` writes an edit file for each system and prints its path.
    The secret values in the file are empty.
 2. Give the paths to the user. The user writes the secret values into the files. Never write a
    secret value yourself, unless the user gives it in the task.
-3. When the user tells you, run `auth sync`. It applies the files and deletes them.
+3. When the user tells you, run `creds sync`. It applies the files and deletes them.
 4. Commit the vault home, with the confirmation of the user. The pre-commit hook stops a
    commit of an edit file, a key file or the access log.
 
-A script can set one secret that it has in memory, e.g. a new token: `auth set-system "<name>"
---secret-file <key>=/dev/stdin`, with the value on the stdin of `auth`. Do not use `--secret KEY=VALUE`:
-the value goes into the command line. The project README of maya-auth gives the rules of the edit file.
+A script can set one secret that it has in memory, e.g. a new token: `creds set-system "<name>"
+--secret-file <key>=/dev/stdin`, with the value on the stdin of `creds`. Do not use `--secret KEY=VALUE`:
+the value goes into the command line. The project README of maya-creds gives the rules of the edit file.
 
-After `delete-system`, `move-system` or `sync`, `auth` can print `recommended: ... Rotate the
+After `delete-system`, `move-system` or `sync`, `creds` can print `recommended: ... Rotate the
 master key` with a command. Give the user this message and the command. Do not run the command.
 
 Rotation of the master key does not protect secrets committed under the old key. Tell the

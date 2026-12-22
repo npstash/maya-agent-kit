@@ -20,3 +20,4 @@
 - 20261211-04 Opus-5.5 cef3b5790c74 Remove --vault-home; --vault is required, and the store finds vaults/<name> from the working folder upwards
 - 20261222-01 Nestor b531d3b57f37 The SSH system holds the SHA256 fingerprint of the host key in the secret host_key_fingerprint; the tool accepts only the host key with this fingerprint
 - 20261222-02 Nestor b531d3b57f37 The fingerprint is required: the tool refuses a host without it; ~/.ssh/known_hosts is not used
+- 20261222-03 Nestor a2259323123f The tool uses the wheel maya-creds 0.0.6, pinned by its release URL; this changes 20261211-01

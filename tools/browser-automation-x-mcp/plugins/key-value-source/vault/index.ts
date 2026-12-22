@@ -1,4 +1,4 @@
-// Key-value-source "vault": the secrets of a vault, through the command "auth" of maya-auth.
+// Key-value-source "vault": the secrets of a vault, through the command "creds" of maya-creds.
 //
 //   "config": { "vault": "vault-<name>", "file": "<file in the config folder>" }
 //
@@ -17,8 +17,8 @@ import { chainOf, mtimeOf, pluginFile, readObject, writeObject } from '../../com
 
 const run = promisify(execFile);
 
-// The vault tool: the command "auth" of maya-auth, on PATH. Tests give a test double in BROWSER_AUTOMATION_X_MCP_VAULT_TOOL.
-const VAULT_TOOL: string = 'auth';
+// The vault tool: the command "creds" of maya-creds, on PATH. Tests give a test double in BROWSER_AUTOMATION_X_MCP_VAULT_TOOL.
+const VAULT_TOOL: string = 'creds';
 
 // The data of a node of the vault file.
 interface VaultNode {

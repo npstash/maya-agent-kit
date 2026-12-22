@@ -8,7 +8,7 @@ command line, an environment variable, a file or the output.
     run.sh --vault VAULT download --system NAME REMOTE LOCAL
 
 The user gives the exact vault and system names. The tool does not search the vault for them.
-The credentials come from the credential store of maya-auth. A process has one store.
+The credentials come from the credential store of maya-creds. A process has one store.
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from typing import Protocol
 from urllib.parse import urlsplit
 
 import paramiko
-from maya_auth import CredentialStore, CredentialStoreError, CredentialStoreFactory
+from maya_creds import CredentialStore, CredentialStoreError, CredentialStoreFactory
 
 CONNECT_TIMEOUT = 15     # seconds
 FINGERPRINT_KEY = "host_key_fingerprint"   # the secret of the SSH system with the SHA256 fingerprint of the host key

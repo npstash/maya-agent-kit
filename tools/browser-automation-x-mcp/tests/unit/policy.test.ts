@@ -439,7 +439,7 @@ describe('vault source', () => {
 
 // The fake vault cannot see a change of the real vault tool. This test compares the commands.
 describe('vault tool contract', () => {
-  const tool = 'auth';
+  const tool = 'creds';
   const help = (...args: string[]): string => {
     return execFileSync(tool, args, { encoding: 'utf8' });
   };

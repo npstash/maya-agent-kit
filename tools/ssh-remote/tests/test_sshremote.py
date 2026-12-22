@@ -1,4 +1,4 @@
-"""Tests of sshremote.py with the fake credential store of maya-auth and a fake SSH connection.
+"""Tests of sshremote.py with the fake credential store of maya-creds and a fake SSH connection.
 
 A process has one credential store: the session fixture `store` makes it, and each test uses it.
 """
@@ -9,7 +9,7 @@ from typing import cast
 
 import paramiko
 import pytest
-from maya_auth import CredentialStore, CredentialStoreFactory, FakeSecret, FakeSystem, SecretNotFoundError
+from maya_creds import CredentialStore, CredentialStoreFactory, FakeSecret, FakeSystem, SecretNotFoundError
 
 import sshremote as sr
 
