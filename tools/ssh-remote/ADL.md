@@ -18,3 +18,5 @@
 - 20261211-02 Nestor cef3b5790c74 The process has one credential store of CredentialStoreFactory.default(); get_credential gives the login secrets, and its url gives the host
 - 20261211-03 Nestor cef3b5790c74 The tests use one fake store of maya-auth for the whole test process
 - 20261211-04 Opus-5.5 cef3b5790c74 Remove --vault-home; --vault is required, and the store finds vaults/<name> from the working folder upwards
+- 20261222-01 Nestor b531d3b57f37 The SSH system holds the SHA256 fingerprint of the host key in the secret host_key_fingerprint; the tool accepts only the host key with this fingerprint
+- 20261222-02 Nestor b531d3b57f37 The fingerprint is required: the tool refuses a host without it; ~/.ssh/known_hosts is not used

@@ -34,7 +34,8 @@ For each error: stop and tell the user.
 
 | Error | Action |
 | --- | --- |
-| `... is not in ~/.ssh/known_hosts` | Give the user the `ssh` command from the error, for a terminal. The user compares the fingerprint. Do not add the key yourself. |
+| `has no host_key_fingerprint` | Ask the user to add the fingerprint of the host key to the SSH system in the vault. Do not add it yourself. |
+| `host key has the fingerprint ...` | The host key differs from the vault. Stop. Do not connect in another way. |
 | `no source gives the system 'X'` | Ask the user for the exact system name. Do not try other names. |
 | `--sudo needs --sudo-system NAME` | Ask the user for the exact name of the sudo system. |
 | `has no password` / `has no username` | Ask the user to fill the secret in the vault. |

@@ -23,20 +23,22 @@ run.sh --vault NAME ...                                            # the vault, 
 
 | System | Secrets | Example |
 | --- | --- | --- |
-| SSH system, with `url` `ssh://HOST[:PORT]` | `username`, `password` | `NUC15 SSH in LAN` |
+| SSH system, with `url` `ssh://HOST[:PORT]` | `username`, `password`, `host_key_fingerprint` | `NUC15 SSH in LAN` |
 | sudo system (optional) | `username`, `password` | `NUC15 SUDO` |
 
 - The tool does not search the vault. The user gives the exact system names.
 - `--sudo` needs `--sudo-system NAME`.
+- `host_key_fingerprint` is the SHA256 fingerprint of the host key, e.g. `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`.
+  Get it on the host itself: `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Copy the part that starts with `SHA256:`.
 
 ## Security
 
 - The passwords go only to the SSH login and to the stdin of `sudo`. They are not in a
   command line, an environment variable, a file or the output.
 - The tool logs in only with the password. It does not use SSH keys or an SSH agent.
-- The tool accepts only host keys from `~/.ssh/known_hosts`. It does not write to that file.
-  For an unknown host, the tool stops and gives the `ssh` command. Run it in a terminal,
-  and compare the fingerprint before you accept it.
+- The tool accepts only the host key with the `host_key_fingerprint` of the SSH system.
+  Without this secret, the tool does not connect. For a different host key, the tool stops
+  and shows both fingerprints.
 
 ## sudo
 

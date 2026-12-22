@@ -13,6 +13,8 @@ The credentials come from the credential store of maya-auth. A process has one s
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import shlex
 import sys
 import time
@@ -25,6 +27,7 @@ import paramiko
 from maya_auth import CredentialStore, CredentialStoreError, CredentialStoreFactory
 
 CONNECT_TIMEOUT = 15     # seconds
+FINGERPRINT_KEY = "host_key_fingerprint"   # the secret of the SSH system with the SHA256 fingerprint of the host key
 POLL = 0.05              # seconds between reads of a channel
 
 
@@ -73,21 +76,48 @@ def _login(store: CredentialStore, vault: str, system: str) -> tuple[str, str]:
     return secrets["username"], secrets["password"]
 
 
+def _expected_fingerprint(store: CredentialStore, vault: str, system: str) -> str:
+    fingerprint = store.get_credential(vault=vault, system=system).secrets.get(FINGERPRINT_KEY, "").strip()
+    if not fingerprint:
+        raise RemoteError(f"system {system!r} has no {FINGERPRINT_KEY}; add the SHA256 fingerprint of the "
+                          "host key to the vault")
+    return fingerprint
+
+
+def fingerprint(key: paramiko.PKey) -> str:
+    """The SHA256 fingerprint of a host key, as ssh-keygen -l shows it."""
+    digest = base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode("ascii").rstrip("=")
+    return f"SHA256:{digest}"
+
+
+class HostKeyMismatch(paramiko.SSHException):
+    """The host key of the server does not have the fingerprint of the vault."""
+
+
+class FingerprintPolicy(paramiko.MissingHostKeyPolicy):
+    """Accept only the host key with the fingerprint of the vault."""
+
+    def __init__(self, expected: str) -> None:
+        self.expected = expected
+
+    def missing_host_key(self, client: paramiko.SSHClient, hostname: str, key: paramiko.PKey) -> None:
+        actual = fingerprint(key=key)
+        if actual != self.expected:
+            raise HostKeyMismatch(f"the {key.get_name()} host key has the fingerprint {actual}, "
+                                  f"not {self.expected} of the vault")
+
+
 def connect(store: CredentialStore, target: Target) -> paramiko.SSHClient:
-    """Log in with the password. Accept only host keys from ~/.ssh/known_hosts; write nothing there."""
+    """Log in with the password. Accept only the host key with the fingerprint of the SSH system."""
     user, password = _login(store, target.vault, target.ssh_system)
+    expected = _expected_fingerprint(store=store, vault=target.vault, system=target.ssh_system)
     client = paramiko.SSHClient()
-    client.load_system_host_keys()
-    client.set_missing_host_key_policy(paramiko.RejectPolicy())
+    client.set_missing_host_key_policy(FingerprintPolicy(expected=expected))
     try:
         client.connect(target.hostname, target.port, username=user, password=password,
                        look_for_keys=False, allow_agent=False, timeout=CONNECT_TIMEOUT)
     except paramiko.SSHException as exc:
         client.close()
-        if "not found in known_hosts" in str(exc):
-            raise RemoteError(
-                f"the host key of {target.hostname} is not in ~/.ssh/known_hosts. Check the fingerprint "
-                f"and add the key in a terminal: ssh -p {target.port} {user}@{target.hostname}") from None
         raise RemoteError(f"{target.hostname}: {exc}") from None
     except OSError as exc:
         client.close()

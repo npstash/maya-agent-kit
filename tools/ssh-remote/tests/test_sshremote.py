@@ -2,6 +2,7 @@
 
 A process has one credential store: the session fixture `store` makes it, and each test uses it.
 """
+import base64
 import io
 from pathlib import Path
 from typing import cast
@@ -21,11 +22,15 @@ URLS: dict[str, str] = {
     "TWO SSH b": "ssh://b",
 }
 SECRETS: dict[str, dict[str, str]] = {
-    "NUC15 SSH in LAN": {"username": "nestor", "password": "ssh-pw"},
+    "NUC15 SSH in LAN": {"username": "nestor", "password": "ssh-pw", "host_key_fingerprint": " SHA256:fp-nuc "},
     "NUC15 SUDO": {"username": "nestor", "password": "sudo-pw"},
     "ZOTAC2 SSH in LAN": {"username": "nestor", "password": ""},
     "BAD SSH": {"username": "nestor", "password": "pw"},
+    "TWO SSH a": {"username": "nestor", "password": "pw"},
 }
+# A published ed25519 host key and its fingerprint from ssh-keygen -l.
+HOST_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"
+HOST_KEY_FINGERPRINT = "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU"
 
 
 @pytest.fixture(scope="session")
@@ -128,13 +133,11 @@ def test_a_blank_password_is_an_error(store: CredentialStore) -> None:
         sr._login(store, VAULT, "ZOTAC2 SSH in LAN")
 
 
-def test_connect_rejects_unknown_host_keys_and_uses_only_the_password(store: CredentialStore, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_connect_accepts_only_the_fingerprint_of_the_vault_and_uses_only_the_password(
+        store: CredentialStore, monkeypatch: pytest.MonkeyPatch) -> None:
     seen: dict[str, object] = {}
 
     class Client:
-        def load_system_host_keys(self) -> None:
-            seen["known_hosts"] = True
-
         def set_missing_host_key_policy(self, policy: object) -> None:
             seen["policy"] = policy
 
@@ -143,24 +146,44 @@ def test_connect_rejects_unknown_host_keys_and_uses_only_the_password(store: Cre
 
     monkeypatch.setattr(paramiko, "SSHClient", Client)
     sr.connect(store, sr.resolve(store, VAULT, *NUC))
-    assert isinstance(seen["policy"], paramiko.RejectPolicy) and seen["known_hosts"]
+    policy = seen["policy"]
+    assert isinstance(policy, sr.FingerprintPolicy) and policy.expected == "SHA256:fp-nuc"
     assert (seen["host"], seen["username"], seen["password"]) == ("192.168.100.209", "nestor", "ssh-pw")
     assert seen["look_for_keys"] is False and seen["allow_agent"] is False
 
 
-def test_an_unknown_host_key_gives_the_command_for_the_user(store: CredentialStore, monkeypatch: pytest.MonkeyPatch) -> None:
-    class Client:
-        def load_system_host_keys(self) -> None: ...
+def test_the_fingerprint_is_the_one_of_ssh_keygen_and_only_that_key_passes() -> None:
+    key = paramiko.Ed25519Key(data=base64.b64decode(HOST_KEY))
+    assert sr.fingerprint(key=key) == HOST_KEY_FINGERPRINT
+    client = paramiko.SSHClient()
+    sr.FingerprintPolicy(expected=HOST_KEY_FINGERPRINT).missing_host_key(client=client, hostname="h", key=key)
+    with pytest.raises(sr.HostKeyMismatch, match=r"ssh-ed25519 host key has the fingerprint SHA256:\+DiY.* not SHA256:x"):
+        sr.FingerprintPolicy(expected="SHA256:x").missing_host_key(client=client, hostname="h", key=key)
 
+
+def test_a_host_without_a_fingerprint_in_the_vault_is_refused_before_the_connection(
+        store: CredentialStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    class Client:
+        def __init__(self) -> None:
+            raise AssertionError("no connection without a fingerprint")
+
+    monkeypatch.setattr(paramiko, "SSHClient", Client)
+    with pytest.raises(sr.RemoteError, match="system 'TWO SSH a' has no host_key_fingerprint"):
+        sr.connect(store, sr.resolve(store, VAULT, "TWO SSH a"))
+
+
+def test_a_wrong_host_key_gives_both_fingerprints_and_no_password(
+        store: CredentialStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    class Client:
         def set_missing_host_key_policy(self, policy: object) -> None: ...
 
         def close(self) -> None: ...
 
         def connect(self, *a: object, **kw: object) -> None:
-            raise paramiko.SSHException("Server '192.168.100.209' not found in known_hosts")
+            raise sr.HostKeyMismatch("the ssh-ed25519 host key has the fingerprint SHA256:other, not SHA256:fp-nuc")
 
     monkeypatch.setattr(paramiko, "SSHClient", Client)
-    with pytest.raises(sr.RemoteError, match=r"ssh -p 22 nestor@192\.168\.100\.209") as e:
+    with pytest.raises(sr.RemoteError, match=r"192\.168\.100\.209: .*SHA256:other, not SHA256:fp-nuc") as e:
         sr.connect(store, sr.resolve(store, VAULT, *NUC))
     assert "ssh-pw" not in str(e.value)
 
