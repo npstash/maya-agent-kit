@@ -1,4 +1,4 @@
-"""Tests of vault_github.py with the fake credential store of maya-auth and a program `gh` that records its call.
+"""Tests of vault_github.py with the fake credential store of maya-creds and a program `gh` that records its call.
 
 A process has one credential store and one preload: the module fixture `calls` makes them.
 """
@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from maya_auth import CredentialStore, CredentialStoreFactory, FakeSecret
+from maya_creds import CredentialStore, CredentialStoreFactory, FakeSecret
 
 import vault_github as vg
 

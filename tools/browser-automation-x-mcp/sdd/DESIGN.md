@@ -27,7 +27,7 @@ agents (section 9.3).
 - Constraints:
   - The tool lives in the `maya-agent-kit` container. It writes files only into its folder, the config
     folder and OUTPUT_DIR.
-  - Secrets come only from the credential store of maya-auth.
+  - Secrets come only from the credential store of maya-creds.
   - No OS package installs, no root.
   - The client starts the server as a child process (stdio).
 
@@ -42,7 +42,7 @@ flowchart TD
     U[User<br/><i>person</i>] -->|answers dialogs, MCP elicitation via the client| S
     U -->|edits config files| S
     S -->|HTTP/HTTPS, browser| W[Web sites<br/><i>external systems</i>]
-    S -->|get system, get secret; CLI| V[Vault tool: command auth of maya-auth<br/><i>on PATH, outside</i>]
+    S -->|get system, get secret; CLI| V[Vault tool: command creds of maya-creds<br/><i>on PATH, outside</i>]
     S -->|POST /approve; HTTPS, pinned certificate| AS[Approval service<br/><i>e.g. approve-provider-service of the workspace</i>]
     S -->|reads, writes| K[(Config folder<br/><i>--config-dir, outside</i>)]
     S -->|download Node.js; HTTPS| N[nodejs.org]
@@ -55,7 +55,7 @@ flowchart TD
 - **User:** configures the tool, adds the credentials of a site, fills the forms that the
   discovery recorder learns, answers the dialogs of the approval plugin.
 - **Web sites:** the pages that the agent opens.
-- **Vault tool:** the command `auth` of the apt package maya-auth, on PATH. It gives the secrets of
+- **Vault tool:** the command `creds` of the apt package maya-creds, on PATH. It gives the secrets of
   the `vault` plugin.
 - **Approval service:** approves or refuses a fill for the `approve-https` plugin (REQ-036b of
   SRS). The workspace has a service that approves each request.
@@ -253,7 +253,7 @@ the objects. No mutable state is at module level. The state of one lane for the 
 | Playwright (used) | `addInitScript`, `exposeBinding` of the lane context | The page scripts of the plugins and their channel. |
 | Launcher | `run.sh [install|test|args]` | Makes the runtime; `install` stops after it; `test` runs the tests. |
 | Launcher | environment | `PLAYWRIGHT_BROWSERS_PATH` (REQ-014 of SRS); `CI` (REQ-011 of SRS); `BROWSER_AUTOMATION_X_MCP_FORCE_FONTS` and `BROWSER_AUTOMATION_X_MCP_PRIVATE_APT` (tests: `1` acts as a host without fonts, or without apt package lists). |
-| Vault tool (used) | `auth --vault NAME get-system SYSTEM` / `get-secret SYSTEM KEY` | `get-system`: the secret names of one system in the line `  secrets: <name>, <name>` (`-`: no secret). `get-secret`: one secret on stdout. |
+| Vault tool (used) | `creds --vault NAME get-system SYSTEM` / `get-secret SYSTEM KEY` | `get-system`: the secret names of one system in the line `  secrets: <name>, <name>` (`-`: no secret). `get-secret`: one secret on stdout. |
 | Approval service (used) | `POST <address>/approve` `{ host, keys, client }` → `{ approved }` | TLS with a pinned SHA-256 fingerprint, no authentication (REQ-036b of SRS). |
 
 ### 6.2 Component interfaces
@@ -502,7 +502,7 @@ with the recorder:
 | Chromium (downloaded) | Chromium | Browser |
 | `ldd`, `apt-get`, `apt-cache`, `dpkg-deb` (Ubuntu base) | Launcher | Missing libraries, no root |
 | `curl`, `tar`, `sha256sum` / `shasum` | Launcher | Download of Node.js |
-| Command `auth` of the apt package maya-auth (on PATH) | Plugin `vault` | Secrets |
+| Command `creds` of the apt package maya-creds (on PATH) | Plugin `vault` | Secrets |
 | Approval service, e.g. the project `approve-provider-service` of the workspace | Plugin `approve-https` | Approvals |
 
 ### 9.6 Test phases

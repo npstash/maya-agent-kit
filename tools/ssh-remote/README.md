@@ -1,7 +1,7 @@
 # tools/ssh-remote — remote Linux machines over SSH
 
 Run commands on a remote Linux machine, and copy files to and from it. The credentials
-come from the credential store of [maya-auth](https://github.com/npstash/maya-auth).
+come from the credential store of [maya-creds](https://github.com/npstash/maya-creds).
 
 ## Commands
 
@@ -53,11 +53,11 @@ run.sh --vault NAME ...                                            # the vault, 
 ## Build
 
 `run.sh` makes `.venv/` from `requirements.txt` and adds `src/` to `PYTHONPATH`. The requirements pin
-the wheel of maya-auth by the URL of its release.
+the wheel of maya-creds by the URL of its release.
 
 ## Tests
 
-`run.sh test`. The tests use one fake store of maya-auth for the whole test process.
+`run.sh test`. The tests use one fake store of maya-creds for the whole test process.
 
 ## Source layout
 

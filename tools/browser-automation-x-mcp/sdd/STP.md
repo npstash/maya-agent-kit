@@ -2,7 +2,7 @@
 
 The unit tests use test doubles: stub key-value-sources, stub approval plugins and the fake vault tool of
 `tests/fixtures/fake-vault/`. The fake vault tool gives the output of `get-system` and `get-secret` of the command
-`auth`. The functional tests start the server as the client does, with a copy of the config in
+`creds`. The functional tests start the server as the client does, with a copy of the config in
 `.local_assets/test-config/` and an own storage-state file in `.local_assets/test-state/`. They use a local HTTP site
 with the pages of `tests/fixtures/pages/` and the fake vault tool. The test client opens a lane and gives it in each
 call. A test name below has the form `<file>::<group> / <test>`, or `<file>::<test>` without a group.
@@ -176,7 +176,7 @@ None.
 
 | Test | Description | Requirement or QAS |
 | --- | --- | --- |
-| `tests/unit/policy.test.ts::vault tool contract / the vault tool has the options and commands of the vault provider` | Runs the help of the command `auth` of maya-auth on PATH. Expects the option `--vault NAME`, the commands `get-system` and `get-secret` with their arguments, and no `list` command. Skipped when `auth` is not on PATH. | REQ-034 |
+| `tests/unit/policy.test.ts::vault tool contract / the vault tool has the options and commands of the vault provider` | Runs the help of the command `creds` of maya-creds on PATH. Expects the option `--vault NAME`, the commands `get-system` and `get-secret` with their arguments, and no `list` command. Skipped when `creds` is not on PATH. | REQ-034 |
 
 ## 5. QAS tests
 

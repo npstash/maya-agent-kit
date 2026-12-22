@@ -24,5 +24,5 @@ To measure if agents follow a rule, use the tool [rule-evals](tools/rule-evals/R
    the index lines and imports `@maya/AGENTS.md`.
 3. Add `maya/AGENTS.md` and `maya/rules/*.md` to `instructions` in `.kilo/kilo.jsonc`.
 4. Copy [setup.sh](setup.sh) to the root, and run it.
-5. For the vault, add a vault home repository that `auth --vault-home <folder> create-vault` makes.
-   The apt package `maya-auth` gives the command `auth`.
+5. For the vault, add a vault home repository that `creds --vault-home <folder> create-vault` makes.
+   The apt package `maya-creds` gives the command `creds`.

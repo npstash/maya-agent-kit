@@ -203,3 +203,4 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261218-02 Nestor f459af5df9b5 The server sends tools/list_changed to the client when the tool switches of server.json change
 - 20261219-01 Nestor 9f99569681ab The form fill gives a read-only target field the focus and waits for the page; if the field stays read-only, the fill makes it editable
 - 20261219-02 Nestor 9f99569681ab A fill that ends with an error counts as the one fill of its host and keys on the page; no retry
+- 20261222-01 Nestor a2259323123f The vault provider runs the command creds of the apt package maya-creds from PATH; this changes 20261211-01
