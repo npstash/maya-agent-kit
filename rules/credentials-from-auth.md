@@ -6,7 +6,8 @@ secrets, or write code that reads them, from env vars, `.env`, `~/.netrc`, `~/.g
 
 - Take each vault name and system name from a parameter or a configuration. In examples, use invented names,
   e.g. `vault-example`.
-- Change the files of a vault only with the `auth` command.
+- Change the files of a vault only with the `auth` command. If `auth` is not installed, use the vault
+  store of the maya-auth wheel in a script. The same confirmations apply.
 - The vault opens with the clone key of this clone, or with the passphrase in a terminal of
   the user. An agent never gives, reads or asks for the passphrase.
 - Exception: maya-auth reads and writes its own key passphrases in the OS keyring. Do not read

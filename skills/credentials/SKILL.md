@@ -11,6 +11,8 @@ maya-auth is the only source of secrets. It has two parts:
   through it.
 - The command **`auth`**: the vault CLI, from the apt package `maya-auth`. It changes the vault, the keys and
   the recipients. Run `auth --help` and `auth <verb> --help` for the options.
+- The **vault store**: the class `maya_auth.vault.store.Store` of the wheel. Use it in a script when `auth` is
+  not installed, e.g. in a container with no root access (section 1).
 
 Never take a secret from the environment of the machine.
 
@@ -36,6 +38,18 @@ For a command in the right column, give the user the full command, e.g.
 `auth --vault vault-example unenrol-and-rotate-master-key old-laptop`. Then wait.
 
 Do not run `get-secret` to see or to pass a secret. Use a script (section 3).
+
+### Without the `auth` command
+
+Check with `command -v auth`. If `auth` is not installed, do the actions of the left column in a script with
+the vault store of the wheel. Do not install `auth` without the confirmation of the user.
+
+1. Make the venv of the script as in section 3, step 1.
+2. Open the vault home with the clone key: `store = Store(vault_home=<vault home>)`, then `store.open()`.
+3. Call the method of the action, e.g. `store.set_system(system=<name>, secrets={<key>: <value>})`,
+   `store.edit(systems=[<name>])` and `store.sync()`. Commit the vault home as for `auth`.
+4. Give the vault home, the system names and the values as arguments. Give a secret value only on the
+   stdin of the script. Do not print a secret value or the returned credential.
 
 ## 2. System names
 
