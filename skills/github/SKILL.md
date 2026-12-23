@@ -13,9 +13,11 @@ Use the [github tool](../../tools/github/README.md).
 ## Steps
 
 1. Get the vault and the exact name of the GitHub system from a rule, or ask the user. Do not search the vault.
-2. Go into the folder of the repository. It must be below the repository that holds the vault.
-3. Run `$TOOL/run.sh --vault <vault> --system "<system>" gh ARGS`, e.g. `gh pr checks 12`.
-4. For `fetch`, `push`, `pull --ff-only` and `clone`, run `$TOOL/run.sh --vault <vault> --system "<system>" git ARGS`.
+2. Go into the folder of the repository.
+3. If the repository is not below the repository that holds the vault, add `--vault-start <folder>` to each command
+   of the tool. `<folder>` is the repository that holds the vault, or a folder below it.
+4. Run `$TOOL/run.sh --vault <vault> --system "<system>" gh ARGS`, e.g. `gh pr checks 12`.
+5. For `fetch`, `push`, `pull --ff-only` and `clone`, run `$TOOL/run.sh --vault <vault> --system "<system>" git ARGS`.
    Run each other git command, e.g. `commit`, without the tool.
 
 ## Errors

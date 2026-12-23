@@ -4,16 +4,19 @@ A process has one credential store and one preload: the module fixture `calls` m
 """
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 from maya_creds import CredentialStore, CredentialStoreFactory, FakeSecret
+from maya_creds.testing import make_vault
 
 import vault_github as vg
 
 VAULT = "vault-example"
 SYSTEM = "GitHub example"
 TOKEN = "token-of-the-fake"
+SCRIPT = Path(vg.__file__)
 RECORDER = """#!/bin/sh
 printf '%s\\n' "$GH_TOKEN" "$GIT_TERMINAL_PROMPT" "$PWD" "$@" > "$RECORD"
 exit 3
@@ -73,3 +76,30 @@ def test_git_asks_only_gh_for_the_login(tmp_path: Path) -> None:
 def test_the_vault_the_system_and_a_known_program_are_necessary(argv: list[str]) -> None:
     with pytest.raises(SystemExit):
         vg.parse(argv=argv)
+
+
+def test_the_search_for_the_vault_starts_in_the_working_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert vg.parse(argv=["--vault", VAULT, "--system", SYSTEM, "gh"]).vault_start == tmp_path
+
+
+def test_the_search_for_the_vault_starts_in_the_given_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A separate process makes the default store: this process has the fake store.
+    start = tmp_path / "workspace"
+    make_vault(home=start / "vaults" / VAULT, systems={SYSTEM: {"token": TOKEN}})
+    work = tmp_path / "work"
+    work.mkdir()
+    program = tmp_path / "gh"
+    program.write_text(RECORDER, encoding="utf-8")
+    program.chmod(0o755)
+    record = tmp_path / "record"
+    monkeypatch.setenv(name="PATH", value=f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv(name="RECORD", value=str(record))
+    monkeypatch.delenv(name="CREDS_TRANSPORT_SOCKET", raising=False)
+
+    result = subprocess.run(args=[sys.executable, str(SCRIPT), "--vault", VAULT, "--system", SYSTEM,
+                                  "--vault-start", str(start), "gh", "repo", "view"],
+                            cwd=work, check=False, capture_output=True, text=True)
+
+    assert result.returncode == 3, result.stderr
+    assert record.read_text(encoding="utf-8").splitlines() == [TOKEN, "0", str(work), "repo", "view"]
