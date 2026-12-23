@@ -100,7 +100,7 @@ function html(res: http.ServerResponse, body: string): void {
 // "hosts" of the vault file; the default maps 127.0.0.1 and localhost to the systems of the fake
 // vault; false: no system. tools: { <tool>: true | false }; browser_evaluate is on because the
 // tests read the page with it. record: the recorder (page-script "discovery") is on. sources: the
-// key-value-source instances in place of the default ones.
+// key-value-source instances in place of the default ones. heuristic: the dom-classifier "heuristic" is on.
 export interface TestConfig {
   readonly hosts?: Record<string, Record<string, unknown>>;
   readonly defaultAccess?: 'allow' | 'deny';
@@ -112,6 +112,7 @@ export interface TestConfig {
   readonly record?: boolean;
   readonly recordHosts?: boolean;
   readonly heuristicFields?: boolean;
+  readonly heuristic?: boolean;
   readonly sources?: readonly Record<string, unknown>[];
 }
 
@@ -126,7 +127,7 @@ export const TEST_VAULT_HOSTS: Readonly<Record<string, Record<string, unknown>>>
   localhost: { system: 'Fixture other' },
 };
 
-export function makeConfig(name: string, { hosts = {}, defaultAccess = 'allow', forms = {}, vaultHosts = TEST_VAULT_HOSTS, tools = {}, values = {}, vault = 'vault-test', record = false, recordHosts = false, heuristicFields = false, sources }: TestConfig = {}): TestConfigDir {
+export function makeConfig(name: string, { hosts = {}, defaultAccess = 'allow', forms = {}, vaultHosts = TEST_VAULT_HOSTS, tools = {}, values = {}, vault = 'vault-test', record = false, recordHosts = false, heuristicFields = false, heuristic = true, sources }: TestConfig = {}): TestConfigDir {
   const root = path.join(TEST_CONFIG_DIR, name);
   fs.rmSync(root, { recursive: true, force: true });
   fs.mkdirSync(root, { recursive: true });
@@ -143,7 +144,7 @@ export function makeConfig(name: string, { hosts = {}, defaultAccess = 'allow', 
       ],
       'dom-classifier': [
         instance('discovery', 'discovery', { file: 'discovery.json' }),
-        instance('heuristic', 'heuristic', { fields: heuristicFields }),
+        { ...instance('heuristic', 'heuristic', { fields: heuristicFields }), enabled: heuristic },
       ],
       'match-strategy': [instance('propagate', 'propagate', {})],
       'page-script': [{ ...instance('discovery-recorder', 'discovery', { file: 'discovery.json' }), enabled: record }],
@@ -226,6 +227,8 @@ export interface ServerClientOptions {
   // Called at each notifications/tools/list_changed of the server.
   readonly onToolListChanged?: () => void;
   readonly keepState?: boolean;
+  // The server starts with an empty config folder.
+  readonly emptyConfig?: boolean;
 }
 
 // A matcher of the discovery file in a test.
@@ -271,10 +274,11 @@ export interface ServerClient {
 // Start the server as a child process and connect an MCP client to it. The browser is headless,
 // except when env gives an other RENDER_MODE. Each test has its own storage-state file.
 // onElicit: answers the dialogs of the server; without it, the client cannot show dialogs.
-export async function startServerClient({ name, args = [], env = {}, config = {}, onElicit, onToolListChanged, keepState = false }: ServerClientOptions): Promise<ServerClient> {
+export async function startServerClient({ name, args = [], env = {}, config = {}, onElicit, onToolListChanged, keepState = false, emptyConfig = false }: ServerClientOptions): Promise<ServerClient> {
   const logDir = path.join(TEST_LOG_DIR, name);
   fs.rmSync(logDir, { recursive: true, force: true });
   const testConfig = makeConfig(name, config);
+  if (emptyConfig) for (const file of fs.readdirSync(testConfig.configDir)) fs.rmSync(path.join(testConfig.configDir, file));
   const stateFile = path.join(TEST_STATE_DIR, `${name}.json`);
   if (!keepState) fs.rmSync(stateFile, { force: true });
   const transport = new StdioClientTransport({

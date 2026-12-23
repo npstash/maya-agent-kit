@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import type { ElicitRequest } from '@modelcontextprotocol/sdk/types.js';
+import { outputDir } from '../../playwright/src/config.ts';
 import { DANGEROUS_TOOLS } from '../../playwright/src/mcp-server.ts';
+import { CONFIG_TEMPLATES, HOSTS_CONFIG, SERVER_CONFIG, TOOL_DIR } from '../../src/paths.ts';
 import type { ServerClient, TestForm, TestNode, TestSite } from '../helpers.ts';
 import { call, callText, evaluate, readLog, ref, startServerClient, startSite, snapshotText, takeSnapshot } from '../helpers.ts';
 
@@ -224,6 +226,64 @@ describe('form fill without a key', () => {
       await call(mcp.client, 'browser_navigate', { url: `${site.url}/account.html` });
       assert.equal(site.submissions.length, before);
       assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'fill_no_value'));
+    } finally {
+      await mcp.close();
+    }
+  });
+});
+
+describe('fill without a submit method', () => {
+  test('a form without a submit method gets the values and no submit', async () => {
+    const forms: Record<string, TestNode> = { '127.0.0.1': { forms: [{ fields: { 'input[autocomplete="username"]': 'username', '#pass': 'password' } }] } };
+    const mcp = await startServerClient({ name: 'policy-nosubmit', config: { forms, heuristic: false } });
+    try {
+      const before = site.submissions.length;
+      const text = await call(mcp.client, 'browser_navigate', { url: `${site.url}/login.html` });
+      assert.equal(site.submissions.length, before);
+      assert.match(text, /Page Title: Login/);
+      // The fields have the values: the result gives *** for a masked value.
+      assert.equal(await evaluate(mcp.client, `() => document.getElementById('pass').value`), '***');
+      assert.equal(await evaluate(mcp.client, `() => document.getElementById('user').value`), '***');
+      assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'fill_filled' && entry.reason === 'no submit method'));
+    } finally {
+      await mcp.close();
+    }
+  });
+});
+
+describe('files of a call', () => {
+  test('a text file that a call writes gets *** for masked values', async () => {
+    const forms: Record<string, TestNode> = { '127.0.0.1': { forms: [{ fields: { '#username': 'username', 'input[name="password"]': 'password' } }] } };
+    const mcp = await startServerClient({ name: 'policy-files', config: { forms } });
+    const name = `policy-files-${process.pid}.yml`;
+    const file = path.join(outputDir(TOOL_DIR), name);
+    try {
+      const before = site.submissions.length;
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/account.html` });
+      assert.equal(site.submissions.length, before + 1);
+      await call(mcp.client, 'browser_snapshot', { filename: name });
+      const text = fs.readFileSync(file, 'utf8');
+      assert.match(text, /\*\*\*/);
+      for (const secret of [USERNAME, PASSWORD]) assert.ok(!text.includes(secret), `"${secret}" is in the file`);
+      assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'scrub_file'));
+    } finally {
+      fs.rmSync(file, { force: true });
+      await mcp.close();
+    }
+  });
+});
+
+describe('config folder', () => {
+  test('a missing config file is a copy of its template; the server adds the tools', async () => {
+    const mcp = await startServerClient({ name: 'policy-empty-config', emptyConfig: true });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      const read = (file: string): string => fs.readFileSync(file, 'utf8');
+      assert.equal(read(path.join(mcp.config.configDir, HOSTS_CONFIG)), read(CONFIG_TEMPLATES[HOSTS_CONFIG] ?? ''));
+      const template = JSON.parse(read(CONFIG_TEMPLATES[SERVER_CONFIG] ?? '')) as { plugins: unknown };
+      const config = JSON.parse(read(path.join(mcp.config.configDir, SERVER_CONFIG))) as { plugins: unknown; tools: Record<string, { enabled: boolean }> };
+      assert.deepEqual(config.plugins, template.plugins);
+      assert.equal(config.tools.browser_navigate?.enabled, true);
     } finally {
       await mcp.close();
     }
