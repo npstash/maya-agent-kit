@@ -2,6 +2,7 @@
 
 - Put the tests of each project, component and tool into its `tests/` folder.
 - `run.sh test` makes the runtime, installs the test dependencies and runs all tests.
+- `run.sh test` measures the line coverage of the tests. It writes the detailed report into `.local_assets/coverage/` of the item.
 - The test framework of the runtime must also run the tests directly, e.g. `.venv/bin/python -m pytest`.
 - Make the tests pass on the GitHub runner, on Ubuntu and on WSL.
 - Start from the [templates](tests-and-ci/). They put the output of the tests into

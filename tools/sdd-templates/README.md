@@ -19,6 +19,7 @@ packages into this folder.
 - [QAS.md](templates/QAS.md) — quality attribute scenarios
 - [DESIGN.md](templates/DESIGN.md) — architecture (C4 levels 1 to 3), interfaces, data, deployment
 - [STP.md](templates/STP.md) — the complete test plan
+- [STR.md](templates/STR.md) — the report of the last test run
 - [ADR.md](templates/ADR.md) — one architecture decision and its reasons
 - [ADL.md](templates/ADL.md) — log of the design decisions
 

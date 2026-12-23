@@ -22,6 +22,7 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 | QAS.md | Measurable quality attributes (ADD) | When the drivers are known or updated | QAS |
 | DESIGN.md | Current state of the architecture (C4 levels 1–3) | When a change contradicts it, or one of its sections covers the change | DESIGN |
 | STP.md | The complete test plan: each test with its category, its description and the item that it verifies | When a test is added, changed or removed | STP |
+| STR.md | The report of the last test run: the tested commit, the results and the line coverage | Before a commit, when the tests ran and the conditions of the test report apply | STR |
 | `design/[container].md` | Components of one large container | When section 5 of DESIGN gets too large, must be confirmed | DESIGN |
 | `adr/ADR-[yyyymmdd]-[topic].md` | One decision and its reasons | At each important design decision, must be confirmed | ADR |
 | ADL.md | Log of the design decisions, one line each | At each non-trivial design decision | ADL |
@@ -44,6 +45,7 @@ Use the service variant only when the user asks for it. The service variant uses
 | QAS.md | Optional |
 | DESIGN.md | Required |
 | STP.md | Required |
+| STR.md | Required |
 | ADL.md | Required |
 | `adr/ADR-[yyyymmdd]-[topic].md` | Optional |
 

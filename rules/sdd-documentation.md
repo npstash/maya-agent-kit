@@ -89,6 +89,19 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - Do not write an issue that asks for a change of `STP.md` when the issue closes, e.g. a result or the removal of a link.
 - When you add, change or remove a test, update `STP.md` in the same commit.
 
+## Test report
+
+- Keep one test report in each project with an `sdd/` folder and with tests: `sdd/STR.md`. This applies to the full variant and to the service variant.
+- Update `sdd/STR.md` only when all of these conditions apply:
+  1. You are about to commit changes.
+  2. The tests ran on these changes.
+  3. The commit increases a version. This condition applies only to a project with versioned deliverables.
+- Do not run the tests only to update `sdd/STR.md`.
+- Each update replaces the full content of `sdd/STR.md`. Do not keep the results of an earlier run.
+- Write only values that the test run gave. Take the line coverage from the coverage report of the run.
+- Commit `sdd/STR.md` together with the changes.
+- Do not let CI write `sdd/STR.md`.
+
 ## Values
 
 - Write each value (a limit, a time, a default) as an uppercase name, e.g. `RETRY_COUNT`.
