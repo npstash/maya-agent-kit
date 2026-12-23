@@ -45,3 +45,10 @@ Keep a file `RELEASES.md` at the root of each repository, project and tool that 
 ### Quality attributes
 - The background uses half of the GPU time of the version before (QAS-012).
 ```
+
+## Releases from other branches
+
+- You can make a release from a branch that is not the default branch.
+- Its version is `<x.y.z>-<branch>-<commit>`. `<x.y.z>` is the version in the branch. `<branch>` is the
+  branch name, with `-` for each `/`. `<commit>` is the 12-character ID of the commit that you build.
+- Mark it as a pre-release. Do not add an entry to `RELEASES.md`.
