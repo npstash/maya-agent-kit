@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | a70e50f72cbdc07b5d9d57599e84617987469d87 + changes |
+| Commit | 2be4877fafe2ac4a20d3b262da6e26d972871584 + changes |
 | Version of browser-automation-x-mcp | 0.1.4 |
 | Date of the test run | 2026-12-25 |
 
@@ -14,7 +14,7 @@
 
 | Test framework | Tests passed |
 | --- | --- |
-| Node.js test runner | 175 |
+| Node.js test runner | 176 |
 
 ### 2.1 Failed tests
 
@@ -34,12 +34,12 @@ None.
 
 | Scope | Line coverage |
 | --- | --- |
-| Project | 85.82 % |
-| `playwright/src/` | 89.70 % |
+| Project | 85.81 % |
+| `playwright/src/` | 89.63 % |
 | `playwright/src/autofill.ts` | 93.83 % |
 | `playwright/src/chrome-prefs.ts` | 100.00 % |
 | `playwright/src/config.ts` | 87.43 % |
-| `playwright/src/lanes.ts` | 97.78 % |
+| `playwright/src/lanes.ts` | 97.35 % |
 | `playwright/src/mcp-server.ts` | 96.78 % |
 | `playwright/src/page-code.ts` | 37.91 % |
 | `playwright/src/page-scripts.ts` | 96.00 % |
@@ -72,10 +72,10 @@ None.
 | `plugins/page-script/discovery/` | 68.97 % |
 | `plugins/page-script/discovery/index.ts` | 99.06 % |
 | `plugins/page-script/discovery/page.ts` | 29.01 % |
-| `src/` | 97.83 % |
+| `src/` | 97.85 % |
 | `src/hosts.ts` | 100.00 % |
 | `src/json.ts` | 91.80 % |
-| `src/logger.ts` | 95.45 % |
+| `src/logger.ts` | 95.57 % |
 | `src/paths.ts` | 100.00 % |
 | `src/server-config.ts` | 100.00 % |
 | `src/hosts/` | 100.00 % |

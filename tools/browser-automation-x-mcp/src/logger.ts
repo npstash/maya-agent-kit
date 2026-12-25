@@ -6,7 +6,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export type LogLevel = 'error' | 'info' | 'debug';
+export type LogLevel = 'error' | 'warning' | 'info' | 'debug';
 export type LogFields = Readonly<Record<string, unknown>>;
 
 export interface LogFiles {
@@ -32,6 +32,8 @@ export interface Logger {
   // Open the files in the folder of the client. Write the buffered events. Only the first call has an effect.
   open(clientName?: string): LogFiles | undefined;
   error(event: string, fields?: LogFields): void;
+  // An event that is not a fault of the server, but needs attention.
+  warning(event: string, fields?: LogFields): void;
   info(event: string, fields?: LogFields): void;
   debug(event: string, fields?: LogFields): void;
   // The tool arguments for the log: the secret values are redacted, except with LOG_SECRETS.
@@ -46,7 +48,7 @@ export interface FileLoggerOptions {
   readonly keep?: number;
 }
 
-const LEVELS: Readonly<Record<LogLevel, number>> = { error: 0, info: 1, debug: 2 };
+const LEVELS: Readonly<Record<LogLevel, number>> = { error: 0, warning: 1, info: 2, debug: 3 };
 
 // Maximum length of a line in the .log file.
 export const LOG_LINE_MAX: number = 160;
@@ -109,6 +111,10 @@ export class FileLogger implements Logger {
     this.write('error', event, fields);
   }
 
+  warning(event: string, fields?: LogFields): void {
+    this.write('warning', event, fields);
+  }
+
   info(event: string, fields?: LogFields): void {
     this.write('info', event, fields);
   }
@@ -149,6 +155,8 @@ export class NullLogger implements Logger {
   }
 
   error(): void {}
+
+  warning(): void {}
 
   info(): void {}
 

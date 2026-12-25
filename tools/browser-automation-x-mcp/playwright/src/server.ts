@@ -43,7 +43,7 @@ try {
     if (stopping) return;
     stopping = true;
     setTimeout(() => {
-      logger.error('shutdown_timeout', { reason, ms: SHUTDOWN_TIMEOUT });
+      logger.warning('shutdown_timeout', { reason, ms: SHUTDOWN_TIMEOUT });
       process.exit(1);
     }, SHUTDOWN_TIMEOUT).unref();
   };

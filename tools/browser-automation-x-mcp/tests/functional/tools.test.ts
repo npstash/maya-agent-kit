@@ -296,7 +296,7 @@ describe('shutdown', () => {
       assert.ok(Date.now() - start >= SHUTDOWN_TIMEOUT, 'the server waits for the lane');
       assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
       const log = readLog(mcp.logFile);
-      assert.ok(log.some((entry) => entry.event === 'shutdown_timeout' && entry.reason === 'SIGTERM'));
+      assert.ok(log.some((entry) => entry.event === 'shutdown_timeout' && entry.level === 'warning' && entry.reason === 'SIGTERM'));
       assert.ok(!log.some((entry) => entry.event === 'lane_closed'));
     } finally {
       await mcp.close().catch(() => {});
@@ -381,7 +381,8 @@ describe('lane with a page that hangs', () => {
       assert.ok(!fs.existsSync(path.join(LANES_DIR, `${pid}-${hung}`)), 'the profile folder is gone');
       assert.deepEqual(cookies(), ['127.0.0.1 first', 'localhost second']);
       const log = readLog(mcp.logFile);
-      assert.ok(log.some((entry) => entry.event === 'lane_close_timeout' && entry.lane === hung && entry.reason === 'tool'));
+      assert.ok(log.some((entry) => entry.event === 'lane_close_timeout' && entry.level === 'warning' && entry.lane === hung && entry.reason === 'tool'));
+      assert.ok(!log.some((entry) => entry.level === 'error'), 'a page that hangs is no error of the server');
       assert.ok(log.some((entry) => entry.event === 'lane_closed' && entry.lane === hung && entry.stopped === true));
 
       // The lane ID is not open any more. The other lane works and has its logins.

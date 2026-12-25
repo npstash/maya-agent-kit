@@ -373,7 +373,7 @@ export class Lanes implements LaneManager {
       if (!await inTime(this.saveAtClose(lane), this.closeTimeout)) {
         end = 'stopped';
         lane.stopped = true;
-        this.logger.error('lane_close_timeout', { lane: lane.id, reason, ms: this.closeTimeout });
+        this.logger.warning('lane_close_timeout', { lane: lane.id, reason, ms: this.closeTimeout });
         killBrowser(lane);
       }
       const closed = this.closeBrowser(lane);
@@ -424,6 +424,8 @@ export class Lanes implements LaneManager {
       lane.base = mine;
       this.logger.info('state_saved', { lane: lane.id, cookies: merged.cookies.length, origins: merged.origins.length });
     } catch (error) {
+      // The server stopped the Chromium of the lane: the log has the reason already.
+      if (lane.stopped) return;
       this.logger.error('state_save_failed', { lane: lane.id, message: errorMessage(error) });
     }
   }
