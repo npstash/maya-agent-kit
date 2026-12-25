@@ -153,8 +153,6 @@ erDiagram
 
 Where each container runs, and the dependencies that each container needs. Keep this section empty if no deployment script or deployment instructions exist.
 
-- Deployment and configuration: [INSTRUCTIONS.md](../INSTRUCTIONS.md) if a separate instructions file is necessary, else [README.md](../README.md).
-
 | Dependency | Container | Use |
 | --- | --- | --- |
 | [package or tool] | [container] | [use] |
