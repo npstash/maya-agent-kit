@@ -1,11 +1,15 @@
 # Architecture Decision Log (ADL)
 
+**SDD template version:** 2
+
 The log of the decisions that change the design. Write one line for each decision. The AI agent adds the lines.
 
 ```markdown
 - 20261004-01 Nestor 4abf63da3ce0 Use SQLite for the cache
 - 20261004-02 Opus-5.5 4abf63da3ce0 Run the import as a weekly job
 ```
+
+Keep the line of the template version under the title of `ADL.md`.
 
 ## Format
 

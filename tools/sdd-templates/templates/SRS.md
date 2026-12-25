@@ -1,13 +1,15 @@
 # Software Requirements Specification (SRS)
 
-The required behaviour of the system. Write one requirement for each behaviour that the user asks for. Keep each requirement short.
+**SDD template version:** 2
+
+The required behaviour of the system: how the system behaves, not how it is built. Write one requirement for each behaviour that the user asks for. Keep each requirement short. This document refers only to PRD.
 
 **Requirement format:** [EARS | Structured]
 
 ## How to write a requirement
 
 - Use only the requirement format of the project. Write one requirement as its format section says.
-- [system] is the system, or one container of DESIGN if the requirement applies only to it.
+- [system] is the system, or a part of it that the user knows by name.
 - Group the requirements by feature. A feature can contain features. Use a maximum of two levels.
 - Write a value as an uppercase name, e.g. RETRY_COUNT. Give its default in "Default values". In the text, add the default in parentheses, e.g. RETRY_COUNT (3).
 - Do not change the ID of a requirement. Do not use the ID again.
@@ -87,6 +89,25 @@ Describe each view of the user interface. A view is a screen, a window, a chat c
 - **Actions:** [user action → response of the system; REQ IDs]
 - **Feedback:** [how the system confirms an action or reports an error]
 - **Realization:** [the platform element, e.g. a screen of the app, a Discord channel]
+
+---
+
+## Story map
+
+List each story of PRD with the requirements and the UI entries that give its behaviour. Write only IDs. A story without a requirement gets "none". The row "no story" holds each requirement and each UI entry that belongs to no story. Each requirement and each UI entry is in a minimum of one row.
+
+| Story | Requirements |
+| --- | --- |
+| S-01 | REQ-001, REQ-002, UI-01 |
+| no story | REQ-003 |
+
+---
+
+## Open issues
+
+Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here. In the text of the document, refer to the entry by its ID.
+
+- **SRS-OI-01** — [#issue or text]
 
 ---
 

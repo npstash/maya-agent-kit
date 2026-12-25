@@ -1,5 +1,7 @@
 # Design — [system name]
 
+**SDD template version:** 2
+
 The full view of the architecture, made during review and BEFORE implementation. This is the source of truth for the intended architecture. For the reasons, see the ADRs. The structure follows the C4 model, levels 1 to 3. Do not describe classes or code.
 
 Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for each element, `[( )]` for a data store, a `subgraph` for a boundary. Write the purpose and the protocol on each relation.
@@ -8,15 +10,37 @@ If section 5 of one container becomes too large, move it to `design/[container].
 
 Write a value as an uppercase name. Give its default in "Default values", or refer to the document that defines it.
 
-## 1. Overview
+This document refers only to PRD, SRS, QAS and the ADRs. Do not change the ID of a design constraint, an architecture choice or a key flow. Do not use an ID again.
 
-One or two sentences: what it is and what problem it solves.
+## 1. Constraints
 
-## 2. Architectural drivers
+### 1.1 Design constraints
 
-- Functional requirements: [links to SRS.md]
-- Quality attributes: [links to QAS.md]
-- Constraints:
+A constraint that the design or the target environment causes, and that PRD does not have. Write a constraint of the business in PRD, not here.
+
+- **DC-01** — [constraint]
+
+### 1.2 Constraint map
+
+List each constraint of PRD and each design constraint with the items of this document that obey it. Give an item by its ID or its section number. A constraint with no effect on the design gets "none".
+
+| Constraint | DESIGN items |
+| --- | --- |
+| C-01 | AC-01, 6.1 |
+| DC-01 | 9 |
+| C-02 | none |
+
+## 2. Architecture choices
+
+The current design for each scenario of QAS. Write a minimum of one choice for each scenario. Do not write a choice without a scenario. Use the diagram type that shows the quality, e.g. a structure diagram for modifiability, a sequence diagram for a time limit. Describe the design as it is now; the reasons are in the ADRs.
+
+### AC-01 — [name]
+
+- **Scenarios:** QAS-[nnn]
+- **Requirements:** REQ-[nnn], or none
+- **ADRs:** ADR-[yyyymmdd]-[topic], or none
+
+[the choice, with a diagram]
 
 ## 3. System context (C4 level 1)
 
@@ -57,6 +81,8 @@ flowchart TD
 
 Write a subsection only for a container with a complex inside. Describe a component that more than one container uses in one subsection only. Refer to it from the other subsections.
 
+Do not draw a utility component that many components use, e.g. a logger. Keep it in the list of the components. If a diagram must show a utility, give its node the Mermaid class `utility`.
+
 ### 5.1 [container name]
 
 ```mermaid
@@ -92,7 +118,19 @@ A list of the interface of each component, with a short description. Do not list
 
 ## 7. Key flows
 
-Sequence diagrams for the important flows. A flow can be inside one container. Describe here a behaviour that is complex, important or affects many API items; the API items in section 6 refer to the flow.
+Sequence diagrams and state diagrams of the communication between the elements of sections 3 to 5. A flow can be inside one container. Give each participant the name of its element in the C4 diagrams.
+
+Select the flows in this order:
+
+1. One flow for each story of PRD.
+2. Each behaviour that is complex or affects many API items. The API items in section 6 refer to the flow.
+3. More flows, until each relation of the diagrams of sections 3 and 4 has a message in a diagram of this section or of section 2. This includes the relations to a data store. A relation to a node of the class `utility` needs no message.
+
+A relation of section 5 needs a flow only by items 1 and 2. Do not write other flows.
+
+### KF-01 — [name]
+
+- **Story or requirements:** S-[nn], or REQ-[nnn], or none
 
 ```mermaid
 sequenceDiagram
@@ -121,15 +159,13 @@ Where each container runs, and the dependencies that each container needs. Keep 
 | --- | --- | --- |
 | [package or tool] | [container] | [use] |
 
-## 10. Architecture decisions
+## 10. Open issues
 
-Summary and links to the ADRs. The full reasons are in the ADRs and the ADL.
+Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here. In the text of the document, refer to the entry by its ID.
 
-- ADR-[yyyymmdd]-[topic]: [title]
+- **DESIGN-OI-01** — [#issue or text]
 
-## 11. Open issues
-
-## 12. Default values
+## 11. Default values
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |

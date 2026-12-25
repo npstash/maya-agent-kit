@@ -1,6 +1,12 @@
-# Product Requirements Document (Living PRD)
+# Product Requirements Document (PRD) — [system name]
 
-Change the stable core of this document only through a pull request. User stories are GitHub Issues. They are linked below.
+**SDD template version:** 2
+
+What the product is and why. This document does not refer to another SDD document. Change it only through a pull request.
+
+Give each story, driver and constraint an ID. Do not change an ID. Do not use an ID again. To remove an entry, delete it.
+
+In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
 
 ## 1. Goal and context
 
@@ -26,23 +32,28 @@ Change the stable core of this document only through a pull request. User storie
 
 ### Out of scope (non-goals)
 
-## 5. Functional requirements
+## 5. User stories
 
-Write the required behaviour of the system as requirements in SRS.md.
+The most important journeys of the users. Write a story only for a journey that the product must not lose. Add a story only with the explicit consent of the user.
 
-## 6. Non-functional requirements
+### S-01 — [short name]
 
-Write measurable quality attributes as scenarios in QAS.md. Each line links to its QAS.
+As [role], I [action], so that [benefit].
 
-- **Performance:** [QAS id]
-- **Security:** [QAS id]
-- **Scalability:** [QAS id]
-- **Availability:** [QAS id]
+## 6. Drivers
 
-## 7. User stories (living layer — GitHub Issues)
+The reasons that shape the product, e.g. a business goal, a cost limit or a date.
 
-Add them progressively. Each entry links to its issue.
+- **D-01** — [driver]
 
-| # | Story | Requirements | Link |
-| :-: | :-: | :-: | :-: |
-| | | REQ-[nnn] | #[issue] |
+## 7. Constraints
+
+The limits that the product must obey, e.g. a platform, a law, an existing system.
+
+- **C-01** — [constraint]
+
+## 8. Open issues
+
+Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here.
+
+- **PRD-OI-01** — [#issue or text]

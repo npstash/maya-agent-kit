@@ -1,35 +1,40 @@
 # Software Test Plan (STP) — [system name]
 
+**SDD template version:** 2
+
 The complete list of the tests of the project, grouped by category. Each test has a description and the item that it verifies. The description tells what the test does, what it checks, and the expected behaviour. Do not repeat the name of the test. The description has no length limit. The item that a test verifies is:
 
-- Unit test and component test: the API, an operation of section 6.1 or an interface of section 6.2 of DESIGN.
-- Functional test, integration test, QAS test and manual test: a requirement of SRS or a scenario of QAS.
+- Functional test, integration test, QAS test and manual test: a requirement of SRS, a scenario of QAS, or an API of DESIGN.
+- Unit test and component test: an operation of section 6.1 or an interface of section 6.2 of DESIGN, a requirement or a scenario. Write `internal` for a test of code that has none of these.
+- A test of a property of the code, e.g. a type check or a lint, has no item.
 
-Identify an automatic test by its path and its name, e.g. `components/api/tests/test_orders.py::test_order_is_saved`. Identify a manual test by an ID `M-[NN]`. Mark a test that is planned but not written with **MISSING:**. A project with no SRS has no functional test and no integration test.
+A row can name more than one item. Name each requirement of SRS and each scenario of QAS in a minimum of one row.
+
+Identify an automatic test by its path and its name, e.g. `components/api/tests/test_orders.py::test_order_is_saved`. Identify a manual test by an ID `M-[NN]`. For a test that is planned but not written, write a row with the ID of its entry in "Open issues" in the column "Test". A project with no SRS has no functional test and no integration test.
 
 ## 1. Unit tests
 
 Tests of one function or one class, with test doubles for each other part.
 
-| Test | Description | API |
+| Test | Description | Verifies |
 | --- | --- | --- |
-| [test] | [description] | [operation or interface] |
+| [test] | [description] | [operation, interface, REQ-NNN, QAS-NNN or `internal`] |
 
 ## 2. Component tests
 
 Tests of one component or one container through its API, with test doubles for its dependencies.
 
-| Test | Description | API |
+| Test | Description | Verifies |
 | --- | --- | --- |
-| [test] | [description] | [operation or interface] |
+| [test] | [description] | [operation, interface, REQ-NNN, QAS-NNN or `internal`] |
 
 ## 3. Functional tests
 
 Tests of a requirement through the interfaces of the system, with test doubles for the external systems.
 
-| Test | Description | Requirement |
+| Test | Description | Verifies |
 | --- | --- | --- |
-| [test] | [description] | [REQ-NNN] |
+| [test] | [description] | [REQ-NNN or operation] |
 
 ## 4. Integration tests
 
@@ -62,3 +67,9 @@ Remaining test types, such as static analysis tests, memory tests, anything that
 | Test | Description |
 | --- | --- |
 | [test] | [description] |
+
+## 8. Open issues
+
+Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here.
+
+- **STP-OI-01** — [#issue or text]
