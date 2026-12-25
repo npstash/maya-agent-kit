@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Launcher of the checker for the SDD documents.
 #   run.sh check-diagrams FILE...   parse each Mermaid block of the Markdown files; exit code 1 if one is not valid
+#   run.sh check-trace SDD_FOLDER   check the trace between the SDD documents of one project; exit code 1 for an error
 #   run.sh test                     the static analysis and the tests
 set -euo pipefail
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -51,6 +52,9 @@ case "${1:-}" in
     check-diagrams)
         shift
         exec node "$dir/src/check-diagrams.ts" "$@" ;;
+    check-trace)
+        shift
+        exec node "$dir/src/check-trace.ts" "$@" ;;
     test)
         shift
         cd "$dir"
@@ -58,6 +62,6 @@ case "${1:-}" in
         node_modules/.bin/eslint --flag unstable_native_nodejs_ts_config .
         exec node --test "$@" "tests/*.test.ts" ;;
     *)
-        echo "Usage: run.sh check-diagrams FILE... | run.sh test" >&2
+        echo "Usage: run.sh check-diagrams FILE... | run.sh check-trace SDD_FOLDER | run.sh test" >&2
         exit 2 ;;
 esac
