@@ -2,6 +2,7 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 The place of each requirement in the design and in the code. The only purpose of this document is the trace from SRS to DESIGN and to the code. Do not describe behaviour or design here.
 
 - List each requirement and each UI entry of SRS.
@@ -9,6 +10,7 @@ The place of each requirement in the design and in the code. The only purpose of
 - Stop at the highest level that holds the full implementation. Write "—" in each lower level.
 - Write a module as a path in the repository.
 - If the implementation is in more than one place, write one row for each place.
+<!-- /guide -->
 
 ## 1. Requirements
 
@@ -19,6 +21,8 @@ The place of each requirement in the design and in the code. The only purpose of
 
 ## 2. Open issues
 
+<!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
 
 - **TRACE-OI-01** — [#issue or text]

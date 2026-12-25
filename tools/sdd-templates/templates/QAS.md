@@ -2,6 +2,7 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 The explicit non-functional requirements of the system, as quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable. This document refers only to PRD.
 
 Add a scenario only with the explicit consent of the user. To remove a scenario, delete it.
@@ -20,6 +21,7 @@ Add a scenario only with the explicit consent of the user. To remove a scenario,
 - **Artifact:** the system, or the part of it that the stimulus reaches, in the words of the user. Do not name a container or a component.
 - **Response:** what the system does
 - **Response measure:** the measurable threshold of success
+<!-- /guide -->
 
 ---
 
@@ -33,6 +35,7 @@ Add a scenario only with the explicit consent of the user. To remove a scenario,
 - **Response:**
 - **Response measure:**
 
+<!-- guide -->
 ### Example (filled in)
 
 - **Quality attribute:** Performance
@@ -42,6 +45,7 @@ Add a scenario only with the explicit consent of the user. To remove a scenario,
 - **Artifact:** The system
 - **Response:** The system returns a response
 - **Response measure:** p95 < READ_LATENCY_MAX
+<!-- /guide -->
 
 ---
 
@@ -53,7 +57,9 @@ Add a scenario only with the explicit consent of the user. To remove a scenario,
 
 ## PRD map
 
+<!-- guide -->
 List each story, each driver and each constraint of PRD with the scenarios that relate to it. Write only IDs. An entry without a scenario gets "none". Each scenario is in a minimum of one row.
+<!-- /guide -->
 
 | PRD entry | Scenarios |
 | --- | --- |
@@ -63,7 +69,9 @@ List each story, each driver and each constraint of PRD with the scenarios that 
 
 ## Open issues
 
+<!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
 
 - **QAS-OI-01** — [#issue or text]
 

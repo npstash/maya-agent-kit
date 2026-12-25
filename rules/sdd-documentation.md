@@ -53,7 +53,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 
 - Before you write into a document, read its template.
 - Each document can only contain required sections of its template. Do not add, rename or move a section of the template.
-- Do not copy the guidance of a template into a document, e.g. "How to write a requirement", the examples and the placeholders.
+- Do not copy a block between `<!-- guide -->` and `<!-- /guide -->` into a document. Replace each placeholder in brackets.
 - You can add a subsection to a section of the template. It must add details or group the content of its parent, and stay in the scope of its parent.
 - If content fits no section of the template, ask the user. Change the structure only with the explicit approval of the user.
 - Write content that is not known as an entry in the section "Open issues" of the document. Refer to the entry by its ID.

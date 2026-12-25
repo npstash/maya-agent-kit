@@ -2,11 +2,13 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 What the product is and why. This document does not refer to another SDD document. Change it only through a pull request.
 
 Give each story, driver and constraint an ID. To remove an entry, delete it.
 
 In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
+<!-- /guide -->
 
 ## 1. Goal and context
 
@@ -34,7 +36,9 @@ In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other s
 
 ## 5. User stories
 
+<!-- guide -->
 The most important journeys of the users. Write a story only for a journey that the product must not lose. Add a story only with the explicit consent of the user.
+<!-- /guide -->
 
 ### S-01 — [short name]
 
@@ -42,18 +46,24 @@ As [role], I [action], so that [benefit].
 
 ## 6. Drivers
 
+<!-- guide -->
 The reasons that shape the product, e.g. a business goal, a cost limit or a date.
+<!-- /guide -->
 
 - **D-01** — [driver]
 
 ## 7. Constraints
 
+<!-- guide -->
 The limits that the product must obey, e.g. a platform, a law, an existing system.
+<!-- /guide -->
 
 - **C-01** — [constraint]
 
 ## 8. Open issues
 
+<!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
 
 - **PRD-OI-01** — [#issue or text]

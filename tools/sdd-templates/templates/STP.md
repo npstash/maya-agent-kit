@@ -2,6 +2,7 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 The complete list of the tests of the project, grouped by category. Each test has a description and the item that it verifies. The description tells what the test does, what it checks, and the expected behaviour. Do not repeat the name of the test. The description has no length limit. The item that a test verifies is:
 
 - Functional test, integration test, QAS test and manual test: a requirement of SRS, a scenario of QAS, or an API of DESIGN.
@@ -11,10 +12,13 @@ The complete list of the tests of the project, grouped by category. Each test ha
 A row can name more than one item. Name each requirement of SRS and each scenario of QAS in a minimum of one row.
 
 Identify an automatic test by its path and its name, e.g. `components/api/tests/test_orders.py::test_order_is_saved`. Identify a manual test by an ID `M-[NN]`. For a test that is planned but not written, write a row with the ID of its entry in "Open issues" in the column "Test". A project with no SRS has no functional test and no integration test.
+<!-- /guide -->
 
 ## 1. Unit tests
 
+<!-- guide -->
 Tests of one function or one class, with test doubles for each other part.
+<!-- /guide -->
 
 | Test | Description | Verifies |
 | --- | --- | --- |
@@ -22,7 +26,9 @@ Tests of one function or one class, with test doubles for each other part.
 
 ## 2. Component tests
 
+<!-- guide -->
 Tests of one component or one container through its API, with test doubles for its dependencies.
+<!-- /guide -->
 
 | Test | Description | Verifies |
 | --- | --- | --- |
@@ -30,7 +36,9 @@ Tests of one component or one container through its API, with test doubles for i
 
 ## 3. Functional tests
 
+<!-- guide -->
 Tests of a requirement through the interfaces of the system, with test doubles for the external systems.
+<!-- /guide -->
 
 | Test | Description | Verifies |
 | --- | --- | --- |
@@ -38,7 +46,9 @@ Tests of a requirement through the interfaces of the system, with test doubles f
 
 ## 4. Integration tests
 
+<!-- guide -->
 Tests of the system with the real code or the real service of a direct dependency.
+<!-- /guide -->
 
 | Test | Description | Requirement or QAS |
 | --- | --- | --- |
@@ -46,7 +56,9 @@ Tests of the system with the real code or the real service of a direct dependenc
 
 ## 5. QAS tests
 
+<!-- guide -->
 Tests of the response measure of a quality attribute scenario.
+<!-- /guide -->
 
 | Test | Description | QAS |
 | --- | --- | --- |
@@ -54,7 +66,9 @@ Tests of the response measure of a quality attribute scenario.
 
 ## 6. Manual tests
 
+<!-- guide -->
 Tests that a person does. Write the full procedure: the preconditions, then numbered steps. Give the expected result of each step.
+<!-- /guide -->
 
 | Test | Description | Requirement or QAS |
 | --- | --- | --- |
@@ -62,7 +76,9 @@ Tests that a person does. Write the full procedure: the preconditions, then numb
 
 ## 7. Other tests
 
+<!-- guide -->
 Remaining test types, such as static analysis tests, memory tests, anything that does not fit previous sections.
+<!-- /guide -->
 
 | Test | Description |
 | --- | --- |
@@ -70,6 +86,8 @@ Remaining test types, such as static analysis tests, memory tests, anything that
 
 ## 8. Open issues
 
+<!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
 
 - **STP-OI-01** — [#issue or text]

@@ -2,17 +2,19 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 The required behaviour of the system: how the system behaves, not how it is built. Write one requirement for each behaviour that the user asks for. Keep each requirement short. This document refers only to PRD.
+<!-- /guide -->
 
 **Requirement format:** [EARS | Structured]
 
+<!-- guide -->
 ## How to write a requirement
 
 - Use only the requirement format of the project. Write one requirement as its format section says.
 - [system] is the system, or a part of it that the user knows by name.
 - Group the requirements by feature. A feature can contain features. Use a maximum of two levels.
 - To remove a requirement, delete it. Git history keeps it.
-- When you copy this template, keep the section of the selected format. Delete the other format section.
 
 ### Format: EARS
 
@@ -53,6 +55,7 @@ Example:
 - **Alternative Flow:** The upload succeeds at a retry → the system stops the retries.
 - **Exception Flow:** All retries fail → the system shows an error message to the user.
 - **Post-condition:** The file is on the server, or the user knows that the upload failed.
+<!-- /guide -->
 
 ---
 
@@ -78,7 +81,9 @@ Example:
 
 ## User interface
 
+<!-- guide -->
 Describe each view of the user interface. A view is a screen, a window, a chat channel or a menu. Describe what the user sees and does, not the platform. Give the platform only in "Realization".
+<!-- /guide -->
 
 ### UI-01 — [view name]
 
@@ -92,7 +97,9 @@ Describe each view of the user interface. A view is a screen, a window, a chat c
 
 ## Story map
 
+<!-- guide -->
 List each story of PRD with the requirements and the UI entries that give its behaviour. Write only IDs. A story without a requirement gets "none". The row "no story" holds each requirement and each UI entry that belongs to no story. Each requirement and each UI entry is in a minimum of one row.
+<!-- /guide -->
 
 | Story | Requirements |
 | --- | --- |
@@ -103,7 +110,9 @@ List each story of PRD with the requirements and the UI entries that give its be
 
 ## Open issues
 
+<!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
 
 - **SRS-OI-01** — [#issue or text]
 
@@ -115,8 +124,10 @@ An entry links its GitHub issue. In a project without GitHub issues, it holds th
 | --- | --- | --- | --- | --- |
 | [NAME] | [value] | [unit] | [key] | [meaning] |
 
+<!-- guide -->
 Example:
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |
 | RETRY_COUNT | 3 | — | upload.retries | Retries of a failed upload |
+<!-- /guide -->

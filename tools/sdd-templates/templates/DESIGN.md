@@ -2,6 +2,7 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 The full view of the architecture, made during review and BEFORE implementation. This is the source of truth for the intended architecture. For the reasons, see the ADRs. The structure follows the C4 model, levels 1 to 3. Do not describe classes or code.
 
 Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for each element, `[( )]` for a data store, a `subgraph` for a boundary. Write the purpose and the protocol on each relation.
@@ -13,18 +14,23 @@ Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for ea
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
 This document refers only to PRD, SRS, QAS and the ADRs.
+<!-- /guide -->
 
 ## 1. Constraints
 
 ### 1.1 Design constraints
 
+<!-- guide -->
 A constraint that the design or the target environment causes, and that PRD does not have. Write a constraint of the business in PRD, not here.
+<!-- /guide -->
 
 - **DC-01** — [constraint]
 
 ### 1.2 Constraint map
 
+<!-- guide -->
 List each constraint of PRD and each design constraint with the items of this document that obey it. Give an item by its ID or its section number. A constraint with no effect on the design gets "none".
+<!-- /guide -->
 
 | Constraint | DESIGN items |
 | --- | --- |
@@ -34,7 +40,9 @@ List each constraint of PRD and each design constraint with the items of this do
 
 ## 2. Architecture choices
 
+<!-- guide -->
 The current design for each scenario of QAS. Write a minimum of one choice for each scenario. Do not write a choice without a scenario. Use the diagram type that shows the quality, e.g. a structure diagram for modifiability, a sequence diagram for a time limit. Describe the design as it is now; the reasons are in the ADRs.
+<!-- /guide -->
 
 ### AC-01 — [name]
 
@@ -46,7 +54,9 @@ The current design for each scenario of QAS. Write a minimum of one choice for e
 
 ## 3. System context (C4 level 1)
 
+<!-- guide -->
 The system as a black box. Show the users, the external systems and the relations to them.
+<!-- /guide -->
 
 System boundary: [the elements inside the system, and the elements that are near it but outside, e.g. a local data store of another tool]
 
@@ -63,7 +73,9 @@ flowchart TD
 
 ## 4. Containers (C4 level 2)
 
+<!-- guide -->
 The units that run or store data separately: applications, services, databases, queues. Give the technology of each one.
+<!-- /guide -->
 
 ```mermaid
 flowchart TD
@@ -81,9 +93,11 @@ flowchart TD
 
 ## 5. Components (C4 level 3)
 
+<!-- guide -->
 Write a subsection only for a container with a complex inside. Describe a component that more than one container uses in one subsection only. Refer to it from the other subsections.
 
 Do not draw a utility component that many components use, e.g. a logger. Keep it in the list of the components. If a diagram must show a utility, give its node the Mermaid class `utility`.
+<!-- /guide -->
 
 ### 5.1 [container name]
 
@@ -102,14 +116,18 @@ flowchart TD
 
 ## 6. Interfaces
 
+<!-- guide -->
 - Describe each behaviour at the API that shows it: section 6.1 for a container, section 6.2 for an internal API of a component.
 - Describe a behaviour outside the API in one case only: an API of another design declares the operation, this implementation adds behaviour that it does not specify, and no internal API covers that behaviour.
 - If a behaviour fits no API, consult user.
 - When more than one implementation serves an API, define each behaviour that a client sees in the design of the API, also the failures. The design of each implementation refers to it and adds only what the API leaves open.
+<!-- /guide -->
 
 ### 6.1 Container interfaces
 
+<!-- guide -->
 The public interfaces of each container, in detail. List each operation with a brief description. Give the schema of each message in section 8.
+<!-- /guide -->
 
 | Container | Operation | Description |
 | --- | --- | --- |
@@ -117,7 +135,9 @@ The public interfaces of each container, in detail. List each operation with a b
 
 ### 6.2 Component interfaces
 
+<!-- guide -->
 A list of the interface of each component, with a short description. Do not list functions or members.
+<!-- /guide -->
 
 | Component | Interface | Used by |
 | --- | --- | --- |
@@ -125,6 +145,7 @@ A list of the interface of each component, with a short description. Do not list
 
 ## 7. Key flows
 
+<!-- guide -->
 Sequence diagrams and state diagrams of the communication between the elements of sections 3 to 5. A flow can be inside one container. Give each participant the name of its element in the C4 diagrams.
 
 Select the flows in this order:
@@ -134,6 +155,7 @@ Select the flows in this order:
 3. More flows, until each relation of the diagrams of sections 3 and 4 has a message in a diagram of this section or of section 2. This includes the relations to a data store. A relation to a node of the class `utility` needs no message.
 
 A relation of section 5 needs a flow only by items 1 and 2. Do not write other flows.
+<!-- /guide -->
 
 ### KF-01 — [name]
 
@@ -149,7 +171,9 @@ sequenceDiagram
 
 ## 8. Data model
 
+<!-- guide -->
 Design the data before implementation: state, files, configuration, messages and their schemas. Use an ER diagram only for a database.
+<!-- /guide -->
 
 ```mermaid
 erDiagram
@@ -158,7 +182,9 @@ erDiagram
 
 ## 9. Deployment
 
+<!-- guide -->
 Where each container runs, and the dependencies that each container needs. Keep this section empty if no deployment script or deployment instructions exist.
+<!-- /guide -->
 
 | Dependency | Container | Use |
 | --- | --- | --- |
@@ -166,7 +192,9 @@ Where each container runs, and the dependencies that each container needs. Keep 
 
 ## 10. Open issues
 
+<!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
 
 - **DESIGN-OI-01** — [#issue or text]
 

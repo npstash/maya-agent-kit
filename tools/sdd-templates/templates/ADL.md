@@ -2,6 +2,7 @@
 
 **SDD template version:** 2
 
+<!-- guide -->
 The log of the decisions that change the design. Write one line for each decision. The AI agent adds the lines.
 
 ```markdown
@@ -29,6 +30,7 @@ Separate the fields with one space. Only [decision] can contain spaces.
 - Keep the lines sorted by the date, then by the number `NN`.
 - Never change or delete a line. If a decision changes, add a new line.
 - For an important decision, write an ADR in `sdd/adr/ADR-[yyyymmdd]-[topic].md`. The field `ADL entry` of the ADR holds the ID of the ADL line.
+<!-- /guide -->
 
 ## Log
 
