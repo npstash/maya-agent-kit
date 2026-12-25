@@ -2,7 +2,7 @@
   "name": "sdd-templates",
   "version": "0.1.0",
   "private": true,
-  "description": "Checker for the Mermaid diagrams of SDD documents.",
+  "description": "Checker for the Mermaid diagrams and the trace of SDD documents.",
   "type": "module",
   "engines": { "node": ">=24" },
   "dependencies": {

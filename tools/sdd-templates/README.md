@@ -12,6 +12,30 @@ Copy the files of `templates/` into `[project]/sdd/`. Delete each block between 
 is not valid, it prints the line and the reason. The exit code is then 1. The first run downloads Node.js and the
 packages into this folder.
 
+## Check the trace
+
+`run.sh check-trace SDD_FOLDER` checks the `sdd/` folder of one project against the templates. It prints one line for each
+finding, then a line with the counts:
+
+- `file:line: error: text` is a defect that the check proves. The exit code is then 1.
+- `file:line: verify: text` is an item that the check cannot prove. A person or an agent must check it.
+
+A project without `SRS.md` is the service variant. The check then skips the documents that the variant does not have.
+
+| Group | Errors |
+| --- | --- |
+| skeleton | A document of the variant is missing. A guide block of the template is in a document. The line of the template version is missing. A top-level section of the template is missing, is not at its place, or the template does not have it. |
+| ids | An ID has two definitions. A document names an ID that the document of the ID does not define. |
+| maps | The story map does not name a story, a requirement or a UI entry. The PRD map does not name a story, a driver, a constraint or a scenario. The constraint map does not name a constraint, or it names a section that does not exist. A scenario has no architecture choice, or a choice has no scenario. TRACE does not name a requirement or a UI entry. No row of STP names a requirement or a scenario. |
+| paths | A relation of the diagrams of DESIGN sections 3 and 4 has no message between the same two elements in a sequence diagram of section 7 or 2. A participant of such a sequence diagram does not have the name of an element of sections 3 to 5. A relation to a node of the class `utility` needs no message. |
+| files | A module of TRACE or a test file of STP does not exist. |
+
+The verify lines are: a section number in the constraint map, a class or an interface in TRACE, a test of STP whose name is
+not in its file or that has no file, and an open issue with a GitHub issue.
+
+The check compares names without case and reads only the first line of a diagram label. It does not read the ADRs, the ADL and
+STR for IDs. It does not check the names of the containers and the components in TRACE.
+
 ## Templates
 
 The templates are version 2. Each template has a line with its version.
