@@ -35,8 +35,9 @@ issue, and a test report without the line of the template version. The check rea
 changes only with a test run.
 
 The check compares names without case. It reads only the first line of a diagram label, without punctuation at its end. It
-does not read the ADRs, the ADL and STR for IDs and links. It does not read a node of a diagram
-with the form `A@{ ... }`.
+does not read the ADRs, the ADL and STR for IDs and links. It does not read an ID in the target of a link, in a code span
+with a path, or next to `_`. A comment and a horizontal rule are not text. It does not read a node of a diagram with the
+form `A@{ ... }`.
 
 A copy of the templates without the guide blocks gives errors only for its placeholders: the module `[path]` of TRACE and the
 rows of STP, which name no requirement and no scenario.

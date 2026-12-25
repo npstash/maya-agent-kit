@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { elementName, flowchart, sequence, typeLine } from './sdd-diagrams.ts';
 import type { Doc, Heading, Range, Row } from './sdd-text.ts';
-import { headings, idsIn, owner, parse, plain, range, read, rows, sectionOf } from './sdd-text.ts';
+import { headings, idsIn, owner, parse, plain, range, read, referredIds, rows, sectionOf } from './sdd-text.ts';
 
 export type Group = 'skeleton' | 'ids' | 'maps' | 'paths' | 'files';
 const GROUPS: Group[] = ['skeleton', 'ids', 'maps', 'paths', 'files'];
@@ -152,13 +152,30 @@ function checkMarksAndVersion(project: Project, doc: Doc, template: Doc): boolea
   return true;
 }
 
-/** The lines with text between the title and the first section, without the title and the line of the version. */
+const RULE_LINE = /^([-*_])(?:\s*\1){2,}$/;
+
+/** The lines with text between the title and the first section. The title, the line of the version, a comment and a horizontal rule are no text. */
 function preamble(doc: Doc, guide: boolean[]): { line: number; text: string }[] {
   const first = headings(doc).find((heading) => heading.level === 2 && !guide[heading.line - 1])?.line ?? doc.lines.length + 1;
   const found: { line: number; text: string }[] = [];
+  let comment = false;
   for (let line = 1; line < first; line += 1) {
-    const text = doc.lines[line - 1].trim();
-    if (guide[line - 1] || text === '' || /^#\s/.test(text) || text.includes('SDD template version:') || /^<!--.*-->$/.test(text)) continue;
+    if (guide[line - 1]) continue;
+    let text = doc.lines[line - 1];
+    if (comment) {
+      const end = text.indexOf('-->');
+      if (end < 0) continue;
+      comment = false;
+      text = text.slice(end + 3);
+    }
+    text = text.replace(/<!--.*?-->/g, '');
+    const start = text.indexOf('<!--');
+    if (start >= 0) {
+      comment = true;
+      text = text.slice(0, start);
+    }
+    text = text.trim();
+    if (text === '' || /^#\s/.test(text) || text.includes('SDD template version:') || RULE_LINE.test(text)) continue;
     found.push({ line, text });
   }
   return found;
@@ -249,7 +266,7 @@ function checkIds(project: Project): void {
     const reported = new Set<string>();
     for (const [index, line] of doc.lines.entries()) {
       if (doc.code[index]) continue;
-      for (const id of idsIn(line)) {
+      for (const id of referredIds(line)) {
         if (project.defined.has(id) || reported.has(id)) continue;
         reported.add(id);
         report(project, doc.file, index + 1, 'error', 'ids', `${id} is not defined in ${owner(id)}.md`);
@@ -277,7 +294,7 @@ function checkOrder(project: Project): void {
     };
     for (const [index, line] of doc.lines.entries()) {
       if (doc.code[index]) continue;
-      for (const id of idsIn(line)) {
+      for (const id of referredIds(line)) {
         if (later(owner(id))) once(id, index + 1, `${doc.name}.md names ${id} of ${owner(id)}.md, a document that is not before it`);
       }
       for (const link of line.matchAll(LINK)) {

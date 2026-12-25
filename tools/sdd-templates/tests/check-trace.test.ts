@@ -695,3 +695,35 @@ test('the name of an element has no punctuation at its end', () => {
   const diagram = sequence(['sequenceDiagram', '    participant K as Key-value source', '    Vault tool->>K: read']);
   assert.deepEqual(diagram.messages.map((message) => `${message.from}>${message.to}`), ['vault tool>key-value source']);
 });
+
+test('skeleton: a comment and a horizontal rule before the first section are no text', () => {
+  const files = shop();
+  files['sdd/PRD.md'] = files['sdd/PRD.md'].replace('## 1. Goal and context\n', '<!--\nA note of two lines.\n-->\n\n## 1. Goal and context\n');
+  files['sdd/STP.md'] = files['sdd/STP.md'].replace('## 1. Unit tests\n', '---\n\n## 1. Unit tests\n');
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 1. Constraints\n', '<!-- a note -->\n\n* * *\n\n## 1. Constraints\n');
+  for (const path of Object.keys(files)) files[path] = files[path].replaceAll('\n', '\r\n');
+  assert.deepEqual(errors(findings('preamble-no-text', files)), []);
+  const after = findings(
+    'preamble-after-comment',
+    changed('sdd/PRD.md', (text) => text.replace('## 1. Goal and context\n', '<!--\nA note.\n-->\nThe goal is a shop.\n\n## 1. Goal and context\n')),
+  );
+  assert.deepEqual(errors(after), ['the document has text before its first section; the template has no text there']);
+});
+
+test('ids: an ID in a path, in the target of a link or in a longer word is no reference', () => {
+  const found = findings(
+    'ids-in-paths',
+    changed('sdd/DESIGN.md', (text) =>
+      text.replace(
+        '## 9. Deployment\n',
+        '## 9. Deployment\n\nThe package has `tests/M-01/data.json` and `src/STP-OI-07/a.py`. The key is X_M-02 or M-03_X. See [the data](../tests/M-04/readme.md) and `GET /items/M-05`.\n',
+      ),
+    ),
+  );
+  assert.deepEqual(errors(found), []);
+  const span = findings(
+    'ids-in-span',
+    changed('sdd/DESIGN.md', (text) => text.replace('## 9. Deployment\n', '## 9. Deployment\n\nThe test `M-01` checks the path `a/b`.\n')),
+  );
+  assert.deepEqual(errors(span), ['DESIGN.md names M-01 of STP.md, a document that is not before it']);
+});
