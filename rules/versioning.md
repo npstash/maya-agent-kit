@@ -28,6 +28,14 @@ Keep a file `RELEASES.md` at the root of each repository, project and tool that 
 - If the SDD of the item gives the change an ID, write the ID, e.g. REQ-004, UI-01 or QAS-012.
   Do not copy the text of the requirement or of the scenario.
 
+### Item with an `sdd/` folder
+
+- Write one line for each entry of the SDD that the version adds, changes or removes: a requirement or a UI entry of SRS,
+  a scenario of QAS, and an API, an architecture choice or a design constraint of DESIGN.
+- Start the line with the ID. Give an API by its name: container, component, API. Do not list its operations.
+- Write no line for a change of `TRACE.md`, `STP.md`, `STR.md`, `ADL.md` or of an open issue.
+- For a bug fix, name the entry whose behaviour the fix gives back. Write a line without an ID only if no entry states the behaviour.
+
 ```markdown
 # Releases
 

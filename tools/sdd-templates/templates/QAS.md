@@ -1,17 +1,27 @@
-# Quality Attribute Scenarios
+# Quality Attribute Scenarios (QAS) — [system name]
 
-Quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable, so it becomes a test case directly. The format has six parts: source of stimulus, stimulus, environment, artifact, response, response measure.
+**SDD template version:** 2
+
+<!-- guide -->
+The explicit non-functional requirements of the system, as quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable. This document refers only to PRD.
+
+Add a scenario only with the explicit consent of the user.
+
+- When you propose a scenario, propose the story, the driver or the constraint of PRD that it relates to.
+- Propose a scenario only if it needs an architecture choice, and a different choice breaks its measure.
+- Do not write a scenario that each design meets with no effort, e.g. the time of a simple action in normal conditions.
+- Do not write a scenario that only coding discipline, a library or a deployment setting meets.
+- Write a required behaviour as a requirement, not as a scenario.
 
 ## How to read a scenario
 
 - **Source of stimulus:** who or what causes the event
 - **Stimulus:** what occurs
 - **Environment:** the conditions (normal load, failure, peak)
-- **Artifact:** the container or component from DESIGN
+- **Artifact:** the system, or the part of it that the stimulus reaches, in the words of the user. Do not name a container or a component.
 - **Response:** what the system does
 - **Response measure:** the measurable threshold of success
-
-Write a value as an uppercase name. Give its default in "Default values", or refer to the document that defines it.
+<!-- /guide -->
 
 ---
 
@@ -21,29 +31,49 @@ Write a value as an uppercase name. Give its default in "Default values", or ref
 - **Source of stimulus:**
 - **Stimulus:**
 - **Environment:**
-- **Artifact:** [container or component]
+- **Artifact:**
 - **Response:**
 - **Response measure:**
-- **Related ADR:** ADR-[yyyymmdd]-[topic]
-- **Verification (test):**
 
+<!-- guide -->
 ### Example (filled in)
 
 - **Quality attribute:** Performance
 - **Source of stimulus:** End user
 - **Stimulus:** Sends a read request
 - **Environment:** Normal load, 1000 concurrent users
-- **Artifact:** Read-layer API
+- **Artifact:** The system
 - **Response:** The system returns a response
 - **Response measure:** p95 < READ_LATENCY_MAX
+<!-- /guide -->
 
 ---
 
 ## Scenario register
 
-| ID | Attribute | Measure | ADR | Test |
-| :-: | :-: | :-: | :-: | :-: |
-| QAS-001 | | | ADR-[yyyymmdd]-[topic] | |
+| ID | Attribute | Measure |
+| :-: | :-: | :-: |
+| QAS-001 | | |
+
+## PRD map
+
+<!-- guide -->
+List each story, each driver and each constraint of PRD with the scenarios that relate to it. Write only IDs. An entry without a scenario gets "none". Each scenario is in a minimum of one row.
+<!-- /guide -->
+
+| PRD entry | Scenarios |
+| --- | --- |
+| S-01 | QAS-001 |
+| D-01 | none |
+| C-01 | QAS-001 |
+
+## Open issues
+
+<!-- guide -->
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
+
+- **QAS-OI-01** — [#issue or text]
 
 ## Default values
 
