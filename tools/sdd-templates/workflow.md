@@ -15,18 +15,18 @@ For a small team, or a team of one person. It connects the documents (PRD, SRS, 
 
 These documents form a set of SDD (SW Development Documents). Put them into `[project]/sdd/`. Write the file names in uppercase.
 
-| Document | Role | When it is updated | Alias |
-| :-: | :-: | :-: | :-: |
-| PRD.md | What and why (product): goal, scope, user stories, drivers, constraints | When the user gives or updates a goal, a story, a driver or a constraint | PRD |
-| SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from the stories to the requirements | When the user gives or updates a requirement, or a story changes | SRS |
-| QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from the stories, drivers and constraints to the scenarios | When the user accepts a scenario, or a story, a driver or a constraint changes | QAS |
-| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, architecture choices, interfaces, key flows | When a change contradicts it, or one of its sections covers the change | DESIGN |
-| TRACE.md | The place of each requirement in the design and in the code | When a requirement, a container, a component or the place of an implementation changes | TRACE |
-| STP.md | The complete test plan: each test with its category, its description and the item that it verifies | When a test is added, changed or removed | STP |
-| STR.md | The report of the last test run: the tested commit, the results and the line coverage | Before a commit, when the tests ran and the conditions of the test report apply | STR |
-| `design/[container].md` | Components of one large container | When section 5 of DESIGN gets too large, must be confirmed | DESIGN |
-| `adr/ADR-[yyyymmdd]-[topic].md` | One decision and its reasons | At each important design decision, must be confirmed | ADR |
-| ADL.md | Log of the design decisions, one line each | At each non-trivial design decision | ADL |
+| Document | Role | Alias |
+| :-: | :-: | :-: |
+| PRD.md | What and why (product): goal, scope, user stories, drivers, constraints | PRD |
+| SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from the stories to the requirements | SRS |
+| QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from the stories, drivers and constraints to the scenarios | QAS |
+| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, architecture choices, interfaces, key flows | DESIGN |
+| TRACE.md | The place of each requirement in the design and in the code | TRACE |
+| STP.md | The complete test plan: each test with its category, its description and the item that it verifies | STP |
+| STR.md | The report of the last test run: the tested commit, the results and the line coverage | STR |
+| `design/[container].md` | Components of one large container. Must be confirmed | DESIGN |
+| `adr/ADR-[yyyymmdd]-[topic].md` | One decision and its reasons. Must be confirmed | ADR |
+| ADL.md | Log of the design decisions, one line each | ADL |
 
 ### Order of the documents
 
@@ -84,7 +84,7 @@ Create an optional document only when the user asks. A project with no SRS.md in
 
 - Work on one branch per user story.
 - AI agent implements according to DESIGN and the acceptance criteria.
-- AI agent updates an SDD document when a change contradicts it, or when a section of its template covers the change. For each propose decision choice, list which SDD documents would be changed.
+- For each proposed design choice, list the SDD documents that it changes.
 
 ### 5. Verification (automatic)
 
