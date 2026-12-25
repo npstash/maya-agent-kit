@@ -5,7 +5,7 @@
 <!-- guide -->
 What the product is and why. This document does not refer to another SDD document. Change it only through a pull request.
 
-Give each story, driver and constraint an ID. To remove an entry, delete it.
+Give each story, driver and constraint an ID.
 
 In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
 <!-- /guide -->

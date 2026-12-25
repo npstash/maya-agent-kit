@@ -5,7 +5,7 @@
 <!-- guide -->
 The explicit non-functional requirements of the system, as quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable. This document refers only to PRD.
 
-Add a scenario only with the explicit consent of the user. To remove a scenario, delete it.
+Add a scenario only with the explicit consent of the user.
 
 - When you propose a scenario, propose the story, the driver or the constraint of PRD that it relates to.
 - Propose a scenario only if it needs an architecture choice, and a different choice breaks its measure.
