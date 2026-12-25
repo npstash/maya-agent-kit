@@ -1,6 +1,14 @@
-# Product Requirements Document (Living PRD)
+# Product Requirements Document (PRD) — [system name]
 
-Change the stable core of this document only through a pull request. User stories are GitHub Issues. They are linked below.
+**SDD template version:** 2
+
+<!-- guide -->
+What the product is and why. This document does not refer to another SDD document. Change it only through a pull request.
+
+Give each story, driver and constraint an ID.
+
+In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
+<!-- /guide -->
 
 ## 1. Goal and context
 
@@ -26,23 +34,36 @@ Change the stable core of this document only through a pull request. User storie
 
 ### Out of scope (non-goals)
 
-## 5. Functional requirements
+## 5. User stories
 
-Write the required behaviour of the system as requirements in SRS.md.
+<!-- guide -->
+The most important journeys of the users. Write a story only for a journey that the product must not lose. Add a story only with the explicit consent of the user.
+<!-- /guide -->
 
-## 6. Non-functional requirements
+### S-01 — [short name]
 
-Write measurable quality attributes as scenarios in QAS.md. Each line links to its QAS.
+As [role], I [action], so that [benefit].
 
-- **Performance:** [QAS id]
-- **Security:** [QAS id]
-- **Scalability:** [QAS id]
-- **Availability:** [QAS id]
+## 6. Drivers
 
-## 7. User stories (living layer — GitHub Issues)
+<!-- guide -->
+The reasons that shape the product, e.g. a business goal, a cost limit or a date.
+<!-- /guide -->
 
-Add them progressively. Each entry links to its issue.
+- **D-01** — [driver]
 
-| # | Story | Requirements | Link |
-| :-: | :-: | :-: | :-: |
-| | | REQ-[nnn] | #[issue] |
+## 7. Constraints
+
+<!-- guide -->
+The limits that the product must obey, e.g. a platform, a law, an existing system.
+<!-- /guide -->
+
+- **C-01** — [constraint]
+
+## 8. Open issues
+
+<!-- guide -->
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+<!-- /guide -->
+
+- **PRD-OI-01** — [#issue or text]
