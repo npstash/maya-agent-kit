@@ -380,7 +380,8 @@ describe('discovery recorder', () => {
       const form = await waitFor(() => learnedForm(mcp, '127.0.0.1', 'input[autocomplete="username"]'), (f) => f?.submit);
       assert.deepEqual(mcp.discovery.hosts['127.0.0.1']?.forms, [{ fields: { 'input[autocomplete="username"]': 'nickname' }, submit: ['#send'] }]);
       assert.ok(form);
-      const log = readLog(mcp.logFile);
+      // The server handles the click and the submit at the same time: the click can come last.
+      const log = await waitFor(() => readLog(mcp.logFile), (entries) => entries.some((entry) => entry.event === 'user_pressed'));
       assert.equal(log.filter((entry) => entry.event === 'tool_call').length, calls, 'no call of the agent');
       for (const event of ['user_filled', 'user_pressed', 'fields_written']) assert.ok(log.some((entry) => entry.event === event), event);
       assert.match(String(log.find((entry) => entry.event === 'user_filled')?.at), /^\d\d:\d\d:\d\d$/);
