@@ -186,11 +186,11 @@ ${VERSION}
 
 ## 1. Requirements
 
-| Requirement | Container | Component | Module | Interface or class |
-| --- | --- | --- | --- | --- |
-| REQ-001 | API | — | \`src/orders.py\` | \`OrderService\` |
-| REQ-002 | API | — | — | — |
-| UI-01 | API | — | — | — |
+| Requirement | Container | Component | Module |
+| --- | --- | --- | --- |
+| REQ-001 | API | — | \`src/orders.py\` |
+| REQ-002 | API | — | — |
+| UI-01 | API | — | — |
 
 ## 2. Open issues
 `,
@@ -279,7 +279,7 @@ test('a complete project gives no error, and the verify lines', () => {
   assert.deepEqual(errors(found), []);
   assert.deepEqual(
     found.map((finding) => finding.text).sort(),
-    ['check that OrderService holds REQ-001', 'check that section 9 obeys C-01', 'check the state of the GitHub issue of DESIGN-OI-01'],
+    ['check that section 9 obeys C-01', 'check the state of the GitHub issue of DESIGN-OI-01'],
   );
 });
 
@@ -317,6 +317,7 @@ test('skeleton: a guide block, a missing version line and wrong sections are err
   assert.deepEqual(errors(found, 'skeleton'), [
     `the line "${VERSION}" is missing`,
     'a guide block of the template is in the document',
+    'the document has text before its first section; the template has no text there',
     'a guide block of the template is in the document',
     'the template has no section "Notes" at this place',
     'the section "2. Component tests" of the template is missing',
@@ -350,7 +351,7 @@ test('maps: an entry that a map does not name is an error', () => {
   files['sdd/SRS.md'] = files['sdd/SRS.md'].replace('| S-01 | REQ-001, UI-01 |\n', '').replace('| no story | REQ-002 |', '| no story | REQ-002, REQ-001 |');
   files['sdd/QAS.md'] = files['sdd/QAS.md'].replace('| D-01 | none |\n', '').replace('| S-01 | QAS-001 |', '| S-01 | none |');
   files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('| DC-01 | AC-01 |', '| C-01 | 12.4 |').replace('- **Scenarios:** QAS-001', '- **Scenarios:** none');
-  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('| REQ-002 | API | — | — | — |\n', '');
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('| REQ-002 | API | — | — |\n', '');
   files['sdd/STP.md'] = files['sdd/STP.md'].replace('Lists the orders. | REQ-002 |', 'Lists the orders. | internal |').replace('| QAS-001 |', '| REQ-001 |');
   assert.deepEqual(errors(findings('maps', files), 'maps').sort(), [
     'AC-01 names no scenario',
@@ -384,7 +385,7 @@ test('files: a module and a test file that do not exist are errors; a test name 
   files['sdd/STP.md'] = files['sdd/STP.md'].replace('tests/test_orders.py::test_save', 'tests/test_order.py::test_save').replace('::test_list', '::test_all');
   const found = findings('files', files);
   assert.deepEqual(errors(found, 'files'), ['the test file tests/test_order.py does not exist', 'the module src/order.py does not exist']);
-  assert.ok(found.some((finding) => finding.kind === 'verify' && finding.text === 'the tool did not find the test test_all in tests/test_orders.py'));
+  assert.ok(found.some((finding) => finding.kind === 'verify' && finding.text === 'the name of the test test_all is not literal in tests/test_orders.py'));
 });
 
 test('the flowchart reader gives the relations of chains, groups and arrows with a text', () => {
@@ -419,7 +420,7 @@ test('the exit code is 0 without an error, 1 with an error and 2 without a folde
   const folder = join(root, '.local_assets', 'tests', 'trace');
   const valid = run([join(folder, 'exit-valid', 'sdd')]);
   assert.equal(valid.status, 0);
-  assert.match(valid.output, /sdd: 0 errors \(skeleton 0, ids 0, maps 0, paths 0, files 0\), 3 to verify\n$/);
+  assert.match(valid.output, /sdd: 0 errors \(skeleton 0, ids 0, maps 0, paths 0, files 0\), 2 to verify\n$/);
   const bad = run([join(folder, 'exit-bad', 'sdd')]);
   assert.equal(bad.status, 1);
   assert.match(bad.output, /ADL\.md:\d+: error: the section "Log" of the template is missing\n/);
@@ -537,7 +538,7 @@ test('files: a path from the root of the repository, a folder as a test file and
   assert.deepEqual(errors(found), []);
   assert.deepEqual(
     found.filter((finding) => finding.group === 'files' && /the test/.test(finding.text)).map((finding) => finding.text),
-    ['the tool did not find the test orders / an order is lost in tests/orders.test.ts'],
+    ['the name of the test orders / an order is lost is not literal in tests/orders.test.ts'],
   );
 });
 
@@ -552,7 +553,7 @@ test('a project with Windows line ends, a design file and an ADR gives the same 
   for (const path of Object.keys(files)) files[path] = files[path].replaceAll('\n', '\r\n');
   const found = findings('windows', files);
   assert.deepEqual(errors(found), ['AC-02 is not defined in DESIGN.md']);
-  assert.equal(found.filter((finding) => finding.kind === 'verify').length, 3);
+  assert.equal(found.filter((finding) => finding.kind === 'verify').length, 2);
 });
 
 test('an empty document and an empty folder give errors and no exception', () => {
@@ -563,4 +564,166 @@ test('an empty document and an empty folder give errors and no exception', () =>
     errors(findings('empty-folder', { 'sdd/notes.txt': '' })),
     ['the document is missing', 'the document is missing', 'the document is missing', 'the document is missing'],
   );
+});
+
+function verifies(found: Finding[]): string[] {
+  return found.filter((finding) => finding.kind === 'verify').map((finding) => finding.text);
+}
+
+test('skeleton: a test report without the version line is a verify line, and its sections are not checked', () => {
+  const files = shop();
+  files['sdd/STR.md'] = '# System Test Report (STR) — Shop\n\n## Results of the run\n\nTests passed: 3\n';
+  const found = findings('str-old', files);
+  assert.deepEqual(errors(found), []);
+  assert.ok(verifies(found).includes(`the report has no line "${VERSION}": it has an older form until the next test run`));
+  files['sdd/STR.md'] = `# System Test Report (STR) — Shop\n\n${VERSION}\n\n## Results of the run\n`;
+  assert.ok(errors(findings('str-new', files), 'skeleton').length > 0);
+});
+
+test('skeleton: text before the first section is an error if the template has none there', () => {
+  const found = findings(
+    'preamble',
+    changed('sdd/STP.md', (text) => text.replace('## 1. Unit tests\n', 'The tests use fakes.\n\n## 1. Unit tests\n')),
+  );
+  assert.deepEqual(errors(found, 'skeleton'), ['the document has text before its first section; the template has no text there']);
+  const srs = findings(
+    'preamble-srs',
+    changed('sdd/SRS.md', (text) => text.replace('## 1. Orders\n', 'Terms:\n\n- **Order:** a list of products.\n\n---\n\n## 1. Orders\n')),
+  );
+  assert.deepEqual(errors(srs, 'skeleton'), ['the document has text before its first section; the template has no text there']);
+});
+
+test('ids: a reference to a later document is an error', () => {
+  const files = shop();
+  files['sdd/PRD.md'] = files['sdd/PRD.md'].replace('so that I get it.', 'so that I get it (REQ-001).');
+  files['sdd/SRS.md'] = files['sdd/SRS.md'].replace('the system shall save it.', 'the system shall save it, see [the API](DESIGN.md#6-interfaces) and QAS-001.');
+  files['sdd/QAS.md'] = files['sdd/QAS.md'].replace('- **Response measure:** 1 s', '- **Response measure:** 1 s for the list of REQ-002');
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 9. Deployment\n', '## 9. Deployment\n\nThe test phases are in [STP](./STP.md). M-01 checks the deployment.\n');
+  files['sdd/STP.md'] = files['sdd/STP.md'].replace('Saves an order. |', 'Saves an order, see [TRACE](TRACE.md). |');
+  assert.deepEqual(errors(findings('later', files), 'ids').sort(), [
+    'DESIGN.md has a link to STP.md, a document that is not before it',
+    'DESIGN.md names M-01 of STP.md, a document that is not before it',
+    'PRD.md names REQ-001 of SRS.md, a document that is not before it',
+    'QAS.md names REQ-002 of SRS.md, a document that is not before it',
+    'SRS.md has a link to DESIGN.md, a document that is not before it',
+    'SRS.md names QAS-001 of QAS.md, a document that is not before it',
+    'STP.md has a link to TRACE.md, a document that is not before it',
+  ]);
+});
+
+test('ids: QAS can refer to SRS for a default value, only in its section of the default values', () => {
+  const allowed = findings(
+    'qas-value',
+    changed('sdd/QAS.md', (text) => text.replace('## Default values\n', '## Default values\n\nLIST_MAX is in [SRS](SRS.md).\n')),
+  );
+  assert.deepEqual(errors(allowed), []);
+  const refused = findings(
+    'qas-link',
+    changed('sdd/QAS.md', (text) => text.replace('- **Quality attribute:** Performance', '- **Quality attribute:** Performance, see [SRS](SRS.md)')),
+  );
+  assert.deepEqual(errors(refused), ['QAS.md has a link to SRS.md, a document that is not before it']);
+});
+
+test('maps: a row of STP can name a section of DESIGN; a section that does not exist is an error', () => {
+  const found = findings(
+    'stp-section',
+    changed('sdd/STP.md', (text) => text.replace('Lists the orders. | REQ-002 |', 'Lists the orders. | REQ-002, DESIGN 9 |').replace('Saves an order. | REQ-001 |', 'Saves an order. | REQ-001, DESIGN 12.4 |')),
+  );
+  assert.deepEqual(errors(found), ['a row names section 12.4 of DESIGN.md; DESIGN.md has no such section']);
+});
+
+test('maps: a test in two rows of STP is an error; one row can name a requirement and a scenario', () => {
+  const files = shop();
+  files['sdd/STP.md'] = files['sdd/STP.md']
+    .replace('Lists the orders. | REQ-002 |', 'Lists the orders. | REQ-002, QAS-001 |')
+    .replace('| `tests/test_orders.py::test_fast` | Measures the time of the list. | QAS-001 |\n', '');
+  assert.deepEqual(errors(findings('stp-both', files)), []);
+  const twice = findings(
+    'stp-twice',
+    changed('sdd/STP.md', (text) => text.replace('| `tests/test_orders.py::test_fast` |', '| `tests/test_orders.py::test_list` |')),
+  );
+  assert.deepEqual(errors(twice), ['the test tests/test_orders.py::test_list is in two rows']);
+});
+
+test('paths: a relation between two nodes of the class external needs no message', () => {
+  const found = findings(
+    'paths-external',
+    changed('sdd/DESIGN.md', (text) =>
+      text.replace('    U[User<br/><i>person</i>] -->|uses, HTTPS| S[Shop<br/><i>this system</i>]\n', '    U[User<br/><i>person</i>] -->|uses, HTTPS| S[Shop<br/><i>this system</i>]\n    I[Init system]:::external -->|runs| P[Package tool]:::external\n    S -->|asks| I\n'),
+    ),
+  );
+  assert.deepEqual(errors(found, 'paths'), ['the relation "shop" – "init system" has no message in section 7 or 2']);
+});
+
+test('a key flow can name an operation of section 6.1', () => {
+  const found = findings(
+    'flow-operation',
+    changed('sdd/DESIGN.md', (text) => text.replace('- **Story or requirements:** S-01', '- **Story, requirements or operations:** `POST /orders`')),
+  );
+  assert.deepEqual(errors(found), []);
+});
+
+test('maps: the path of TRACE ends at the module; a cell after it is an error', () => {
+  const found = findings(
+    'trace-column',
+    changed('sdd/TRACE.md', (text) => text.replace('| `src/orders.py` |', '| `src/orders.py` | `OrderService` |')),
+  );
+  assert.deepEqual(errors(found), ['TRACE.md has no column after the module']);
+});
+
+test('maps: the container and the component of a row of TRACE are in DESIGN', () => {
+  const files = shop();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md']
+    .replace('## 5. Components (C4 level 3)\n', '## 4a\n\n## 5. Components (C4 level 3)\n\n### 5.1 API\n\n```mermaid\nflowchart TD\n    R[Router:] --> O[Order service<br/><i>Python</i>]\n```\n\n- **Config:** reads the settings.\n')
+    .replace('## 4a\n\n', '- **Worker:** runs the jobs.\n\n')
+    .replace('### 6.1 Container interfaces\n', '### 6.1 Container interfaces\n\n### 6.2 Component interfaces\n\n| Component | Interface | Used by |\n| --- | --- | --- |\n| Store | Saves the orders. | Router |\n');
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md']
+    .replace('| REQ-001 | API | — |', '| REQ-001 | api | router |')
+    .replace('| REQ-002 | API | — |', '| REQ-002 | Worker | Config |')
+    .replace('| UI-01 | API | — |', '| UI-01 | Database | Store |\n| REQ-001 | Shop | Order service |\n| REQ-002 | Queue | — |\n| UI-01 | API | Cache |\n| REQ-001 | Router | Worker |');
+  assert.deepEqual(errors(findings('trace-places', files)), [
+    'the container Queue of TRACE.md is not in sections 3 and 4 of DESIGN.md',
+    'the component Cache of TRACE.md is not in section 5 and not in section 6.2 of DESIGN.md',
+    'the container Router of TRACE.md is not in sections 3 and 4 of DESIGN.md',
+    'the component Worker of TRACE.md is not in section 5 and not in section 6.2 of DESIGN.md',
+  ]);
+});
+
+test('the name of an element has no punctuation at its end', () => {
+  const chart = flowchart(['flowchart TD', '    A[Vault tool:] --> B["Key-value source:<br/>a plugin"]']);
+  assert.deepEqual(chart.elements, ['vault tool', 'key-value source']);
+  const diagram = sequence(['sequenceDiagram', '    participant K as Key-value source', '    Vault tool->>K: read']);
+  assert.deepEqual(diagram.messages.map((message) => `${message.from}>${message.to}`), ['vault tool>key-value source']);
+});
+
+test('skeleton: a comment and a horizontal rule before the first section are no text', () => {
+  const files = shop();
+  files['sdd/PRD.md'] = files['sdd/PRD.md'].replace('## 1. Goal and context\n', '<!--\nA note of two lines.\n-->\n\n## 1. Goal and context\n');
+  files['sdd/STP.md'] = files['sdd/STP.md'].replace('## 1. Unit tests\n', '---\n\n## 1. Unit tests\n');
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 1. Constraints\n', '<!-- a note -->\n\n* * *\n\n## 1. Constraints\n');
+  for (const path of Object.keys(files)) files[path] = files[path].replaceAll('\n', '\r\n');
+  assert.deepEqual(errors(findings('preamble-no-text', files)), []);
+  const after = findings(
+    'preamble-after-comment',
+    changed('sdd/PRD.md', (text) => text.replace('## 1. Goal and context\n', '<!--\nA note.\n-->\nThe goal is a shop.\n\n## 1. Goal and context\n')),
+  );
+  assert.deepEqual(errors(after), ['the document has text before its first section; the template has no text there']);
+});
+
+test('ids: an ID in a path, in the target of a link or in a longer word is no reference', () => {
+  const found = findings(
+    'ids-in-paths',
+    changed('sdd/DESIGN.md', (text) =>
+      text.replace(
+        '## 9. Deployment\n',
+        '## 9. Deployment\n\nThe package has `tests/M-01/data.json` and `src/STP-OI-07/a.py`. The key is X_M-02 or M-03_X. See [the data](../tests/M-04/readme.md) and `GET /items/M-05`.\n',
+      ),
+    ),
+  );
+  assert.deepEqual(errors(found), []);
+  const span = findings(
+    'ids-in-span',
+    changed('sdd/DESIGN.md', (text) => text.replace('## 9. Deployment\n', '## 9. Deployment\n\nThe test `M-01` checks the path `a/b`.\n')),
+  );
+  assert.deepEqual(errors(span), ['DESIGN.md names M-01 of STP.md, a document that is not before it']);
 });

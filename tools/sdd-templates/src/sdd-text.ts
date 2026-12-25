@@ -115,11 +115,16 @@ export function rows(doc: Doc, lines: Range): Row[] {
   return found;
 }
 
-const ID = /(?<![A-Za-z0-9-])(?:REQ-\d+[a-z]?|UI-\d+|QAS-\d+|DC-\d+|AC-\d+|KF-\d+|(?:PRD|SRS|QAS|DESIGN|TRACE|STP)-OI-\d+|[SDCM]-\d+)(?![A-Za-z0-9])/g;
+const ID = /(?<![A-Za-z0-9_-])(?:REQ-\d+[a-z]?|UI-\d+|QAS-\d+|DC-\d+|AC-\d+|KF-\d+|(?:PRD|SRS|QAS|DESIGN|TRACE|STP)-OI-\d+|[SDCM]-\d+)(?![A-Za-z0-9_])/g;
 
 /** The IDs of SDD entries in the text. */
 export function idsIn(text: string): string[] {
   return text.match(ID) ?? [];
+}
+
+/** The IDs that the line refers to: no ID in the target of a link and no ID in a code span with a path. */
+export function referredIds(line: string): string[] {
+  return idsIn(line.replace(/\]\([^)]*\)/g, ']').replace(/`[^`]*`/g, (span) => (span.includes('/') ? '' : span)));
 }
 
 /** The name of the document that defines the ID. */

@@ -3,7 +3,7 @@
 **SDD template version:** 2
 
 <!-- guide -->
-The explicit non-functional requirements of the system, as quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable. This document refers only to PRD.
+The explicit non-functional requirements of the system, as quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable. This document refers only to PRD. One exception: a scenario can use a default value that SRS defines. Then refer to SRS in the section "Default values".
 
 Add a scenario only with the explicit consent of the user.
 

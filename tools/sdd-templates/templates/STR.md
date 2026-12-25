@@ -33,7 +33,7 @@ Checks passed: [count]
 ### 2.1 Failed tests
 
 <!-- guide -->
-If no test failed, write "None." and delete the table.
+If no test failed, delete the table.
 <!-- /guide -->
 
 | Test | Info |
@@ -43,7 +43,7 @@ If no test failed, write "None." and delete the table.
 ### 2.2 Expected failures
 
 <!-- guide -->
-Tests that the test code marks as an expected failure, and that failed. If there is none, write "None." and delete the table.
+Tests that the test code marks as an expected failure, and that failed. If there is none, delete the table.
 <!-- /guide -->
 
 | Test | Reason |
@@ -53,7 +53,7 @@ Tests that the test code marks as an expected failure, and that failed. If there
 ### 2.3 Skipped tests
 
 <!-- guide -->
-Automatic tests that exist and did not run. Tests with the same reason can be one row with their count. If no test was skipped, write "None." and delete the table.
+Automatic tests that exist and did not run. Tests with the same reason can be one row with their count. If no test was skipped, delete the table.
 <!-- /guide -->
 
 | Test | Reason |
