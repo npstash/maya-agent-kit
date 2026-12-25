@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | 8a38bc61409c0bde006af540913b0df78e3f0056 + changes |
+| Commit | 5cf8d8bc775912258a06d1ce56c2153f6b52fa58 + changes |
 | Version of browser-automation-x-mcp | 0.1.3 |
 | Date of the test run | 2026-12-25 |
 
@@ -14,7 +14,7 @@
 
 | Test framework | Tests passed |
 | --- | --- |
-| Node.js test runner | 170 |
+| Node.js test runner | 171 |
 
 ### 2.1 Failed tests
 
@@ -34,12 +34,12 @@ None.
 
 | Scope | Line coverage |
 | --- | --- |
-| Project | 85.63 % |
-| `playwright/src/` | 89.44 % |
+| Project | 85.66 % |
+| `playwright/src/` | 89.49 % |
 | `playwright/src/autofill.ts` | 93.83 % |
 | `playwright/src/chrome-prefs.ts` | 100.00 % |
 | `playwright/src/config.ts` | 87.43 % |
-| `playwright/src/lanes.ts` | 97.83 % |
+| `playwright/src/lanes.ts` | 97.90 % |
 | `playwright/src/mcp-server.ts` | 96.77 % |
 | `playwright/src/page-code.ts` | 37.91 % |
 | `playwright/src/page-scripts.ts` | 96.00 % |

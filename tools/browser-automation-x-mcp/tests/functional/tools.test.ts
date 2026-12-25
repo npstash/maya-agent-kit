@@ -227,6 +227,15 @@ describe('shutdown', () => {
     return check();
   }
 
+  // The page starts an endless loop this time after the call. The call ends before it: a call waits for the page.
+  const HANG_DELAY: number = 2500;
+
+  // Make the page of the lane hang: the browser gives no storage state of the lane.
+  async function hang(client: LaneClient): Promise<void> {
+    await evaluate(client, `() => { setTimeout(() => { for (;;) {} }, ${HANG_DELAY}); return true; }`);
+    await new Promise((resolve) => setTimeout(resolve, HANG_DELAY + 300));
+  }
+
   interface StateFile {
     readonly cookies: readonly { readonly name: string; readonly domain: string }[];
     readonly origins: readonly { readonly origin: string; readonly localStorage: readonly { readonly name: string; readonly value: string }[] }[];
@@ -275,10 +284,8 @@ describe('shutdown', () => {
     const site = await startSite();
     const mcp = await startServerClient({ name: 'sigterm-hang' });
     try {
-      // The page hangs after the call: the browser gives no storage state of the lane.
       await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
-      await evaluate(mcp.client, `() => { setTimeout(() => { for (;;) {} }, 1000); return true; }`);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await hang(mcp.client);
       const pid = serverPid(mcp);
       assert.ok(chromiumOf(pid).length > 0, 'the lane has Chromium processes');
 
@@ -301,8 +308,7 @@ describe('shutdown', () => {
     const mcp = await startServerClient({ name: 'stdin-hang' });
     try {
       await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
-      await evaluate(mcp.client, `() => { setTimeout(() => { for (;;) {} }, 1000); return true; }`);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await hang(mcp.client);
       const pid = serverPid(mcp);
       const logFile = mcp.logFile;
       assert.ok(chromiumOf(pid).length > 0, 'the lane has Chromium processes');

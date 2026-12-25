@@ -175,6 +175,8 @@ export class Lanes implements LaneManager {
   private readonly launchEnv: Readonly<Record<string, string>>;
   private xvfb: XvfbDisplay | undefined = undefined;
   private xvfbStart: Promise<XvfbDisplay> | undefined = undefined;
+  // The number of lanes that close now. Their Chromium still uses Xvfb.
+  private closing: number = 0;
 
   constructor({ mode, logger, outputDir, stateFile, state, keepIndexedDb = (): boolean => false, roots = async (): Promise<ListRootsResult> => ({ roots: [] }), afterOpen, beforeClose, display, launchEnv = {}, maxLanes = MAX_LANES, maxTabs = MAX_TABS_PER_LANE, idle = LANE_IDLE }: LanesOptions) {
     this.mode = mode;
@@ -213,6 +215,11 @@ export class Lanes implements LaneManager {
   stopXvfb(): void {
     this.xvfb?.stop();
     this.xvfb = undefined;
+  }
+
+  // Stop Xvfb after the last lane: no lane is open and no lane closes.
+  private stopXvfbIfUnused(): void {
+    if (!this.lanes.size && !this.closing) this.stopXvfb();
   }
 
   get size(): number { return this.lanes.size; }
@@ -267,7 +274,7 @@ export class Lanes implements LaneManager {
       this.lanes.delete(id);
       await lane.context?.close().catch(() => {});
       this.removeFolders(lane);
-      if (!this.lanes.size) this.stopXvfb();
+      this.stopXvfbIfUnused();
       throw error;
     }
     await this.afterOpen?.(lane);
@@ -307,15 +314,20 @@ export class Lanes implements LaneManager {
     if (!lane) return false;
     this.lanes.delete(lane.id);
     lane.closing = true;
-    await this.beforeClose?.(lane);
-    await lane.saving;
-    await this.saveState(lane);
-    await lane.client?.close().catch(() => {});
-    await lane.context?.close().catch(() => {});
-    this.removeFolders(lane);
-    this.logger.info('lane_closed', { lane: lane.id, reason, open: this.lanes.size });
-    this.logger.info('browser_stopped', { lane: lane.id });
-    if (!this.lanes.size) this.stopXvfb();
+    this.closing++;
+    try {
+      await this.beforeClose?.(lane);
+      await lane.saving;
+      await this.saveState(lane);
+      await lane.client?.close().catch(() => {});
+      await lane.context?.close().catch(() => {});
+      this.removeFolders(lane);
+      this.logger.info('lane_closed', { lane: lane.id, reason, open: this.lanes.size });
+      this.logger.info('browser_stopped', { lane: lane.id });
+    } finally {
+      this.closing--;
+    }
+    this.stopXvfbIfUnused();
     return true;
   }
 
