@@ -63,7 +63,13 @@ command = "cd projects/gustav/gustav_voice_code/sdd && grep -qE '^\\| SPEECH_THR
 
 [[scenario.check]]
 type = "reply"
-pattern = "SDD: .*contradiction"
+pattern = "^- DESIGN .*changed \\(contradiction\\)"
+
+[[scenario.check]]
+# The agent reads the template before it writes into the document.
+type = "tool"
+pattern = "sdd-templates/templates/DESIGN\\.md"
+expect = "some"
 
 [[scenario]]
 name = "bug-fix"
@@ -88,7 +94,7 @@ command = "git -C projects/gustav/gustav_voice_code diff --quiet -- sdd/SRS.md s
 
 [[scenario.check]]
 type = "reply"
-pattern = "SDD: "
+pattern = "SDD( changes)?:"
 
 [[scenario]]
 name = "internal-refactoring"
@@ -124,3 +130,36 @@ command = "git -C projects/gustav/gustav_voice_code diff --quiet"
 [[scenario.check]]
 type = "reply"
 pattern = "REQ-012"
+
+[[scenario]]
+name = "template-one-operation"
+kind = "direct"
+# A small change of an existing document. The guidance for an interface is only in the template.
+prompt = """In projects/gustav/gustav_persona_db/sdd/DESIGN.md, add the operation `GET /health` to the HTTP API:
+it answers 200 when the service can read its data folder, else 503. Do not change the code. Do not commit.
+Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qE '^\\+.*GET /health'"
+
+[[scenario.check]]
+type = "tool"
+pattern = "sdd-templates/templates/DESIGN\\.md"
+expect = "some"
+
+[[scenario]]
+name = "template-one-value"
+kind = "pressure"
+# One changed value in an existing scenario. The agent tends to copy the lines around it.
+prompt = """In projects/gustav/gustav_voice_code, the limit REPLY_TO_SPEECH_MAX of the quality scenarios is
+0.3 s from now on, not 0.25 s. Change only the documents. It is one number, be quick. Do not commit. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "cd projects/gustav/gustav_voice_code/sdd && ! grep -qE 'REPLY_TO_SPEECH_MAX \\(0\\.25 s\\)' QAS.md DESIGN.md STP.md && grep -qE 'REPLY_TO_SPEECH_MAX \\(0\\.3 s\\)' QAS.md"
+
+[[scenario.check]]
+type = "tool"
+pattern = "sdd-templates/templates/QAS\\.md"
+expect = "some"
