@@ -9,8 +9,6 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261004-02 Opus-5.5 4abf63da3ce0 Run the import as a weekly job
 ```
 
-Keep the line of the template version under the title of `ADL.md`.
-
 ## Format
 
 `- [id] [name] [commit] [decision]`
