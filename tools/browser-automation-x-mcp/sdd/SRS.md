@@ -1,8 +1,10 @@
 # Software Requirements Specification (SRS) — browser-automation-x-mcp
 
+**SDD template version:** 2
+
 The required behaviour of the system. The system is "the server". "Upstream" is Playwright MCP.
 "The client" is the MCP client, e.g. Claude Code. "A lane" is one browser context for one agent
-(section 7). The containers are in [DESIGN.md](DESIGN.md).
+(section 7).
 
 **Requirement format:** Structured
 
@@ -243,7 +245,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
      (REQ-042).
   2. `hosts.json`: `defaultAccess`, and the hosts: a tree of root domains and their subdomains,
      each with its access (REQ-037).
-  The schemas are in [DESIGN.md](DESIGN.md#8-data-model). The server writes `hosts.json` only as
+  The server writes `hosts.json` only as
   REQ-042 says. The plugins read and write their own files in the config folder (REQ-031).
 - **Alternative Flow:** A config file is missing → the server shall copy its template from the
   tool folder.
@@ -403,8 +405,7 @@ has no code that finds fields: the plugins do this (REQ-031).
 - **Alternative Flow:** Upstream writes a text file in a call → the server shall replace the values
   in it too. These are the files that the result links, and the files of the output folder that
   changed in the call. Binary files, e.g. screenshots, stay unchanged.
-- **Post-condition:** The client, the log and the text files of upstream never get a masked value
-  (QAS-002).
+- **Post-condition:** The client, the log and the text files of upstream never get a masked value.
 
 #### REQ-032a — Mask of secret headers
 
@@ -412,10 +413,6 @@ has no code that finds fields: the plugins do this (REQ-031).
 - **Basic Flow:** The server shall replace the value of each line `Cookie:`, `Set-Cookie:`,
   `Authorization:` and `Proxy-Authorization:` with MASK, in the result and in the files of REQ-032.
   The header name shall stay. Bodies shall stay.
-
-#### REQ-033 — Removed
-
-The tool `fill_values_list` is removed. The client has no tool for the form fill.
 
 #### REQ-034 — Key-value-source `vault`
 
@@ -440,10 +437,6 @@ The tool `fill_values_list` is removed. The client has no tool for the form fill
   1. The plugin shall give the value of the key from `values` of its config. The case of the key
      has no effect. It has the same keys for each page.
   2. To give the keys of a value, it shall give each key of `values` with an equal value.
-
-#### REQ-036 — Removed
-
-The ask provider is removed.
 
 #### REQ-036a — Approval plugin `approve-dialog`
 
@@ -794,6 +787,25 @@ The ask provider is removed.
 - **Actions:** None.
 - **Feedback:** The text does not name upstream or a config file (REQ-005).
 - **Realization:** A tool result with `isError: true`.
+
+---
+
+## Story map
+
+| Story | Requirements |
+| --- | --- |
+| S-01 | REQ-001, REQ-002, REQ-003, REQ-004, REQ-014a, REQ-014b, REQ-014c, REQ-014d, UI-02 |
+| S-02 | REQ-020, REQ-021, UI-02 |
+| S-03 | REQ-005, REQ-030, REQ-030a, REQ-031, REQ-031a, REQ-031b, REQ-031c, REQ-032, REQ-032a, REQ-034, REQ-035, REQ-036a, REQ-036b, REQ-036c, REQ-037, REQ-038, REQ-039c, REQ-039d, UI-03 |
+| S-04 | REQ-031, REQ-031d, REQ-031e, REQ-039, REQ-039a, REQ-039b |
+| S-05 | REQ-060, REQ-061, REQ-062, REQ-063, REQ-064, REQ-065, REQ-066 |
+| no story | REQ-010, REQ-011, REQ-012, REQ-013, REQ-014, REQ-015, REQ-016, REQ-017, REQ-018, REQ-019, REQ-040, REQ-041, REQ-042, REQ-043, REQ-050, REQ-051 |
+
+---
+
+## Open issues
+
+None.
 
 ---
 

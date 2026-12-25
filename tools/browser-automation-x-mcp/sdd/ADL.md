@@ -1,5 +1,7 @@
 # Architecture Decision Log (ADL) — browser-automation-x-mcp
 
+**SDD template version:** 2
+
 The log of the decisions that change the design. Write one line for each decision.
 
 ## Log

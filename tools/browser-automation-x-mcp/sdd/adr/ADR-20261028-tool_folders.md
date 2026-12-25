@@ -1,5 +1,6 @@
 # ADR-20261028-tool_folders — One folder for each browser tool, shared providers and config
 
+- SDD template version: 2
 - ADL entry: `20261028-02` in [ADL.md](../ADL.md)
 - Name: Nestor
 - Commit: 14e8c70de325

@@ -1,5 +1,6 @@
 # ADR-20261106-provider_kinds_and_matching — Provider kinds, value matching and discovery into sites.json
 
+- SDD template version: 2
 - ADL entry: `20261106-01` to `20261106-15` in [ADL.md](../ADL.md)
 - Name: Nestor
 - Commit: a5ea4caf7298

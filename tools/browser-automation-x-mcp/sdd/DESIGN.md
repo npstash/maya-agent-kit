@@ -1,35 +1,99 @@
 # Design — browser-automation-x-mcp
 
-The intended architecture. For the reasons, see [ADL.md](ADL.md). Values in uppercase are
-defined in [SRS.md](SRS.md#default-values) and [QAS.md](QAS.md#default-values).
+**SDD template version:** 2
 
-## 1. Overview
+## 1. Constraints
 
-The tool is an MCP server for browser automation. It runs on stdio between an MCP client (Claude
-Code, a wrapper with the Agent SDK) and Playwright MCP. It forwards the browser tools, and it adds
-tool switches, an automatic form fill, host lists and lanes. A lane is one browser context for one
-agent: agents and sessions use the browser in parallel. It runs without root and without OS
-installs. The browser is always Chromium.
+### 1.1 Design constraints
 
-The server code is in `playwright/`. The code in `src/`, the plugins (`plugins/`) and the
-config templates in `config/` are the parts that do not use Playwright. The code is TypeScript in
-strict mode. Node runs the `.ts` files with type stripping; there is no build step. The config files are in a config folder of the repository that uses the tool. The argument `--config-dir` gives it.
+- **DC-01** — The MCP client starts the server as a child process. The connection is stdio.
+- **DC-02** — A target host can have no display. The browser is headed also on such a host: some sites block a headless browser.
 
-The internals are hidden from the agent. The agent sees the server `browser-automation-x-mcp` with
-the browser tools. No text for the agent names upstream, Playwright, the form fill or its plugins
-(REQ-005 of SRS). Deny rules of the agent tools close the tool folder and the config folder to the
-agents (section 9.3).
+### 1.2 Constraint map
 
-## 2. Architectural drivers
+| Constraint | DESIGN items |
+| --- | --- |
+| C-01 | AC-01, 5.2, 9.1 |
+| C-02 | 4, 9.5 |
+| C-03 | 6.1 |
+| C-04 | AC-01, 8 |
+| C-05 | 9 |
+| DC-01 | 4, 6.1 |
+| DC-02 | 5.1, 9.2 |
 
-- Functional requirements: [SRS.md](SRS.md)
-- Quality attributes: [QAS-001](QAS.md#qas-001--portable-start-on-ubuntu) to [QAS-005](QAS.md#qas-005--overhead-of-the-server)
-- Constraints:
-  - The tool lives in the `maya-agent-kit` container. It writes files only into its folder, the config
-    folder and OUTPUT_DIR.
-  - Secrets come only from the credential store of maya-creds.
-  - No OS package installs, no root.
-  - The client starts the server as a child process (stdio).
+## 2. Architecture choices
+
+### AC-01 — The runtime is in the tool folder
+
+- **Scenarios:** QAS-001
+- **Requirements:** REQ-010, REQ-011, REQ-012, REQ-013, REQ-014, REQ-017
+- **ADRs:** none
+
+The launcher makes the full runtime in `.local_assets/` of the tool folder, as files of the user. It
+downloads the pinned Node.js and checks its checksum. It installs Chromium for the pinned Playwright
+version. On Linux, it finds the libraries that Chromium and Xvfb need and the host does not have. It
+downloads their Ubuntu packages and unpacks them. It installs no package. The server gives the folders
+of these libraries and of the fonts to Chromium in the process environment.
+
+```mermaid
+sequenceDiagram
+    Launcher->>nodejs.org: download Node.js NODE_VERSION
+    Launcher->>Runtime files: unpack Node.js after the check of the checksum
+    Launcher->>Playwright CDN: download Chromium
+    Launcher->>Ubuntu archive: apt-get download: missing libraries, Xvfb, fonts
+    Launcher->>Runtime files: unpack the packages (dpkg-deb -x)
+    Launcher->>Server process: start with --config-dir DIR
+    Server process->>Chromium: launch with the library folders and the fonts of the runtime files
+```
+
+### AC-02 — The server fills the form and scrubs each output
+
+- **Scenarios:** QAS-002
+- **Requirements:** REQ-030, REQ-031d, REQ-032, REQ-032a, REQ-051
+- **ADRs:** ADR-20261108-plugin_architecture
+
+The agent gives no value. The form fill gets the values from the key-value-sources in the server
+process. The plugin host keeps each value of a masked source for the time of the session. The last
+steps of the call pipeline replace these values with MASK in the result and in the text files that
+upstream wrote in the call. The logger gets the keys and the redacted arguments, not the values. A
+page script can send values of the page: the plugin host replaces each value with its keys before
+the Node code of the plugin gets the message.
+
+```mermaid
+sequenceDiagram
+    MCP client->>Call pipeline: tools/call
+    Call pipeline->>Form fill: page after the call
+    Form fill->>Plugin host: values of the keys
+    Plugin host->>key-value-source: values
+    Plugin host->>Plugin host: keep the values of the masked sources
+    Form fill->>MCP client of upstream: fill and submit
+    Call pipeline->>Plugin host: scrub the result and the text files of the call
+    Call pipeline->>Logger: tool_result without the content
+    Call pipeline-->>MCP client: result with MASK
+```
+
+### AC-03 — One host list holds the access and the record
+
+- **Scenarios:** QAS-006
+- **Requirements:** REQ-037, REQ-040, REQ-041, REQ-042
+- **ADRs:** ADR-20261108-plugin_architecture
+
+Each page URL goes through the host policy: the URL of a call before the page opens, the page after
+each call, and each page that loads in a lane, also by the user. The host policy gives each allowed
+host to the hosts component. With RECORD_HOSTS `true`, it writes the root domain with
+`"access": "allow"` into `hosts.json` of the config folder at once. An access that the file has
+stays. The record and the access are in the same file and the same tree: the user changes the
+`access` of a recorded host to allow or deny it.
+
+```mermaid
+sequenceDiagram
+    Call pipeline->>Host policy: check the URL of the call, then the page after the call
+    Chromium->>Host policy: a page of a lane loaded
+    Host policy->>Hosts: access of the host
+    Hosts->>Config folder: read hosts.json
+    Host policy->>Hosts: record the allowed host
+    Hosts->>Config folder: write the root domain with "access": "allow"
+```
 
 ## 3. System context (C4 level 1)
 
@@ -38,11 +102,11 @@ the vault home are outside.
 
 ```mermaid
 flowchart TD
-    A[AI agent in an MCP client<br/><i>Claude Code, Agent SDK wrapper</i>] -->|MCP, stdio| S[browser-automation-x-mcp<br/><i>this system</i>]
+    A[MCP client<br/><i>AI agent in Claude Code or in an Agent SDK wrapper</i>] -->|MCP, stdio| S[browser-automation-x-mcp<br/><i>this system</i>]
     U[User<br/><i>person</i>] -->|answers dialogs, MCP elicitation via the client| S
     U -->|edits config files| S
     S -->|HTTP/HTTPS, browser| W[Web sites<br/><i>external systems</i>]
-    S -->|get system, get secret; CLI| V[Vault tool: command creds of maya-creds<br/><i>on PATH, outside</i>]
+    S -->|get system, get secret; CLI| V[Vault tool<br/><i>command creds of maya-creds, on PATH, outside</i>]
     S -->|POST /approve; HTTPS, pinned certificate| AS[Approval service<br/><i>e.g. approve-provider-service of the workspace</i>]
     S -->|reads, writes| K[(Config folder<br/><i>--config-dir, outside</i>)]
     S -->|download Node.js; HTTPS| N[nodejs.org]
@@ -50,7 +114,7 @@ flowchart TD
     S -->|apt-get download; HTTP| D[Ubuntu archive]
 ```
 
-- **AI agent in an MCP client:** calls the browser tools. It does not know the form fill. It gets
+- **MCP client:** its AI agent calls the browser tools. It does not know the form fill. It gets
   the page after the submit, with MASK in place of masked values.
 - **User:** configures the tool, adds the credentials of a site, fills the forms that the
   discovery recorder learns, answers the dialogs of the approval plugin.
@@ -125,11 +189,11 @@ flowchart TD
         H --> HT[Hosts<br/><i>src/hosts.ts</i>]
         AF --> PH[Plugin host<br/><i>src/plugins/</i>]
         AF --> CL
-        PH --> KV[key-value-source:<br/>vault, values]
-        PH --> AP[approval-plugin:<br/>approve-dialog, approve-https]
-        PH --> DC[dom-classifier:<br/>discovery, heuristic]
-        PH --> MS[match-strategy:<br/>propagate]
-        PH --> PS[page-script:<br/>discovery]
+        PH --> KV[key-value-source<br/>vault, values]
+        PH --> AP[approval-plugin<br/>approve-dialog, approve-https]
+        PH --> DC[dom-classifier<br/>discovery, heuristic]
+        PH --> MS[match-strategy<br/>propagate]
+        PH --> PS[page-script<br/>discovery]
         KV --> AP
         P --> LN[Lanes<br/><i>playwright/src/lanes.ts</i>]
         LN --> PH
@@ -145,6 +209,10 @@ flowchart TD
     KV -->|CLI| V[Vault tool]
     AP -->|HTTPS| AS[Approval service]
 ```
+
+The server code is in `playwright/`. The code in `src/`, the plugins (`plugins/`) and the config
+templates in `config/` are the parts that do not use Playwright. The code is TypeScript in strict
+mode. Node.js runs the `.ts` files with type stripping; there is no build step.
 
 Each component has an interface and a class that implements it. The constructors get the
 dependencies. `startServer()` of `playwright/src/mcp-server.ts` is the composition root: it makes
@@ -242,8 +310,8 @@ the objects. No mutable state is at module level. The state of one lane for the 
 | Container | Operation | Description |
 | --- | --- | --- |
 | Server process | MCP `initialize` | Gives SERVER_NAME, the tools capability with `listChanged` and the instructions of REQ-005. |
-| Server process | MCP `tools/list` | The lane tools (REQ-060 of SRS), and the tools of upstream with the required parameter `lane`, without the name Playwright; notes for disabled tools. |
-| Server process | MCP `tools/call` | The call pipeline (5.1). Error results: UI-02 of SRS. |
+| Server process | MCP `tools/list` | Flow: KF-06. The lane tools (REQ-060 of SRS), and the tools of upstream with the required parameter `lane`, without the name Playwright; notes for disabled tools. |
+| Server process | MCP `tools/call` | The call pipeline (5.1). Error results: UI-02 of SRS. Flows: KF-02, KF-03, KF-05, KF-06, KF-07. |
 | Server process | MCP `notifications/tools/list_changed` (to the client) | After a change of the tool switches in `server.json` (REQ-002 of SRS). |
 | Server process | MCP `elicitation/create` (to the client) | The dialog of the approval plugin `approve-dialog` (UI-03). |
 | Server process | arguments | `--config-dir DIR` (necessary; REQ-019 of SRS). Each other argument stops the server (REQ-004). |
@@ -281,89 +349,138 @@ the objects. No mutable state is at module level. The state of one lane for the 
 
 ## 7. Key flows
 
-Two agents in parallel:
+### KF-01 — Two agents in parallel
+
+- **Story or requirements:** S-05
 
 ```mermaid
 sequenceDiagram
-    Agent A->>Server: browser_lane_open
-    Server->>Server: start the Chromium of the lane, state of STATE_FILE
-    Server-->>Agent A: Lane: lane-3f9a
-    Agent B->>Server: browser_lane_open
-    Server-->>Agent B: Lane: lane-07c1
+    MCP client->>Server process: agent A: browser_lane_open
+    Server process->>Storage state: read the state of STATE_FILE
+    Server process->>Chromium: launch the Chromium of the lane
+    Server process-->>MCP client: Lane: lane-3f9a
+    MCP client->>Server process: agent B: browser_lane_open
+    Server process-->>MCP client: Lane: lane-07c1
     par
-        Agent A->>Server: browser_navigate lane=lane-3f9a
-        Server->>Playwright MCP: browser_navigate (connection of lane-3f9a)
+        MCP client->>Server process: agent A: browser_navigate lane=lane-3f9a
+        Server process->>Playwright MCP: browser_navigate (connection of lane-3f9a)
     and
-        Agent B->>Server: browser_navigate lane=lane-07c1
-        Server->>Playwright MCP: browser_navigate (connection of lane-07c1)
+        MCP client->>Server process: agent B: browser_navigate lane=lane-07c1
+        Server process->>Playwright MCP: browser_navigate (connection of lane-07c1)
     end
-    Agent A->>Server: browser_lane_close lane=lane-3f9a
-    Server->>Server: merge the state of the lane into STATE_FILE, stop its Chromium
-    Agent B->>Server: browser_lane_close lane=lane-07c1
-    Server->>Server: merge the state, stop its Chromium, stop Xvfb (last lane)
+    MCP client->>Server process: agent A: browser_lane_close lane=lane-3f9a
+    Server process->>Storage state: merge the state of the lane into STATE_FILE
+    Server process->>Chromium: stop the Chromium of the lane
+    MCP client->>Server process: agent B: browser_lane_close lane=lane-07c1
+    Server process->>Storage state: merge the state of the lane into STATE_FILE
+    Server process->>Server process: stop its Chromium, stop Xvfb (last lane)
 ```
 
-Form fill of a login page:
+### KF-02 — Form fill of a login page
+
+- **Story or requirements:** S-03
 
 ```mermaid
 sequenceDiagram
-    Agent->>Server: tools/call browser_navigate login.example/u/login
-    Server->>Playwright MCP: browser_navigate
-    Playwright MCP-->>Server: result, Page URL: login.example/u/login
-    Server->>Server: host check
-    Server->>Playwright MCP: browser_run_code_unsafe: run the dom-classifiers, wait for a field (PEEK_WAIT)
-    Playwright MCP-->>Server: fields with hints, submit methods
-    Server->>Match-strategy: keys of the fields
-    Server->>Vault plugin: value of "password" on login.example
-    Vault plugin->>Vault tool: get-secret "System" password
-    Vault tool-->>Vault plugin: secret
-    Server->>Playwright MCP: browser_run_code_unsafe: fill, submit method, wait (SUBMIT_WAIT)
-    Server->>Playwright MCP: browser_snapshot
-    Playwright MCP-->>Server: page after the submit (may show a value)
-    Server->>Server: host check, scrub: value → ***, remove code sections
-    Server-->>Agent: page after the submit
+    MCP client->>Server process: tools/call browser_navigate login.example/u/login
+    Server process->>Playwright MCP: browser_navigate
+    Playwright MCP->>Chromium: open the page (CDP)
+    Chromium->>Web sites: request of the page
+    Playwright MCP-->>Server process: result, Page URL: login.example/u/login
+    Server process->>Server process: host check
+    Server process->>Playwright MCP: browser_run_code_unsafe: run the dom-classifiers, wait for a field (PEEK_WAIT)
+    Playwright MCP-->>Server process: fields with hints, submit methods
+    Server process->>match-strategy: keys of the fields
+    Server process->>key-value-source: value of "password" on login.example
+    key-value-source->>Vault tool: get-secret "System" password
+    Vault tool-->>key-value-source: secret
+    Server process->>Playwright MCP: browser_run_code_unsafe: fill, submit method, wait (SUBMIT_WAIT)
+    Server process->>Playwright MCP: browser_snapshot
+    Playwright MCP-->>Server process: page after the submit (may show a value)
+    Server process->>Server process: host check, scrub: value → ***, remove code sections
+    Server process-->>MCP client: page after the submit
 ```
 
-A redirect to a denied host:
+### KF-03 — A redirect to a denied host
+
+- **Story or requirements:** REQ-040, REQ-041
 
 ```mermaid
 sequenceDiagram
-    Agent->>Server: tools/call browser_navigate allowed.example/redirect
-    Server->>Server: check allowed.example: allowed
-    Server->>Playwright MCP: browser_navigate
-    Playwright MCP-->>Server: result, Page URL: denied.example/x
-    Server->>Server: check denied.example: "access": "deny"
-    Server->>Playwright MCP: browser_navigate about:blank
-    Server-->>Agent: error: page closed, reason
+    MCP client->>Server process: tools/call browser_navigate allowed.example/redirect
+    Server process->>Config folder: read hosts.json
+    Server process->>Server process: check allowed.example: allowed
+    Server process->>Playwright MCP: browser_navigate
+    Playwright MCP-->>Server process: result, Page URL: denied.example/x
+    Server process->>Server process: check denied.example: "access": "deny"
+    Server process->>Playwright MCP: browser_navigate about:blank
+    Server process-->>MCP client: error: page closed, reason
 ```
 
-Discovery of a login form (the vault file has a system for login.example):
+### KF-04 — Discovery of a login form
+
+- **Story or requirements:** S-04
+
+The vault file has a system for login.example.
 
 ```mermaid
 sequenceDiagram
-    User->>Browser: fills username, password, clicks Sign in
-    Browser->>Page script discovery: input, click events
-    Page script discovery->>Server: message: press #signin, values of the user fields
-    Server->>Vault plugin: keys of each value
-    Vault plugin->>Vault tool: get-system, get-secret for each secret
-    Vault plugin-->>Server: username, password
-    Server->>Server: discard the values
-    Server->>Node code of discovery: message: press #signin, keys username, password
-    Node code of discovery->>Discovery file: fields: { "#user": "username", "#pass": "password" }, submit: ["#signin"]
+    User->>Chromium: fills username, password, clicks Sign in
+    Chromium->>Plugin host: message of the page script discovery: press #signin, values of the user fields
+    Plugin host->>key-value-source: keys of each value
+    key-value-source->>Vault tool: get-system, get-secret for each secret
+    key-value-source-->>Plugin host: username, password
+    Plugin host->>Plugin host: discard the values
+    Plugin host->>page-script: message: press #signin, keys username, password
+    page-script->>Config folder: discovery file: fields: { "#user": "username", "#pass": "password" }, submit: ["#signin"]
 ```
 
-Approval of a fill:
+### KF-05 — Approval of a fill
+
+- **Story or requirements:** REQ-036b, REQ-036c
 
 ```mermaid
 sequenceDiagram
-    Agent->>Server: tools/call browser_navigate login.example/u/login
-    Server->>Server: classified fields and keys: #user = username, #pass = password
-    Server->>Approval plugin: approve({ host, keys: [username, password], client })
-    Approval plugin->>Approval service: POST /approve (pinned certificate)
-    Approval service-->>Approval plugin: { approved: true }
-    Server->>Vault plugin: values of username, password
-    Server->>Playwright MCP: browser_run_code_unsafe: fill, submit
-    Server-->>Agent: page after the submit
+    MCP client->>Server process: tools/call browser_navigate login.example/u/login
+    Server process->>Server process: classified fields and keys: #user = username, #pass = password
+    Server process->>approval-plugin: approve({ host, keys: [username, password], client })
+    approval-plugin->>Approval service: POST /approve (pinned certificate)
+    Approval service-->>approval-plugin: { approved: true }
+    Server process->>key-value-source: values of username, password
+    Server process->>Playwright MCP: browser_run_code_unsafe: fill, submit
+    Server process-->>MCP client: page after the submit
+```
+
+### KF-06 — A tool call of the agent
+
+- **Story or requirements:** S-01
+
+```mermaid
+sequenceDiagram
+    MCP client->>Server process: tools/list
+    Server process-->>MCP client: the lane tools, and the tools of upstream with the parameter lane
+    MCP client->>Server process: tools/call browser_click lane=lane-3f9a
+    Server process->>Log: tool_call
+    Server process->>Playwright MCP: browser_click (connection of lane-3f9a)
+    Playwright MCP->>Chromium: click (CDP)
+    Chromium->>Web sites: requests of the page
+    Playwright MCP-->>Server process: result
+    Server process->>Server process: host check, masks, result files
+    Server process->>Log: tool_result
+    Server process-->>MCP client: result
+```
+
+### KF-07 — Call of a disabled tool
+
+- **Story or requirements:** S-02
+
+```mermaid
+sequenceDiagram
+    User->>Config folder: sets "enabled": false for a tool in server.json
+    Server process->>Config folder: read the tool switches, each TOOL_SWITCH_CHECK
+    Server process->>MCP client: notifications/tools/list_changed
+    MCP client->>Server process: tools/call of the disabled tool
+    Server process-->>MCP client: error result with the reason
 ```
 
 ## 8. Data model
@@ -530,59 +647,37 @@ measurement does not see the page code: the code that runs in the browser.
    `package-lock.json`.
 3. Run `./run.sh test`. The launcher installs the new Chromium.
 
-## 10. Architecture decisions
+## 10. Open issues
 
-All decisions are in [ADL.md](ADL.md).
-
-- [ADR-20261108-plugin_architecture](adr/ADR-20261108-plugin_architecture.md): plugins in place of
-  the form-fill providers; the discovery as plugins; `hosts.json`; TypeScript.
-
-- [ADR-20261106-domain_tree_and_provider_config](adr/ADR-20261106-domain_tree_and_provider_config.md):
-  `sites.json` as a tree of root domains and subdomains; `provider-config`; approval attached to a
-  key-value provider. `provider-config` is superseded by ADR-20261108-plugin_architecture.
-- [ADR-20261106-provider_kinds_and_matching](adr/ADR-20261106-provider_kinds_and_matching.md):
-  key-value, value and approval providers; discovery writes `sites.json` with the keys of the
-  values that the user filled. Superseded by ADR-20261108-plugin_architecture.
-- [ADR-20261104-browser_lanes](adr/ADR-20261104-browser_lanes.md): one browser context for each
-  agent, upstream in the server process, logins in a storage-state file.
-- [ADR-20261028-tool_folders](adr/ADR-20261028-tool_folders.md): one folder for each browser
-  tool, shared providers and config. Superseded: the tool has one browser tool only (ADL
-  20261103-01).
-
-## 11. Open issues
-
-The open work is in the [GitHub issues](https://github.com/npstash/maya-agent-kit/issues) of the repository.
-
-- A pop-up (MCP elicitation) for hosts that `hosts.json` does not allow ([#8](https://github.com/npstash/maya-agent-kit/issues/8)).
-- The approval service approves each request. A service with real decisions (e.g. a confirmation
-  on a phone) is open ([#9](https://github.com/npstash/maya-agent-kit/issues/9)).
-- A value of the user can match a wrong key, e.g. a username that is also an email ([#10](https://github.com/npstash/maya-agent-kit/issues/10)).
-- Proof of QAS-001 in clean Ubuntu 22.04 and 24.04 containers, with instructions (B3, [#11](https://github.com/npstash/maya-agent-kit/issues/11)).
-- CJK fonts (`fonts-noto-cjk`, 58 MB) for screenshots of Chinese, Japanese and Korean text ([#12](https://github.com/npstash/maya-agent-kit/issues/12)).
-- `libgssapi-krb5-2` for Kerberos sign-on on hosts without it (lazy-loaded by Chromium, [#13](https://github.com/npstash/maya-agent-kit/issues/13)).
-- In `claude -p` (no UI), Claude Code cancels each dialog of the approval plugin `approve-dialog`.
-  The server does not fill the form ([#14](https://github.com/npstash/maya-agent-kit/issues/14)).
-- `browser_evaluate` can read a value that stays in a field after a failed submit ([#15](https://github.com/npstash/maya-agent-kit/issues/15)).
-- A deny rule does not stop each shell command. An agent with a shell can still read the tool
+- **DESIGN-OI-01** — [#8](https://github.com/npstash/maya-agent-kit/issues/8): A pop-up (MCP elicitation) for hosts that `hosts.json` does not allow.
+- **DESIGN-OI-02** — [#9](https://github.com/npstash/maya-agent-kit/issues/9): The approval service approves each request. A service with real decisions (e.g. a confirmation
+  on a phone) is open.
+- **DESIGN-OI-03** — [#10](https://github.com/npstash/maya-agent-kit/issues/10): A value of the user can match a wrong key, e.g. a username that is also an email.
+- **DESIGN-OI-04** — [#12](https://github.com/npstash/maya-agent-kit/issues/12): CJK fonts (`fonts-noto-cjk`, 58 MB) for screenshots of Chinese, Japanese and Korean text.
+- **DESIGN-OI-05** — [#13](https://github.com/npstash/maya-agent-kit/issues/13): `libgssapi-krb5-2` for Kerberos sign-on on hosts without it (lazy-loaded by Chromium).
+- **DESIGN-OI-06** — [#14](https://github.com/npstash/maya-agent-kit/issues/14): In `claude -p` (no UI), Claude Code cancels each dialog of the approval plugin `approve-dialog`.
+  The server does not fill the form.
+- **DESIGN-OI-07** — [#15](https://github.com/npstash/maya-agent-kit/issues/15): `browser_evaluate` can read a value that stays in a field after a failed submit.
+- **DESIGN-OI-08** — A deny rule does not stop each shell command. An agent with a shell can still read the tool
   folder.
-- The bubble tests of REQ-016 ran on Xvfb: the password and address bubbles on `http://127.0.0.1`,
+- **DESIGN-OI-09** — The bubble tests of REQ-016 ran on Xvfb: the password and address bubbles on `http://127.0.0.1`,
   the translate bubble on amazon.pl. They are manual tests.
-- A site that keeps the same link text after the login needs an other sign for the login link
+- **DESIGN-OI-10** — A site that keeps the same link text after the login needs an other sign for the login link
   (REQ-030a). Not supported.
-- A dom-classifier with an agent, which gives richer hints, is not made ([#16](https://github.com/npstash/maya-agent-kit/issues/16)).
-- The fill scope without the discovery file: the `heuristic` classifier with `"fields": true` cannot
+- **DESIGN-OI-11** — [#16](https://github.com/npstash/maya-agent-kit/issues/16): A dom-classifier with an agent, which gives richer hints, is not made.
+- **DESIGN-OI-12** — [#17](https://github.com/npstash/maya-agent-kit/issues/17): The fill scope without the discovery file: the `heuristic` classifier with `"fields": true` cannot
   tell a login from a form that asks for the password to confirm an action (e.g. a deletion). It
-  fills and submits such a form on a host of the vault file ([#17](https://github.com/npstash/maya-agent-kit/issues/17)).
-- Each call that can change the page costs one classification (about 0.5 s with the
-  `browser_run_code_unsafe` round trip of upstream), also on a page without fields ([#18](https://github.com/npstash/maya-agent-kit/issues/18)).
-- A dom-classifier with Fathom is not made. Firefox uses Fathom in production only for new-password,
-  sign-up and credit card fields; its login ruleset is a proof of concept ([#19](https://github.com/npstash/maya-agent-kit/issues/19)).
-- An element that `browser_evaluate` changes has no mark: the discovery recorder records it as an
-  element of the user ([#20](https://github.com/npstash/maya-agent-kit/issues/20)).
-- The page scripts run in the main world of the page. The scripts of the site can see the marks
+  fills and submits such a form on a host of the vault file.
+- **DESIGN-OI-13** — [#18](https://github.com/npstash/maya-agent-kit/issues/18): Each call that can change the page costs one classification (about 0.5 s with the
+  `browser_run_code_unsafe` round trip of upstream), also on a page without fields.
+- **DESIGN-OI-14** — [#19](https://github.com/npstash/maya-agent-kit/issues/19): A dom-classifier with Fathom is not made. Firefox uses Fathom in production only for new-password,
+  sign-up and credit card fields; its login ruleset is a proof of concept.
+- **DESIGN-OI-15** — [#20](https://github.com/npstash/maya-agent-kit/issues/20): An element that `browser_evaluate` changes has no mark: the discovery recorder records it as an
+  element of the user.
+- **DESIGN-OI-16** — The page scripts run in the main world of the page. The scripts of the site can see the marks
   and the page APIs of the server.
-- Two lanes of the same agent are possible. The server cannot see which agent makes a call.
+- **DESIGN-OI-17** — Two lanes of the same agent are possible. The server cannot see which agent makes a call.
 
-## 12. Default values
+## 11. Default values
 
-See [SRS.md](SRS.md#default-values) and [QAS.md](QAS.md#default-values).
+See [SRS.md](SRS.md#default-values).

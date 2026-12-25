@@ -1,7 +1,6 @@
-# Quality Attribute Scenarios — browser-automation-x-mcp
+# Quality Attribute Scenarios (QAS) — browser-automation-x-mcp
 
-Quality attribute scenarios in the ADD (SEI) format. The containers and components are in
-[DESIGN.md](DESIGN.md).
+**SDD template version:** 2
 
 ---
 
@@ -12,14 +11,11 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 - **Stimulus:** Runs `run.sh install`, then `run.sh test`
 - **Environment:** Ubuntu 22.04 or 24.04 (desktop, WSL, server, minimal image, GitHub runner), no
   Chromium libraries, no fonts, maybe no apt package lists
-- **Artifact:** Launcher, `playwright/src/setup/syslibs.ts`
-- **Response:** The launcher gets Node.js, Chromium, the missing libraries and fonts into the tool
+- **Artifact:** The start script of the tool
+- **Response:** The start script gets Node.js, Chromium, the missing libraries and fonts into the tool
   folder. The tests pass.
 - **Response measure:** 0 OS packages installed, 0 files written outside the repository and the
   temp folder of the OS, 0 test failures
-- **Related ADR:** —
-- **Verification (test):** `run.sh test` on WSL (done) and on GitHub runners (CI). MISSING: clean
-  container test for Ubuntu 22.04 and 24.04 (open item B3, [#11](https://github.com/npstash/maya-agent-kit/issues/11)).
 
 ## QAS-002 — No masked value reaches the client
 
@@ -27,65 +23,57 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 - **Source of stimulus:** The agent
 - **Stimulus:** Opens a page with a classified field, then reads the page (snapshot, evaluate)
 - **Environment:** Normal operation
-- **Artifact:** Server process: form fill, plugin host, logger
+- **Artifact:** The form fill, the results and the log of the server
 - **Response:** The server fills and submits the form, and replaces each masked value with MASK in
   each result and log line.
 - **Response measure:** 0 occurrences of a masked value in the results and the log
-- **Related ADR:** —
-- **Verification (test):** `tests/functional/policy.test.ts`, "the server fills and submits; the client
-  sees the page after the submit and *** for masked values"
 
-## QAS-003 — A denied host does not stay open
+## QAS-006 — The user sees each opened host
 
-- **Quality attribute:** Security (integrity)
-- **Source of stimulus:** A web page or the agent
-- **Stimulus:** A navigation, redirect or click to a host that `hosts.json` denies
-- **Environment:** Normal operation
-- **Artifact:** Server process: host policy
-- **Response:** The server does not open the page, or it opens `about:blank` after the call.
-- **Response measure:** The browser shows `about:blank` after the call, in 100 % of the cases;
-  no further tool call runs on the denied page
-- **Related ADR:** —
-- **Verification (test):** `tests/functional/policy.test.ts`, "host lists"
-
-## QAS-004 — A disabled tool does not run
-
-- **Quality attribute:** Security (prompt injection)
-- **Source of stimulus:** The agent, maybe misled by a web page
-- **Stimulus:** Calls a tool that `server.json` disables
-- **Environment:** Normal operation
-- **Artifact:** Server process: tool switches
-- **Response:** The server gives an error result with the reason.
-- **Response measure:** 0 forwarded calls of disabled tools
-- **Related ADR:** —
-- **Verification (test):** `tests/functional/policy.test.ts`, "tool switches"
-
-## QAS-005 — Overhead of the server
-
-- **Quality attribute:** Performance
-- **Source of stimulus:** The agent
-- **Stimulus:** Calls a tool that cannot change the page (pre-condition of REQ-030 in SRS): no form fill runs
-- **Environment:** Normal operation, one client
-- **Artifact:** Server process
-- **Response:** The server forwards the call and the result.
-- **Response measure:** Added time per call < SERVER_OVERHEAD_MAX
-- **Related ADR:** —
-- **Verification (test):** MISSING: a measure of the time with and without the server (Playwright MCP alone, [#21](https://github.com/npstash/maya-agent-kit/issues/21))
+- **Quality attribute:** Auditability
+- **Source of stimulus:** The agent, a web page, or the user in the browser
+- **Stimulus:** A page of an allowed host loads
+- **Environment:** Normal operation, RECORD_HOSTS is `true`
+- **Artifact:** The host list of the config folder (`hosts.json`)
+- **Response:** The server adds the root domain of the host to the host list with the access `allow`,
+  at once. An entry that the list has stays. The user reads the list and moves the hosts to the
+  allowed and the denied hosts.
+- **Response measure:** 100 % of the root domains of the loaded pages of allowed hosts are in the
+  host list; 0 changed entries of the user
 
 ---
 
 ## Scenario register
 
-| ID | Attribute | Measure | ADR | Test |
-| :-: | :-: | :-: | :-: | :-: |
-| QAS-001 | Portability | 0 OS installs, 0 failures | — | `run.sh test`; MISSING: clean containers ([#11](https://github.com/npstash/maya-agent-kit/issues/11)) |
-| QAS-002 | Security | 0 masked values visible | — | `tests/functional/policy.test.ts` |
-| QAS-003 | Security | about:blank after a denied page | — | `tests/functional/policy.test.ts` |
-| QAS-004 | Security | 0 forwarded disabled calls | — | `tests/functional/policy.test.ts` |
-| QAS-005 | Performance | < SERVER_OVERHEAD_MAX | — | MISSING ([#21](https://github.com/npstash/maya-agent-kit/issues/21)) |
+| ID | Attribute | Measure |
+| :-: | :-: | :-: |
+| QAS-001 | Portability | 0 OS installs, 0 failures |
+| QAS-002 | Security | 0 masked values visible |
+| QAS-006 | Auditability | 100 % of the opened root domains in the host list |
+
+## PRD map
+
+| PRD entry | Scenarios |
+| --- | --- |
+| S-01 | none |
+| S-02 | none |
+| S-03 | QAS-002 |
+| S-04 | none |
+| S-05 | none |
+| D-01 | QAS-002 |
+| D-02 | QAS-006 |
+| D-03 | QAS-001 |
+| D-04 | none |
+| C-01 | QAS-001 |
+| C-02 | none |
+| C-03 | none |
+| C-04 | QAS-001 |
+| C-05 | none |
+
+## Open issues
+
+- **QAS-OI-01** — [#11](https://github.com/npstash/maya-agent-kit/issues/11): the proof of QAS-001 in clean Ubuntu 22.04 and 24.04 containers.
 
 ## Default values
 
-| Name | Default | Unit | Configuration key | Meaning |
-| --- | --- | --- | --- | --- |
-| SERVER_OVERHEAD_MAX | 50 | ms | — | Maximum time that the server adds to one call |
+RECORD_HOSTS and MASK are in the SRS.
