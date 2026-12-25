@@ -2,7 +2,7 @@
 // Entry point: the MCP server on stdio.
 // --config-dir DIR gives the config folder. The server takes no other argument.
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { loggerOptions, processEnv, takeConfigDir, tmpDirForChromium } from './config.ts';
+import { loggerOptions, processEnv, SHUTDOWN_TIMEOUT, takeConfigDir, tmpDirForChromium } from './config.ts';
 import { errorMessage } from '../../src/json.ts';
 import { FileLogger } from '../../src/logger.ts';
 
@@ -35,10 +35,22 @@ try {
     serverTransport: new StdioServerTransport(),
     onClose: () => process.exit(0),
   });
+  // A stop closes the lanes. A lane that does not close in time, e.g. with a page that hangs,
+  // does not keep the server: the exit of the process stops each Chromium and Xvfb.
+  let stopping = false;
+  const stop = (reason: string): void => {
+    void mcp.close(reason);
+    if (stopping) return;
+    stopping = true;
+    setTimeout(() => {
+      logger.error('shutdown_timeout', { reason, ms: SHUTDOWN_TIMEOUT });
+      process.exit(1);
+    }, SHUTDOWN_TIMEOUT).unref();
+  };
   // The stdio transport does not report the end of stdin. The client closes stdin to stop the server.
-  process.stdin.on('end', () => { void mcp.close('stdin closed'); });
-  process.on('SIGINT', () => { void mcp.close('SIGINT'); });
-  process.on('SIGTERM', () => { void mcp.close('SIGTERM'); });
+  process.stdin.on('end', () => stop('stdin closed'));
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
 } catch (error) {
   logger.open();
   logger.error('start_failed', { message: errorMessage(error), stack: stackOf(error) });

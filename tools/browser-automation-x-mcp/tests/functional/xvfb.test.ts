@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { XVFB_DIR, XVFB_FIRST_DISPLAY, cleanStaleXvfb, startXvfb, xvfbPaths } from '../../playwright/src/xvfb.ts';
 import { NullLogger } from '../../src/logger.ts';
 import type { LogLine, ServerClient, TestSite } from '../helpers.ts';
-import { call, evaluate, readLog, startServerClient, startSite } from '../helpers.ts';
+import { call, callText, evaluate, readLog, startServerClient, startSite } from '../helpers.ts';
 
 const skip = process.platform !== 'linux' ? 'Linux only' : !fs.existsSync(xvfbPaths().binary) ? 'Xvfb is not installed: run.sh install' : false;
 const logger = new NullLogger();
@@ -98,6 +98,41 @@ describe('xvfb', { skip }, () => {
     assert.ok(await waitUntilStopped(xvfb.pid), 'the parent-death signal stops Xvfb');
     cleanStaleXvfb(logger);
     assert.ok(!fs.existsSync(registryFile(display)));
+  });
+
+  test('keeps Xvfb until each lane is closed: a lane that closes after an other lane keeps its logins', async () => {
+    // The page of the first lane is busy from BUSY_DELAY after the call, for BUSY: its lane closes last.
+    const BUSY_DELAY: number = 2500;
+    const BUSY: number = 1000;
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'xvfb-lanes', env: { RENDER_MODE: 'HEADED_INVISIBLE', DISPLAY: '', WAYLAND_DISPLAY: '' } });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      const lane = (await call(mcp.client.raw, 'browser_lane_open', { browserSession: 'normal' })).match(/Lane: (lane-[0-9a-f]+)/)?.[1];
+      assert.ok(lane);
+      await call(mcp.client.raw, 'browser_navigate', { url: `${site.otherUrl}/`, lane });
+      const set = await callText(mcp.client.raw, 'browser_evaluate', { function: `() => { document.cookie = 'second=kept; max-age=3600'; return true; }`, lane });
+      assert.ok(!set.isError, set.text);
+      await evaluate(mcp.client, `() => {
+        document.cookie = 'first=kept; max-age=3600';
+        setTimeout(() => { const end = performance.now() + ${BUSY}; while (performance.now() < end); }, ${BUSY_DELAY});
+        return true;
+      }`);
+      await new Promise((resolve) => setTimeout(resolve, BUSY_DELAY + 100));
+
+      const logFile = mcp.logFile;
+      await mcp.close();
+      const state = JSON.parse(fs.readFileSync(mcp.stateFile, 'utf8')) as { cookies: { name: string; domain: string }[] };
+      assert.deepEqual(state.cookies.map((cookie) => `${cookie.domain} ${cookie.name}`).sort(), ['127.0.0.1 first', 'localhost second']);
+      const log = readLog(logFile);
+      const atShutdown = log.slice(log.findIndex((entry) => entry.event === 'shutdown'));
+      assert.equal(atShutdown.filter((entry) => entry.event === 'state_saved').length, 2);
+      assert.equal(atShutdown.filter((entry) => entry.event === 'lane_closed').length, 2);
+      for (const event of ['state_save_failed', 'shutdown_timeout']) assert.ok(!atShutdown.some((entry) => entry.event === event), event);
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
   });
 
   describe('server without a display', () => {
