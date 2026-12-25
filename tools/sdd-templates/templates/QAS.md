@@ -4,7 +4,7 @@
 
 The explicit non-functional requirements of the system, as quality attribute scenarios in the ADD (SEI) format. Each scenario is measurable and testable. This document refers only to PRD.
 
-Add a scenario only with the explicit consent of the user. Do not change the ID of a scenario. Do not use an ID again. To remove a scenario, delete it.
+Add a scenario only with the explicit consent of the user. To remove a scenario, delete it.
 
 ## How to read a scenario
 
@@ -14,8 +14,6 @@ Add a scenario only with the explicit consent of the user. Do not change the ID 
 - **Artifact:** the system, or the part of it that the stimulus reaches, in the words of the user. Do not name a container or a component.
 - **Response:** what the system does
 - **Response measure:** the measurable threshold of success
-
-Write a value as an uppercase name. Give its default in "Default values", or refer to the document that defines it.
 
 ---
 
@@ -59,7 +57,7 @@ List each story, each driver and each constraint of PRD with the scenarios that 
 
 ## Open issues
 
-Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here. In the text of the document, refer to the entry by its ID.
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 - **QAS-OI-01** — [#issue or text]
 

@@ -8,9 +8,7 @@ Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for ea
 
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
-Write a value as an uppercase name. Give its default in "Default values", or refer to the document that defines it.
-
-This document refers only to PRD, SRS, QAS and the ADRs. Do not change the ID of a design constraint, an architecture choice or a key flow. Do not use an ID again.
+This document refers only to PRD, SRS, QAS and the ADRs.
 
 ## 1. Constraints
 
@@ -159,7 +157,7 @@ Where each container runs, and the dependencies that each container needs. Keep 
 
 ## 10. Open issues
 
-Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here. In the text of the document, refer to the entry by its ID.
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 - **DESIGN-OI-01** — [#issue or text]
 

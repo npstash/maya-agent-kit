@@ -11,8 +11,6 @@ The required behaviour of the system: how the system behaves, not how it is buil
 - Use only the requirement format of the project. Write one requirement as its format section says.
 - [system] is the system, or a part of it that the user knows by name.
 - Group the requirements by feature. A feature can contain features. Use a maximum of two levels.
-- Write a value as an uppercase name, e.g. RETRY_COUNT. Give its default in "Default values". In the text, add the default in parentheses, e.g. RETRY_COUNT (3).
-- Do not change the ID of a requirement. Do not use the ID again.
 - To remove a requirement, delete it. Git history keeps it.
 - When you copy this template, keep the section of the selected format. Delete the other format section.
 
@@ -105,15 +103,13 @@ List each story of PRD with the requirements and the UI entries that give its be
 
 ## Open issues
 
-Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here. In the text of the document, refer to the entry by its ID.
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 - **SRS-OI-01** — [#issue or text]
 
 ---
 
 ## Default values
-
-Define each value in the first SDD document that uses it. Other documents use the same name and refer to this table.
 
 | Name | Default | Unit | Configuration key | Meaning |
 | --- | --- | --- | --- | --- |

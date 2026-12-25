@@ -4,7 +4,7 @@
 
 What the product is and why. This document does not refer to another SDD document. Change it only through a pull request.
 
-Give each story, driver and constraint an ID. Do not change an ID. Do not use an ID again. To remove an entry, delete it.
+Give each story, driver and constraint an ID. To remove an entry, delete it.
 
 In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
 
@@ -54,6 +54,6 @@ The limits that the product must obey, e.g. a platform, a law, an existing syste
 
 ## 8. Open issues
 
-Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here.
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 - **PRD-OI-01** — [#issue or text]

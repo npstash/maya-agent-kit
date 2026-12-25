@@ -13,7 +13,7 @@ For a small team, or a team of one person. It connects the documents (PRD, SRS, 
 
 ## Documents and their roles
 
-These documents form a set of SDD (SW Development Documents). Put them into `[project]/sdd/`. Write the file names in uppercase. For content that is not known yet, write an entry in the section "Open issues" of the document, and refer to the entry by its ID.
+These documents form a set of SDD (SW Development Documents). Put them into `[project]/sdd/`. Write the file names in uppercase.
 
 | Document | Role | When it is updated | Alias |
 | :-: | :-: | :-: | :-: |
@@ -30,28 +30,7 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 
 ### Order of the documents
 
-The order is: PRD, then SRS and QAS, then DESIGN, then STP, then TRACE. STR reports one test run. An ADR and the ADL can refer to each document.
-
-- A document refers only to a document that is before it in the order. A document does not know the documents after it.
-- The later document holds the map to the earlier document. Thus the trace from PRD to the code is: PRD ← SRS and QAS ← DESIGN ← TRACE, and SRS, QAS and DESIGN ← STP ← STR.
-- A map is not complete in the two directions. Each layer adds details that the layer before it does not have.
-
-| Entry | ID | Document |
-| --- | --- | --- |
-| User story | `S-nn` | PRD |
-| Driver | `D-nn` | PRD |
-| Constraint | `C-nn` | PRD |
-| Requirement, view | `REQ-nnn`, `UI-nn` | SRS |
-| Scenario | `QAS-nnn` | QAS |
-| Design constraint | `DC-nn` | DESIGN |
-| Architecture choice | `AC-nn` | DESIGN |
-| Key flow | `KF-nn` | DESIGN |
-| Manual test | `M-nn` | STP |
-| Open issue | `[document]-OI-nn`, e.g. `DESIGN-OI-01` | each document with the section "Open issues" |
-
-### Template version
-
-Each document has a line with the version of its template. These templates are version 2. A document without the line is version 1.
+The order is: PRD, then SRS and QAS, then DESIGN, then STP, then TRACE. A document refers only to a document before it. The later document holds the map to the earlier one. A map does not cover each entry: each document adds details that the document before it does not have.
 
 When you create `sdd/`, ask the user for the requirement format of SRS: EARS or structured. Write it in the "Requirement format" line of SRS. Use only that format in the project. To change the format, convert all requirements and change the line.
 
@@ -85,9 +64,8 @@ Create an optional document only when the user asks. A project with no SRS.md in
 ### 1. Framing
 
 - Update PRD: goal, scope, success criteria, drivers, constraints.
-- Add a user story to PRD only with the explicit consent of the user.
 - When the user describes a required behaviour, add or update an SRS requirement.
-- If there are new quality drivers, propose a QAS scenario. Add it only with the explicit consent of the user.
+- If there are new quality drivers, propose a QAS scenario.
 
 ### 2. Increment planning
 

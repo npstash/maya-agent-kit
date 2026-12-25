@@ -19,6 +19,6 @@ The place of each requirement in the design and in the code. The only purpose of
 
 ## 2. Open issues
 
-Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here. In the text of the document, refer to the entry by its ID.
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 - **TRACE-OI-01** — [#issue or text]

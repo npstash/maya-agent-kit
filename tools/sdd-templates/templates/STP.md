@@ -70,6 +70,6 @@ Remaining test types, such as static analysis tests, memory tests, anything that
 
 ## 8. Open issues
 
-Give each entry an ID. An entry links to its GitHub issue. If the project has no GitHub issues, write the text of the entry here.
+An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 - **STP-OI-01** — [#issue or text]
