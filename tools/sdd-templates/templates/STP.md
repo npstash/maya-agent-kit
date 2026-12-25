@@ -7,9 +7,10 @@ The complete list of the tests of the project, grouped by category. Each test ha
 
 - Functional test, integration test, QAS test and manual test: a requirement of SRS, a scenario of QAS, or an API of DESIGN.
 - Unit test and component test: an operation of section 6.1 or an interface of section 6.2 of DESIGN, a requirement or a scenario. Write `internal` for a test of code that has none of these.
+- Each test: a section of DESIGN, for a test of an item that DESIGN specifies outside an interface, e.g. the configuration file or the package. Write it as `DESIGN 8.3`.
 - A test of a property of the code, e.g. a type check or a lint, has no item.
 
-A row can name more than one item. Name each requirement of SRS and each scenario of QAS in a minimum of one row.
+List a test one time, in the section of its category. A row can name more than one item, e.g. a requirement and a scenario. Name each requirement of SRS and each scenario of QAS in a minimum of one row.
 
 Identify an automatic test by its path and its name, e.g. `components/api/tests/test_orders.py::test_order_is_saved`. Identify a manual test by an ID `M-[NN]`. For a test that is planned but not written, write a row with the ID of its entry in "Open issues" in the column "Test". A project with no SRS has no functional test and no integration test.
 <!-- /guide -->
@@ -50,7 +51,7 @@ Tests of a requirement through the interfaces of the system, with test doubles f
 Tests of the system with the real code or the real service of a direct dependency.
 <!-- /guide -->
 
-| Test | Description | Requirement or QAS |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | [test] | [description] | [REQ-NNN or QAS-NNN] |
 
@@ -60,7 +61,7 @@ Tests of the system with the real code or the real service of a direct dependenc
 Tests of the response measure of a quality attribute scenario.
 <!-- /guide -->
 
-| Test | Description | QAS |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | [test] | [description] | [QAS-NNN] |
 
@@ -70,9 +71,9 @@ Tests of the response measure of a quality attribute scenario.
 Tests that a person does. Write the full procedure: the preconditions, then numbered steps. Give the expected result of each step.
 <!-- /guide -->
 
-| Test | Description | Requirement or QAS |
+| Test | Description | Verifies |
 | --- | --- | --- |
-| [M-01] | Preconditions: [state of the system]. 1. [action] Expected: [result]. 2. [action] Expected: [result]. | [REQ-NNN or QAS-NNN] |
+| [M-01] | Preconditions: [state of the system]. 1. [action] Expected: [result]. 2. [action] Expected: [result]. | [REQ-NNN, QAS-NNN or operation] |
 
 ## 7. Other tests
 

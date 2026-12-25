@@ -56,6 +56,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - Do not copy a block between `<!-- guide -->` and `<!-- /guide -->` into a document. Replace each placeholder in brackets.
 - You can add a subsection to a section of the template. It must add details or group the content of its parent, and stay in the scope of its parent.
 - If content fits no section of the template, ask the user. Change the structure only with the explicit approval of the user.
+- Write "None." in a section of the template that has no content.
 - Write content that is not known as an entry in the section "Open issues" of the document. Refer to the entry by its ID.
 - Do not change the ID of an entry. Do not use an ID again. To remove an entry, delete it: leave no stub.
 
@@ -99,6 +100,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
   first document that uses the value.
 - In other documents, use the same name. Do not define it again. Refer to the document that
   defines it.
+- `QAS.md` can use a value that `SRS.md` defines.
 - In the text, write the default and the unit in parentheses after the name, e.g.
   `RETRY_COUNT (3)`, `SOME_TIMEOUT (1000 ms)`. Do not do this in the "Default values" table
   and in code blocks.

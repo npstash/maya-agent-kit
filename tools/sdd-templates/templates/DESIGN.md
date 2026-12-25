@@ -10,6 +10,7 @@ Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for ea
 - Draw each relation between the two elements that have it. Do not draw an arrow that skips an element.
 - Draw only a relation that the component sections or the interface sections state.
 - If a flow gets too long, split it into two diagrams. Do not hide a step.
+- Write the name of an element alone on the first line of its label. Use the same name in each diagram.
 
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
@@ -21,7 +22,7 @@ This document refers only to PRD, SRS, QAS and the ADRs.
 ### 1.1 Design constraints
 
 <!-- guide -->
-A constraint that the design or the target environment causes, and that PRD does not have. Write a constraint of the business in PRD, not here.
+A constraint that the design or the target environment causes, and that PRD does not have. Write a constraint of the business in PRD, not here. The entry is the only statement of the constraint: a section that depends on it refers to its ID.
 <!-- /guide -->
 
 - **DC-01** — [constraint]
@@ -56,7 +57,7 @@ The current design for each scenario of QAS. Write a minimum of one choice for e
 ## 3. System context (C4 level 1)
 
 <!-- guide -->
-The system as a black box. Show the users, the external systems and the relations to them.
+The system as a black box. Show the users, the external systems and the relations to them. Give the Mermaid class `external` to each element outside the system that has a relation to an other element outside the system.
 <!-- /guide -->
 
 System boundary: [the elements inside the system, and the elements that are near it but outside, e.g. a local data store of another tool]
@@ -75,7 +76,7 @@ flowchart TD
 ## 4. Containers (C4 level 2)
 
 <!-- guide -->
-The units that run or store data separately: applications, services, databases, queues. Give the technology of each one.
+The units that run or store data separately: applications, services, databases, queues. Give the technology of each one. In the description of a container, give the language and the layout of its code in one sentence.
 <!-- /guide -->
 
 ```mermaid
@@ -154,14 +155,14 @@ Select the flows in this order:
 
 1. One flow for each story of PRD.
 2. Each behaviour that is complex or affects many API items. The API items in section 6 refer to the flow by its ID.
-3. More flows, until each relation of the diagrams of sections 3 and 4 has a message in a diagram of this section or of section 2. This includes the relations to a data store. A relation to a node of the class `utility` needs no message.
+3. More flows, until each relation of the diagrams of sections 3 and 4 has a message in a diagram of this section or of section 2. This includes the relations to a data store. A relation to a node of the class `utility` needs no message. A relation between two nodes of the class `external` needs no message.
 
 A relation of section 5 needs a flow only by items 1 and 2. Do not write other flows.
 <!-- /guide -->
 
 ### KF-01 — [name]
 
-- **Story or requirements:** S-[nn], or REQ-[nnn], or none
+- **Story, requirements or operations:** S-[nn], or REQ-[nnn], or an operation of section 6.1, or none
 
 ```mermaid
 sequenceDiagram

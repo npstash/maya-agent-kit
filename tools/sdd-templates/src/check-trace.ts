@@ -87,13 +87,7 @@ const GUIDE_MARK = /^\s*<!--\s*\/?guide\s*-->\s*$/;
 
 /** The top-level headings of a template that a document takes. */
 function templateSlots(template: Doc): Slot[] {
-  const guide: boolean[] = [];
-  let inside = false;
-  for (const line of template.lines) {
-    if (/^\s*<!--\s*guide\s*-->/.test(line)) inside = true;
-    guide.push(inside);
-    if (/^\s*<!--\s*\/guide\s*-->/.test(line)) inside = false;
-  }
+  const guide = guideLines(template);
   return headings(template)
     .filter((heading) => heading.level === 2 && !guide[heading.line - 1])
     .map((heading) => {
@@ -140,16 +134,61 @@ function checkSections(project: Project, doc: Doc, slots: Slot[]): void {
   for (const slot of slots.slice(at)) missing(slot, doc.lines.length);
 }
 
-function checkMarksAndVersion(project: Project, doc: Doc, template: Doc): void {
+/** False if the document is a test report of an older form: the check then reads no more of it. */
+function checkMarksAndVersion(project: Project, doc: Doc, template: Doc): boolean {
+  const version = template.lines.find((line) => line.includes('SDD template version:'))?.trim();
+  const missing = version !== undefined && !doc.lines.some((line) => line.trim() === version);
+  if (missing && doc.name === 'STR') {
+    // The report changes only with a test run, so its older form is no defect.
+    report(project, doc.file, 1, 'verify', 'skeleton', `the report has no line "${version}": it has an older form until the next test run`);
+    return false;
+  }
   for (const [index, line] of doc.lines.entries()) {
     if (!doc.code[index] && GUIDE_MARK.test(line)) {
       report(project, doc.file, index + 1, 'error', 'skeleton', 'a guide block of the template is in the document');
     }
   }
-  const version = template.lines.find((line) => line.includes('SDD template version:'))?.trim();
-  if (version !== undefined && !doc.lines.some((line) => line.trim() === version)) {
-    report(project, doc.file, 1, 'error', 'skeleton', `the line "${version}" is missing`);
+  if (missing) report(project, doc.file, 1, 'error', 'skeleton', `the line "${version}" is missing`);
+  return true;
+}
+
+/** The lines with text between the title and the first section, without the title and the line of the version. */
+function preamble(doc: Doc, guide: boolean[]): { line: number; text: string }[] {
+  const first = headings(doc).find((heading) => heading.level === 2 && !guide[heading.line - 1])?.line ?? doc.lines.length + 1;
+  const found: { line: number; text: string }[] = [];
+  for (let line = 1; line < first; line += 1) {
+    const text = doc.lines[line - 1].trim();
+    if (guide[line - 1] || text === '' || /^#\s/.test(text) || text.includes('SDD template version:') || /^<!--.*-->$/.test(text)) continue;
+    found.push({ line, text });
   }
+  return found;
+}
+
+/** For each line of a template: the line is in a guide block, with the two marks. */
+function guideLines(template: Doc): boolean[] {
+  const guide: boolean[] = [];
+  let inside = false;
+  for (const line of template.lines) {
+    if (/^\s*<!--\s*guide\s*-->/.test(line)) inside = true;
+    guide.push(inside);
+    if (/^\s*<!--\s*\/guide\s*-->/.test(line)) inside = false;
+  }
+  return guide;
+}
+
+/** A pattern for a line of a template: each placeholder in brackets matches any text. */
+function placeholderPattern(text: string): RegExp {
+  const source = text
+    .split(/\[[^\]]*\]/)
+    .map((part) => part.replace(/[.*+?^${}()|\\]/g, '\\$&'))
+    .join('.+');
+  return new RegExp(`^${source}$`);
+}
+
+function checkPreamble(project: Project, doc: Doc, template: Doc): void {
+  const allowed = preamble(template, guideLines(template)).map((item) => placeholderPattern(item.text));
+  const extra = preamble(doc, []).find((item) => !allowed.some((pattern) => pattern.test(item.text)));
+  if (extra) report(project, doc.file, extra.line, 'error', 'skeleton', 'the document has text before its first section; the template has no text there');
 }
 
 function checkSkeleton(project: Project, templates: string): void {
@@ -162,7 +201,8 @@ function checkSkeleton(project: Project, templates: string): void {
       continue;
     }
     if (!template) continue;
-    checkMarksAndVersion(project, doc, template);
+    if (!checkMarksAndVersion(project, doc, template)) continue;
+    checkPreamble(project, doc, template);
     checkSections(project, doc, templateSlots(template));
   }
   const template = read(templates, 'ADR');
@@ -213,6 +253,37 @@ function checkIds(project: Project): void {
         if (project.defined.has(id) || reported.has(id)) continue;
         reported.add(id);
         report(project, doc.file, index + 1, 'error', 'ids', `${id} is not defined in ${owner(id)}.md`);
+      }
+    }
+  }
+}
+
+/** The place of each document in the order of the documents. SRS and QAS have the same place. */
+const ORDER: Record<string, number> = { PRD: 0, SRS: 1, QAS: 1, DESIGN: 2, STP: 3, TRACE: 4 };
+const LINK = /\]\(\s*(?:[^)\s]*\/)?(PRD|SRS|QAS|DESIGN|TRACE|STP)\.md(?:#[^)]*)?\s*\)/g;
+
+/** A document names only the documents before it. QAS can link SRS in its section of the default values. */
+function checkOrder(project: Project): void {
+  const referring: Doc[] = [...[...project.docs.values()].filter((doc) => doc.name !== 'DESIGN' && REFERRING.includes(doc.name)), ...project.design];
+  for (const doc of referring) {
+    const place = ORDER[doc.name];
+    const later = (name: string): boolean => name !== doc.name && ORDER[name] >= place;
+    const values = doc.name === 'QAS' ? range(doc, (heading) => heading.text === 'Default values') : null;
+    const reported = new Set<string>();
+    const once = (key: string, line: number, text: string): void => {
+      if (reported.has(key)) return;
+      reported.add(key);
+      report(project, doc.file, line, 'error', 'ids', text);
+    };
+    for (const [index, line] of doc.lines.entries()) {
+      if (doc.code[index]) continue;
+      for (const id of idsIn(line)) {
+        if (later(owner(id))) once(id, index + 1, `${doc.name}.md names ${id} of ${owner(id)}.md, a document that is not before it`);
+      }
+      for (const link of line.matchAll(LINK)) {
+        const target = link[1];
+        const value = values !== null && target === 'SRS' && index + 1 >= values.from && index + 1 <= values.to;
+        if (later(target) && !value) once(`link ${target}`, index + 1, `${doc.name}.md has a link to ${target}.md, a document that is not before it`);
       }
     }
   }
@@ -313,6 +384,28 @@ function checkMaps(project: Project): void {
         report(project, definition.doc.file, definition.line, 'error', 'maps', `no row of STP.md names ${id}`);
       }
     }
+    checkTestRows(project, stp);
+  }
+}
+
+/** A test is in one row. A row can name a section of DESIGN: the section must exist. */
+function checkTestRows(project: Project, stp: Doc): void {
+  const numbers = project.design.flatMap((doc) => headings(doc).map((heading) => /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? ''));
+  const seen = new Set<string>();
+  for (const row of wholeDocument(stp)) {
+    const first = row.cells[0] ?? '';
+    const test = named(first);
+    // A placeholder of the template, an ID of an open issue and an empty cell name no test.
+    if (test !== '' && !/^\[.*\]$/.test(first.trim()) && !idsIn(test).some((id) => id === test && !/^M-\d+$/.test(id))) {
+      if (seen.has(test)) report(project, stp.file, row.line, 'error', 'maps', `the test ${test} is in two rows`);
+      seen.add(test);
+    }
+    if (row.cells.length < 3) continue;
+    for (const section of row.cells[row.cells.length - 1].matchAll(/\bDESIGN\s+(\d+(?:\.\d+)*)/g)) {
+      if (!numbers.includes(section[1])) {
+        report(project, stp.file, row.line, 'error', 'maps', `a row names section ${section[1]} of DESIGN.md; DESIGN.md has no such section`);
+      }
+    }
   }
 }
 
@@ -346,7 +439,7 @@ function checkPaths(project: Project): void {
         for (const [group, names] of chart.parts) parts.set(group, new Set<string>([...(parts.get(group) ?? []), ...names]));
         if (section === '5') continue;
         for (const relation of chart.relations) {
-          if (!relation.utility && relation.from !== relation.to) relations.push({ from: relation.from, to: relation.to, line: block.line + relation.line });
+          if (!relation.utility && !relation.external && relation.from !== relation.to) relations.push({ from: relation.from, to: relation.to, line: block.line + relation.line });
         }
       } else if (type.startsWith('sequenceDiagram') && doc === main && ['2', '7'].includes(section)) {
         const diagram = sequence(block.lines);
@@ -400,7 +493,19 @@ function checkTraceFiles(project: Project, folders: string[]): void {
     if (!EMPTY_CELL.test(module) && locate(folders, module) === null) {
       report(project, trace.file, row.line, 'error', 'files', `the module ${module} does not exist`);
     }
-    if (!EMPTY_CELL.test(name)) report(project, trace.file, row.line, 'verify', 'files', `check that ${name} holds ${plain(row.cells[0] ?? '')}`);
+    if (EMPTY_CELL.test(name)) continue;
+    const requirement = plain(row.cells[0] ?? '');
+    if (EMPTY_CELL.test(module)) {
+      report(project, trace.file, row.line, 'verify', 'files', `the row gives no module for ${name}: check that it holds ${requirement}`);
+      continue;
+    }
+    const file = locate(folders, module);
+    if (file === null) continue;
+    const text = statSync(file).isFile() ? readFileSync(file, 'utf-8') : null;
+    const parts = name.split(/[^A-Za-z0-9_$]+/).filter((part) => part !== '');
+    if (text === null || parts.some((part) => !text.includes(part))) {
+      report(project, trace.file, row.line, 'verify', 'files', `the tool did not find ${name} in ${module}: check that it holds ${requirement}`);
+    }
   }
 }
 
@@ -429,7 +534,7 @@ function checkTestFiles(project: Project, folders: string[]): void {
     const parts = name.split(/\s+[/>]\s+/).filter((part) => part !== '');
     const text = statSync(file).isFile() ? readFileSync(file, 'utf-8') : null;
     if (text !== null && parts.some((part) => !text.includes(part))) {
-      report(project, stp.file, row.line, 'verify', 'files', `the tool did not find the test ${name} in ${path}`);
+      report(project, stp.file, row.line, 'verify', 'files', `the name of the test ${name} is not literal in ${path}`);
     }
   }
 }
@@ -454,6 +559,7 @@ export function check(sdd: string, templates: string): Finding[] {
   const project = load(sdd);
   checkSkeleton(project, templates);
   checkIds(project);
+  checkOrder(project);
   checkMaps(project);
   checkPaths(project);
   checkFiles(project);

@@ -12,6 +12,10 @@ In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other s
 
 ## 1. Goal and context
 
+<!-- guide -->
+Delete a bullet that has no content.
+<!-- /guide -->
+
 - **Problem:** What problem do we solve?
 - **Why now:** What makes this important now?
 - **Vision:** What does success look like, in one sentence?

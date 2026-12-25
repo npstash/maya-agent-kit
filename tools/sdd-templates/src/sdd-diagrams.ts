@@ -7,6 +7,8 @@ export interface Relation {
   line: number;
   /** One of the two nodes has the class `utility`. */
   utility: boolean;
+  /** The two nodes have the class `external`. */
+  external: boolean;
 }
 
 export interface Flowchart {
@@ -30,11 +32,12 @@ export interface Sequence {
 interface Node {
   id: string;
   label: string | null;
-  utility: boolean;
+  /** The class that the node has in this statement. Empty if it has none. */
+  cls: string;
   end: number;
 }
 
-/** The name of an element as the check compares it: the first line of the label, no marks, lower case. */
+/** The name of an element as the check compares it: the first line of the label, no marks, no punctuation at the end, lower case. */
 export function elementName(label: string): string {
   const first = label.split(/<br\s*\/?>/i)[0];
   return first
@@ -42,6 +45,7 @@ export function elementName(label: string): string {
     .replace(/["`*]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+    .replace(/[\s:;,.]+$/, '')
     .toLowerCase();
 }
 
@@ -88,7 +92,7 @@ function readNode(text: string, at: number): Node | null {
   }
   const cls = /^:::([A-Za-z0-9_-]+)/.exec(text.slice(end));
   if (cls) end += cls[0].length;
-  return { id: start[1], label, utility: cls?.[1] === 'utility', end };
+  return { id: start[1], label, cls: cls?.[1] ?? '', end };
 }
 
 function readGroup(text: string, at: number): { nodes: Node[]; end: number } | null {
@@ -122,6 +126,8 @@ const NO_RELATION = /^(?:(?:flowchart|graph)(?:-elk)?(?:\s+[A-Za-z]{2})?\s*;?$|(
 export function flowchart(lines: string[]): Flowchart {
   const labels = new Map<string, string>();
   const utility = new Set<string>();
+  const external = new Set<string>();
+  const marked = (cls: string): Set<string> | null => (cls === 'utility' ? utility : cls === 'external' ? external : null);
   const inside = new Map<string, Set<string>>();
   const open: string[] = [];
   const pairs: { from: string; to: string; line: number }[] = [];
@@ -135,7 +141,7 @@ export function flowchart(lines: string[]): Flowchart {
   const note = (node: Node): void => {
     if (node.label !== null) labels.set(node.id, node.label);
     else if (!labels.has(node.id)) labels.set(node.id, node.id);
-    if (node.utility) utility.add(node.id);
+    marked(node.cls)?.add(node.id);
     part(node.id);
   };
   const start = bodyStart(lines);
@@ -155,7 +161,7 @@ export function flowchart(lines: string[]): Flowchart {
     }
     const cls = /^class\s+([A-Za-z0-9_,\s-]+?)\s+([A-Za-z0-9_-]+)\s*;?$/.exec(text);
     if (cls) {
-      if (cls[2] === 'utility') for (const id of cls[1].split(',')) utility.add(id.trim());
+      for (const id of cls[1].split(',')) marked(cls[2])?.add(id.trim());
       continue;
     }
     let group = readGroup(text, 0);
@@ -176,6 +182,7 @@ export function flowchart(lines: string[]): Flowchart {
       to: name(pair.to),
       line: pair.line,
       utility: utility.has(pair.from) || utility.has(pair.to),
+      external: external.has(pair.from) && external.has(pair.to),
     })),
     parts: new Map<string, string[]>([...inside.entries()].map(([id, ids]) => [name(id), [...ids].map(name)])),
   };
