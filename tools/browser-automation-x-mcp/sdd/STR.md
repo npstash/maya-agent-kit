@@ -6,15 +6,15 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | 5cf8d8bc775912258a06d1ce56c2153f6b52fa58 + changes |
-| Version of browser-automation-x-mcp | 0.1.3 |
+| Commit | a70e50f72cbdc07b5d9d57599e84617987469d87 + changes |
+| Version of browser-automation-x-mcp | 0.1.4 |
 | Date of the test run | 2026-12-25 |
 
 ## 2. Results
 
 | Test framework | Tests passed |
 | --- | --- |
-| Node.js test runner | 171 |
+| Node.js test runner | 175 |
 
 ### 2.1 Failed tests
 
@@ -34,18 +34,18 @@ None.
 
 | Scope | Line coverage |
 | --- | --- |
-| Project | 85.66 % |
-| `playwright/src/` | 89.49 % |
+| Project | 85.82 % |
+| `playwright/src/` | 89.70 % |
 | `playwright/src/autofill.ts` | 93.83 % |
 | `playwright/src/chrome-prefs.ts` | 100.00 % |
 | `playwright/src/config.ts` | 87.43 % |
-| `playwright/src/lanes.ts` | 97.90 % |
-| `playwright/src/mcp-server.ts` | 96.77 % |
+| `playwright/src/lanes.ts` | 97.78 % |
+| `playwright/src/mcp-server.ts` | 96.78 % |
 | `playwright/src/page-code.ts` | 37.91 % |
 | `playwright/src/page-scripts.ts` | 96.00 % |
 | `playwright/src/result-files.ts` | 98.93 % |
 | `playwright/src/run-code.ts` | 100.00 % |
-| `playwright/src/server.ts` | 93.22 % |
+| `playwright/src/server.ts` | 93.33 % |
 | `playwright/src/session.ts` | 100.00 % |
 | `playwright/src/storage-state.ts` | 100.00 % |
 | `playwright/src/xvfb.ts` | 93.41 % |

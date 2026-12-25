@@ -51,6 +51,7 @@ try {
   process.stdin.on('end', () => stop('stdin closed'));
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
+  process.on('SIGHUP', stop);
 } catch (error) {
   logger.open();
   logger.error('start_failed', { message: errorMessage(error), stack: stackOf(error) });

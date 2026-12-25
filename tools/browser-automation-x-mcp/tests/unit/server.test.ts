@@ -13,7 +13,7 @@ import { LANE_IDLE, Lanes, MAX_LANES, MAX_TABS_PER_LANE } from '../../playwright
 import { fileInOutput, maskHeaders } from '../../playwright/src/mcp-server.ts';
 import { filterIndexedDb, loadState, mergeState, writeState } from '../../playwright/src/storage-state.ts';
 import { patchXkbBinDir } from '../../playwright/src/xvfb.ts';
-import type { Lane, LanesOptions } from '../../playwright/src/lanes.ts';
+import type { Lane, LaneClose, LanesOptions } from '../../playwright/src/lanes.ts';
 import type { Cookie, OriginState } from '../../playwright/src/storage-state.ts';
 import type { BrowserContext } from 'playwright-core';
 import { NullLogger } from '../../src/logger.ts';
@@ -228,7 +228,7 @@ describe('lanes', () => {
   // A lane without a browser, for the tests of the lane list.
   const fakeLane = (fields: Partial<Lane> & { id: string }): Lane => ({
     browserSession: 'normal', opened: 0, lastUsed: 0, busy: 0, context: undefined, client: undefined, notes: [], base: undefined,
-    dir: '', outputDir: undefined, closing: false, saving: undefined, session: undefined, ...fields,
+    dir: '', outputDir: undefined, closing: false, saving: undefined, browserPid: undefined, stopped: false, session: undefined, ...fields,
   });
   const lanes = (options: Partial<LanesOptions> = {}): Lanes => {
     const value = new Lanes({ mode: 'HEADLESS', logger, stateFile: '/nowhere.json', ...options });
@@ -245,7 +245,7 @@ describe('lanes', () => {
   test('closes a lane without a call for the idle time, but not a busy lane', async () => {
     const value = lanes({ idle: 1000 });
     const closed: [string | undefined, string][] = [];
-    value.close = async (id: string | undefined, reason: string): Promise<boolean> => { closed.push([id, reason]); return value.lanes.delete(id ?? ''); };
+    value.close = async (id: string | undefined, reason: string): Promise<LaneClose | undefined> => { closed.push([id, reason]); return value.lanes.delete(id ?? '') ? 'closed' : undefined; };
     value.lanes.set('lane-1', fakeLane({ id: 'lane-1', lastUsed: 0, busy: 0 }));
     value.lanes.set('lane-2', fakeLane({ id: 'lane-2', lastUsed: 0, busy: 1 }));
     value.lanes.set('lane-3', fakeLane({ id: 'lane-3', lastUsed: 500, busy: 0 }));

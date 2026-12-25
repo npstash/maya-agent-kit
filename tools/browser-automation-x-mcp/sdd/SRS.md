@@ -40,7 +40,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
 
 #### REQ-003 — Close the lanes at shutdown
 
-- **Trigger:** The client closes the connection, or the server gets SIGINT or SIGTERM.
+- **Trigger:** The client closes the connection, or the server gets SIGINT, SIGTERM or SIGHUP.
 - **Basic Flow:** The server shall close each open lane as REQ-063 says.
 - **Exception Flow:** A lane is not closed SHUTDOWN_TIMEOUT (1500 ms) after the trigger → the server
   shall stop each Chromium and Xvfb, log `shutdown_timeout` and stop with the exit code 1. It does
@@ -730,6 +730,11 @@ has no code that finds fields: the plugins do this (REQ-031).
   3. It shall close the upstream connection and the Chromium of the lane, and delete the lane
      profile and the output folder of the lane (REQ-014b).
   4. It shall stop Xvfb when no lane is open (REQ-065).
+- **Exception Flow:** The steps 1 and 2 do not end in LANE_CLOSE_TIMEOUT (5000 ms), e.g. a page of
+  the lane hangs → the server shall log `lane_close_timeout` and stop the Chromium of the lane
+  without the save. STATE_FILE keeps its content. The server shall then do the steps 3 and 4. The
+  result of `browser_lane_close` or `browser_close` is no error: it tells the agent that the logins
+  of the lane after its last page load are not saved.
 - **Post-condition:** The log has `lane_closed` with the reason.
 
 #### REQ-064 — Storage state
@@ -840,6 +845,7 @@ None.
 | MAX_LANES | 3 | lanes | — | Maximum open lanes of one server |
 | MAX_TABS_PER_LANE | 5 | tabs | — | Maximum tabs of one lane |
 | LANE_IDLE | 10 | min | — | Time without activity, after which a lane closes |
+| LANE_CLOSE_TIMEOUT | 5000 | ms | — | Maximum time until a lane that closes has saved its storage state |
 | IDLE_CHECK | 30000 | ms | — | Interval of the check for idle lanes |
 | LANES_DIR | `.local_assets/lanes/` | — | — | Profiles of the open lanes: `<pid>-<lane id>` |
 | LANE_OUTPUT_DIR | OUTPUT_DIR/`lanes/` | — | — | Output files of the open lanes: `<pid>-<lane id>` |

@@ -7,6 +7,7 @@ import { after, before, describe, test } from 'node:test';
 import { NullLogger } from '../../src/logger.ts';
 import { TOOL_DIR } from '../../src/paths.ts';
 import { outputDir, processEnv, tmpDirForChromium } from '../../playwright/src/config.ts';
+import type { Lane } from '../../playwright/src/lanes.ts';
 import type { CallText, LaneClient, ServerClient, TestSite } from '../helpers.ts';
 import { callText, readLog, snapshotText, startServerClient, startSite } from '../helpers.ts';
 
@@ -301,6 +302,57 @@ describe('lane process', () => {
       assert.ok(!fs.existsSync(lane.dir));
     } finally {
       await lanes.closeAll('test');
+      await site.close();
+    }
+  });
+
+  test('the idle close of a lane with a page that hangs stops its Chromium', async () => {
+    Object.assign(process.env, processEnv(process.env, await tmpDirForChromium()));
+    const { Lanes } = await import('../../playwright/src/lanes.ts');
+    const site = await startSite();
+    const stateFile = path.join(TOOL_DIR, '.local_assets', 'test-state', 'process-hang.json');
+    fs.rmSync(stateFile, { force: true });
+    const lanes = new Lanes({ mode: 'HEADLESS', logger, stateFile, idle: 3000, closeTimeout: 1000 });
+    clearInterval(lanes.timer);
+    const alive = (pid: number): boolean => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    let lane: Lane | undefined;
+    try {
+      lane = await lanes.open();
+      assert.ok(lane?.context);
+      const page = lane.context.pages()[0] ?? await lane.context.newPage();
+      // The page load saves the cookie. Then the page hangs: the test has no client for the helper of the calls.
+      await page.goto(`${site.url}/`);
+      await page.evaluate(`document.cookie = 'idle=saved; max-age=3600'`);
+      await page.goto(`${site.url}/form.html`);
+      for (let i = 0; i < 50 && !fs.existsSync(stateFile); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+      const saved = fs.readFileSync(stateFile, 'utf8');
+      assert.match(saved, /"idle"/);
+      await page.evaluate(`setTimeout(() => { for (;;) {} }, 100)`);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const pid = lane.browserPid;
+      assert.ok(pid !== undefined && alive(pid), 'the Chromium of the lane runs');
+
+      const closed = await Promise.race([
+        lanes.closeIdle(lane.lastUsed + 3000).then(() => true),
+        new Promise<boolean>((resolve) => { setTimeout(() => resolve(false), 15000).unref(); }),
+      ]);
+      assert.ok(closed, 'the idle close ends');
+      assert.equal(lanes.size, 0);
+      for (let i = 0; i < 50 && alive(pid); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.ok(!alive(pid), 'the Chromium of the lane is gone');
+      assert.ok(!fs.existsSync(lane.dir));
+      assert.equal(fs.readFileSync(stateFile, 'utf8'), saved);
+    } finally {
+      // A close that did not end leaves the Chromium: stop it, else the test process stays.
+      await lane?.context?.close().catch(() => {});
+      await Promise.race([lanes.closeAll('test'), new Promise((resolve) => { setTimeout(resolve, 3000).unref(); })]);
       await site.close();
     }
   });

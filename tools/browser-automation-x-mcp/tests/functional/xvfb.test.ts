@@ -100,6 +100,32 @@ describe('xvfb', { skip }, () => {
     assert.ok(!fs.existsSync(registryFile(display)));
   });
 
+  test('SIGHUP saves the storage state of the lane and stops Chromium and Xvfb', async () => {
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'xvfb-sighup', env: { RENDER_MODE: 'HEADED_INVISIBLE', DISPLAY: '', WAYLAND_DISPLAY: '' } });
+    try {
+      // The cookie comes after the page load: only the close of the lane saves it.
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      await evaluate(mcp.client, `() => { document.cookie = 'hup=kept; max-age=3600'; return true; }`);
+      const logFile = mcp.logFile;
+      const pid = Number(path.basename(logFile).match(/_(\d+)\.log\.json$/)?.[1]);
+      const xvfb = Number(readLog(logFile).find((entry: LogLine) => entry.event === 'xvfb_started')?.pid);
+      assert.ok(pid > 0 && running(pid) && xvfb > 0 && running(xvfb));
+
+      process.kill(pid, 'SIGHUP');
+      assert.ok(await waitUntilStopped(pid), 'the server stops');
+      assert.ok(await waitUntilStopped(xvfb), 'Xvfb stops');
+      assert.match(fs.readFileSync(mcp.stateFile, 'utf8'), /"name":"hup","value":"kept"/);
+      const log = readLog(logFile);
+      assert.ok(log.some((entry: LogLine) => entry.event === 'shutdown' && entry.reason === 'SIGHUP'));
+      assert.ok(log.some((entry: LogLine) => entry.event === 'lane_closed' && entry.reason === 'SIGHUP'));
+      assert.ok(!log.some((entry: LogLine) => entry.event === 'state_save_failed' || entry.event === 'shutdown_timeout'));
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
+
   test('keeps Xvfb until each lane is closed: a lane that closes after an other lane keeps its logins', async () => {
     // The page of the first lane is busy from BUSY_DELAY after the call, for BUSY: its lane closes last.
     const BUSY_DELAY: number = 2500;
