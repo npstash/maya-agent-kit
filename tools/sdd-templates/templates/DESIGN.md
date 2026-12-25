@@ -151,7 +151,7 @@ Sequence diagrams and state diagrams of the communication between the elements o
 Select the flows in this order:
 
 1. One flow for each story of PRD.
-2. Each behaviour that is complex or affects many API items. The API items in section 6 refer to the flow.
+2. Each behaviour that is complex or affects many API items. The API items in section 6 refer to the flow by its ID.
 3. More flows, until each relation of the diagrams of sections 3 and 4 has a message in a diagram of this section or of section 2. This includes the relations to a data store. A relation to a node of the class `utility` needs no message.
 
 A relation of section 5 needs a flow only by items 1 and 2. Do not write other flows.
