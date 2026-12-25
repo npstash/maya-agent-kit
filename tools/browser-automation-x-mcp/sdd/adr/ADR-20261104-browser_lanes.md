@@ -1,5 +1,6 @@
 # ADR-20261104-browser_lanes — Browser lanes: parallel agents and sessions with shared logins
 
+- SDD template version: 2
 - ADL entry: `20261104-01` in [ADL.md](../ADL.md)
 - Name: Nestor
 - Commit: 598b2ac53d38

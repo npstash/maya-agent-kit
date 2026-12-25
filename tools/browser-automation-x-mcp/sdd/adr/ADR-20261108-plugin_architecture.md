@@ -1,5 +1,6 @@
 # ADR-20261108-plugin_architecture — Plugins in place of form-fill providers
 
+- SDD template version: 2
 - ADL entry: `20261108-01` to `20261108-17` in [ADL.md](../ADL.md)
 - Name: Nestor
 - Commit: 43f592f2878e

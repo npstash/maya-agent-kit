@@ -1,7 +1,6 @@
-# Product Requirements Document — browser-automation-x-mcp
+# Product Requirements Document (PRD) — browser-automation-x-mcp
 
-Change the stable core of this document only through a pull request. The user stories are in the
-table of section 7. They have no GitHub Issues yet.
+**SDD template version:** 2
 
 ## 1. Goal and context
 
@@ -32,9 +31,9 @@ table of section 7. They have no GitHub Issues yet.
 
 | Metric | Current state | Target |
 | :-: | :-: | :-: |
-| Hosts where `run.sh test` passes without root | WSL Ubuntu 24.04 | Also Ubuntu 22.04/24.04 Server and minimal images (QAS-001) |
-| Masked form values in results or log | 0 in the tests | 0 (QAS-002) |
-| Calls of disabled tools that reach Playwright MCP | 0 in the tests | 0 (QAS-004) |
+| Hosts where `run.sh test` passes without root | WSL Ubuntu 24.04 | Also Ubuntu 22.04/24.04 Server and minimal images |
+| Masked form values in results or log | 0 in the tests | 0 |
+| Calls of disabled tools that reach Playwright MCP | 0 in the tests | 0 |
 
 ## 4. Scope
 
@@ -62,29 +61,43 @@ table of section 7. They have no GitHub Issues yet.
 - A network key-value-source and a pop-up for hosts that are not allowed (open items).
 - Installs of OS packages.
 
-## 5. Functional requirements
+## 5. User stories
 
-See [SRS.md](SRS.md).
+### S-01 — Browser tools for the agent
 
-## 6. Non-functional requirements
+As an agent, I use the browser tools of the server.
 
-- **Portability:** [QAS-001](QAS.md#qas-001--portable-start-on-ubuntu)
-- **Security:** [QAS-002](QAS.md#qas-002--no-masked-value-reaches-the-client), [QAS-003](QAS.md#qas-003--a-denied-host-does-not-stay-open), [QAS-004](QAS.md#qas-004--a-disabled-tool-does-not-run)
-- **Performance:** [QAS-005](QAS.md#qas-005--overhead-of-the-server)
-- **Scalability:** not applicable (one client for each process).
-- **Availability:** not applicable (the client starts the server).
+### S-02 — Dangerous tools are off
 
-## 7. User stories (living layer — GitHub Issues)
+As a user, I disable dangerous tools, and the agent sees why a call fails.
 
-| # | Story | Requirements | Link |
-| :-: | :-: | :-: | :-: |
-| 1 | As an agent, I use the browser tools of the server. | REQ-001–REQ-004 | — |
-| 2 | As a user, I run the server on Ubuntu without root and without OS installs. | REQ-010–REQ-015 | — |
-| 3 | As a user, I disable dangerous tools, and the agent sees why a call fails. | REQ-020, REQ-021 | — |
-| 4 | As a user, I give form values from the vault or the configuration; the server fills and submits the forms that its plugins find, and the agent does not know it. | REQ-005, REQ-030–REQ-039 | — |
-| 5 | As a user, I block hosts and keep a list of the opened hosts. | REQ-040–REQ-043 | — |
-| 6 | As a user, I read a log of each call without secrets. | REQ-050, REQ-051 | — |
-| 7 | As a user, I run a headed browser on a server without a display, and sites that block a headless browser accept it. | REQ-015, REQ-017, REQ-018 | — |
-| 8 | As a user, I fill a form one time with the discovery recorder on; it writes the fields with the keys of my values, and later runs fill the form without a manual config. | REQ-031, REQ-039, REQ-039a, REQ-039b | — |
-| 9 | As a user, I approve a fill with values of the vault before the server fills the form. | REQ-036a–REQ-036c | — |
-| 10 | As a user, I run several agents and sessions that use the browser in parallel, each with the saved logins or without them. | REQ-060–REQ-066 | — |
+### S-03 — Form values from the vault
+
+As a user, I give form values from the vault or the configuration; the server fills and submits the forms that its plugins find, and the agent does not know it.
+
+### S-04 — Discovery recorder
+
+As a user, I fill a form one time with the discovery recorder on; it writes the fields with the keys of my values, and later runs fill the form without a manual config.
+
+### S-05 — Agents in parallel
+
+As a user, I run several agents and sessions that use the browser in parallel, each with the saved logins or without them.
+
+## 6. Drivers
+
+- **D-01** — An agent can type personal data and credentials into the transcript. The product keeps the data of the user and the credentials away from the agent.
+- **D-02** — A web page can misuse dangerous tools through prompt injection. The user controls the tools and the hosts.
+- **D-03** — Agents must fill forms on real sites, also on Ubuntu servers and on GitHub runners.
+- **D-04** — The agent does not know that Playwright or a form fill exists.
+
+## 7. Constraints
+
+- **C-01** — The product runs without root and without installs of OS packages.
+- **C-02** — The implementation uses only Playwright MCP and Chromium.
+- **C-03** — Secrets come only from the credential store of maya-creds.
+- **C-04** — The tool is a part of maya-agent-kit. It writes files only into its tool folder, the config folder and the output folder of the working folder.
+- **C-05** — The product supports only Linux and macOS.
+
+## 8. Open issues
+
+None.

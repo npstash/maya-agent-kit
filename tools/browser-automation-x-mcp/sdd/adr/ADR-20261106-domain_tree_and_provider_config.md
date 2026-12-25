@@ -1,5 +1,6 @@
 # ADR-20261106-domain_tree_and_provider_config — sites.json as a domain tree, provider-config, approval attached to a key-value provider
 
+- SDD template version: 2
 - ADL entry: `20261106-16` to `20261106-23` in [ADL.md](../ADL.md)
 - Name: Nestor
 - Commit: 29c0c2f718c6
