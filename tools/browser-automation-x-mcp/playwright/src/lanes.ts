@@ -242,6 +242,9 @@ export class Lanes implements LaneManager {
       const env = await this.browserEnv();
       const context = await chromium.launchPersistentContext(lane.dir, {
         headless: this.headless,
+        // The server closes the lane at a signal: it saves the state before Chromium stops.
+        handleSIGINT: false,
+        handleSIGTERM: false,
         chromiumSandbox: process.platform !== 'linux',
         args: [...CHROMIUM_ARGS],
         env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)),

@@ -1,5 +1,10 @@
 # Releases
 
+## 0.1.3 — 2026-12-25 — 40c10b2e1ca8
+
+### Bug fixes
+- The logins of the open lanes stay when the server stops by SIGTERM or SIGINT (REQ-003).
+
 ## 0.1.2 — 2026-12-22 — a2259323123f
 
 ### Functional changes

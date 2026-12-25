@@ -1,22 +1,30 @@
 # System Test Report (STR) — browser-automation-x-mcp
 
+**SDD template version:** 2
+
 ## 1. Test run
 
 | Item | Value |
 | --- | --- |
-| Commit | 86e6b8dd3940f4542f2869d7d04402fc0f435604 + changes |
-| Version of browser-automation-x-mcp | 0.1.2 |
-| Date of the test run | 2026-12-24 |
+| Commit | 40c10b2e1ca80f329fc2fce0c501adcdf68b1a0e + changes |
+| Version of browser-automation-x-mcp | 0.1.3 |
+| Date of the test run | 2026-12-25 |
 
 ## 2. Results
 
-Tests passed: 160
+| Test framework | Tests passed |
+| --- | --- |
+| Node.js test runner | 169 |
 
 ### 2.1 Failed tests
 
 None.
 
-### 2.2 Skipped tests
+### 2.2 Expected failures
+
+None.
+
+### 2.3 Skipped tests
 
 | Test | Reason |
 | --- | --- |
@@ -26,19 +34,59 @@ None.
 
 | Scope | Line coverage |
 | --- | --- |
-| Project | 85.2 % |
-| Call pipeline | 96.2 % |
-| Lanes | 98.1 % |
-| Lane session | 100.0 % |
-| Storage state | 100.0 % |
-| Server config and tool switches | 100.0 % |
-| Hosts | 100.0 % |
-| Host policy | 100.0 % |
-| Form fill | 92.8 % |
-| Page code and marks | 44.9 % |
-| Plugin host | 79.7 % |
-| Plugins | 79.2 % |
-| Xvfb starter | 93.4 % |
-| Entry point | 88.2 % |
-| Logger | 95.5 % |
-| Launcher | 41.2 % |
+| Project | 85.63 % |
+| `playwright/src/` | 89.44 % |
+| `playwright/src/autofill.ts` | 93.83 % |
+| `playwright/src/chrome-prefs.ts` | 100.00 % |
+| `playwright/src/config.ts` | 87.43 % |
+| `playwright/src/lanes.ts` | 97.83 % |
+| `playwright/src/mcp-server.ts` | 96.77 % |
+| `playwright/src/page-code.ts` | 37.91 % |
+| `playwright/src/page-scripts.ts` | 96.00 % |
+| `playwright/src/result-files.ts` | 98.93 % |
+| `playwright/src/run-code.ts` | 100.00 % |
+| `playwright/src/server.ts` | 93.22 % |
+| `playwright/src/session.ts` | 100.00 % |
+| `playwright/src/storage-state.ts` | 100.00 % |
+| `playwright/src/xvfb.ts` | 93.41 % |
+| `playwright/src/setup/` | 41.25 % |
+| `playwright/src/setup/syslibs.ts` | 41.25 % |
+| `plugins/approval-plugin/approve-dialog/` | 100.00 % |
+| `plugins/approval-plugin/approve-dialog/index.ts` | 100.00 % |
+| `plugins/approval-plugin/approve-https/` | 98.15 % |
+| `plugins/approval-plugin/approve-https/index.ts` | 98.14 % |
+| `plugins/common/discovery/` | 98.50 % |
+| `plugins/common/discovery/index.ts` | 98.49 % |
+| `plugins/common/files/` | 100.00 % |
+| `plugins/common/files/index.ts` | 100.00 % |
+| `plugins/dom-classifier/discovery/` | 38.82 % |
+| `plugins/dom-classifier/discovery/index.ts` | 38.82 % |
+| `plugins/dom-classifier/heuristic/` | 46.84 % |
+| `plugins/dom-classifier/heuristic/index.ts` | 46.83 % |
+| `plugins/key-value-source/values/` | 100.00 % |
+| `plugins/key-value-source/values/index.ts` | 100.00 % |
+| `plugins/key-value-source/vault/` | 100.00 % |
+| `plugins/key-value-source/vault/index.ts` | 100.00 % |
+| `plugins/match-strategy/propagate/` | 100.00 % |
+| `plugins/match-strategy/propagate/index.ts` | 100.00 % |
+| `plugins/page-script/discovery/` | 68.97 % |
+| `plugins/page-script/discovery/index.ts` | 99.06 % |
+| `plugins/page-script/discovery/page.ts` | 29.01 % |
+| `src/` | 97.83 % |
+| `src/hosts.ts` | 100.00 % |
+| `src/json.ts` | 91.80 % |
+| `src/logger.ts` | 95.45 % |
+| `src/paths.ts` | 100.00 % |
+| `src/server-config.ts` | 100.00 % |
+| `src/hosts/` | 100.00 % |
+| `src/hosts/host-policy.ts` | 100.00 % |
+| `src/hosts/patterns.ts` | 100.00 % |
+| `src/plugins/` | 77.08 % |
+| `src/plugins/approval-plugin.ts` | 100.00 % |
+| `src/plugins/dom-classifier.ts` | 0.00 % |
+| `src/plugins/host.ts` | 95.68 % |
+| `src/plugins/key-value-source.ts` | 100.00 % |
+| `src/plugins/match-strategy.ts` | 0.00 % |
+| `src/plugins/page-info.ts` | 100.00 % |
+| `src/plugins/page-script.ts` | 0.00 % |
+| `src/plugins/plugin.ts` | 100.00 % |

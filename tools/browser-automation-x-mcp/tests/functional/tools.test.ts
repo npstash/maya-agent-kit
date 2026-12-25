@@ -3,11 +3,13 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createConnection } from '@playwright/mcp';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { SHUTDOWN_TIMEOUT } from '../../playwright/src/config.ts';
 import type { LaneClient, ServerClient, TestSite } from '../helpers.ts';
-import { call, evaluate, LANE_TOOL_NAMES, readLog, ref, startServerClient, startSite, takeSnapshot } from '../helpers.ts';
+import { call, callText, evaluate, LANE_TOOL_NAMES, readLog, ref, startServerClient, startSite, takeSnapshot } from '../helpers.ts';
 
 describe('tools', () => {
   let site: TestSite;
@@ -206,6 +208,93 @@ describe('shutdown', () => {
       return false;
     }
   }
+
+  // The process ID of the server: the log file has it in its name.
+  function serverPid(mcp: ServerClient): number {
+    const pid = Number(path.basename(mcp.logFile).match(/_(\d+)\.log\.json$/)?.[1]);
+    assert.ok(pid > 0, mcp.logFile);
+    return pid;
+  }
+
+  // The command lines of the Chromium processes of the lanes of a server: each has the lane profile.
+  function chromiumOf(pid: number): string[] {
+    return execFileSync('ps', ['-ww', '-eo', 'args='], { encoding: 'utf8' }).split('\n').filter((line) => line.includes(`${path.sep}${pid}-lane-`));
+  }
+
+  // Wait until check() is true, a maximum of 10 s. Give the last value.
+  async function waitUntil(check: () => boolean): Promise<boolean> {
+    for (let i = 0; i < 100 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+    return check();
+  }
+
+  interface StateFile {
+    readonly cookies: readonly { readonly name: string; readonly domain: string }[];
+    readonly origins: readonly { readonly origin: string; readonly localStorage: readonly { readonly name: string; readonly value: string }[] }[];
+  }
+
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+    test(`${signal} saves the storage state of each open lane and stops each Chromium`, async () => {
+      const site = await startSite();
+      const mcp = await startServerClient({ name: `state-${signal.toLowerCase()}` });
+      try {
+        // Two lanes on two hosts. Each value comes after the page load: only the close of the lane saves it.
+        await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+        await evaluate(mcp.client, `() => { document.cookie = 'first=kept; max-age=3600'; localStorage.setItem('first', 'kept'); return true; }`);
+        const lane = (await call(mcp.client.raw, 'browser_lane_open', { browserSession: 'normal' })).match(/Lane: (lane-[0-9a-f]+)/)?.[1];
+        assert.ok(lane);
+        await call(mcp.client.raw, 'browser_navigate', { url: `${site.otherUrl}/`, lane });
+        const set = await callText(mcp.client.raw, 'browser_evaluate', { function: `() => { document.cookie = 'second=kept; max-age=3600'; localStorage.setItem('second', 'kept'); return true; }`, lane });
+        assert.ok(!set.isError, set.text);
+        const pid = serverPid(mcp);
+        assert.ok(chromiumOf(pid).length > 0, 'the lanes have Chromium processes');
+
+        process.kill(pid, signal);
+        assert.ok(await waitUntil(() => !running(pid)), 'the server stops');
+        assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
+
+        const state = JSON.parse(fs.readFileSync(mcp.stateFile, 'utf8')) as StateFile;
+        assert.deepEqual(state.cookies.map((cookie) => `${cookie.domain} ${cookie.name}`).sort(), ['127.0.0.1 first', 'localhost second']);
+        assert.deepEqual(
+          state.origins.map((origin) => `${origin.origin} ${JSON.stringify(origin.localStorage)}`).sort(),
+          [`${site.url} [{"name":"first","value":"kept"}]`, `${site.otherUrl} [{"name":"second","value":"kept"}]`],
+        );
+        const log = readLog(mcp.logFile);
+        const atShutdown = log.slice(log.findIndex((entry) => entry.event === 'shutdown'));
+        assert.equal(atShutdown[0]?.reason, signal);
+        assert.equal(atShutdown.filter((entry) => entry.event === 'state_saved').length, 2);
+        assert.equal(atShutdown.filter((entry) => entry.event === 'lane_closed' && entry.reason === signal).length, 2);
+        for (const event of ['state_save_failed', 'shutdown_timeout']) assert.ok(!atShutdown.some((entry) => entry.event === event), event);
+      } finally {
+        await mcp.close().catch(() => {});
+        await site.close();
+      }
+    });
+  }
+
+  test('a signal stops the server and Chromium when a lane does not close', async () => {
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'sigterm-hang' });
+    try {
+      // The page hangs after the call: the browser gives no storage state of the lane.
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      await evaluate(mcp.client, `() => { setTimeout(() => { for (;;) {} }, 1000); return true; }`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const pid = serverPid(mcp);
+      assert.ok(chromiumOf(pid).length > 0, 'the lane has Chromium processes');
+
+      const start = Date.now();
+      process.kill(pid, 'SIGTERM');
+      assert.ok(await waitUntil(() => !running(pid)), 'the server stops');
+      assert.ok(Date.now() - start >= SHUTDOWN_TIMEOUT, 'the server waits for the lane');
+      assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
+      const log = readLog(mcp.logFile);
+      assert.ok(log.some((entry) => entry.event === 'shutdown_timeout' && entry.reason === 'SIGTERM'));
+      assert.ok(!log.some((entry) => entry.event === 'lane_closed'));
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
 
   test('SIGTERM closes the lanes and stops the server', async () => {
     const site = await startSite();

@@ -14,6 +14,8 @@ export const REPO_TMP_DIR: string = path.join(repoRoot(TOOL_DIR), '.local_assets
 export const SYSLIBS_DIR: string = path.join(ASSETS_DIR, 'syslibs', PLATFORM);
 // The storage-state files of the lanes (see storage-state.js): one for each workspace.
 export const STATE_DIR: string = ASSETS_DIR;
+// The maximum time in ms from a signal until the server stops.
+export const SHUTDOWN_TIMEOUT: number = 1500;
 const LIB_TRIPLETS: Readonly<Record<string, string>> = { x64: 'x86_64-linux-gnu', arm64: 'aarch64-linux-gnu' };
 
 export type Env = Readonly<Record<string, string | undefined>>;
