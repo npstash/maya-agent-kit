@@ -186,11 +186,11 @@ ${VERSION}
 
 ## 1. Requirements
 
-| Requirement | Container | Component | Module | Interface or class |
-| --- | --- | --- | --- | --- |
-| REQ-001 | API | — | \`src/orders.py\` | \`OrderService\` |
-| REQ-002 | API | — | — | — |
-| UI-01 | API | — | — | — |
+| Requirement | Container | Component | Module |
+| --- | --- | --- | --- |
+| REQ-001 | API | — | \`src/orders.py\` |
+| REQ-002 | API | — | — |
+| UI-01 | API | — | — |
 
 ## 2. Open issues
 `,
@@ -351,7 +351,7 @@ test('maps: an entry that a map does not name is an error', () => {
   files['sdd/SRS.md'] = files['sdd/SRS.md'].replace('| S-01 | REQ-001, UI-01 |\n', '').replace('| no story | REQ-002 |', '| no story | REQ-002, REQ-001 |');
   files['sdd/QAS.md'] = files['sdd/QAS.md'].replace('| D-01 | none |\n', '').replace('| S-01 | QAS-001 |', '| S-01 | none |');
   files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('| DC-01 | AC-01 |', '| C-01 | 12.4 |').replace('- **Scenarios:** QAS-001', '- **Scenarios:** none');
-  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('| REQ-002 | API | — | — | — |\n', '');
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('| REQ-002 | API | — | — |\n', '');
   files['sdd/STP.md'] = files['sdd/STP.md'].replace('Lists the orders. | REQ-002 |', 'Lists the orders. | internal |').replace('| QAS-001 |', '| REQ-001 |');
   assert.deepEqual(errors(findings('maps', files), 'maps').sort(), [
     'AC-01 names no scenario',
@@ -663,13 +663,29 @@ test('a key flow can name an operation of section 6.1', () => {
   assert.deepEqual(errors(found), []);
 });
 
-test('files: a name of TRACE that is in its module gives no line; a name that is not there is a verify line', () => {
-  assert.deepEqual(verifies(findings('trace-found', shop())).filter((text) => /OrderService/.test(text)), []);
+test('maps: the path of TRACE ends at the module; a cell after it is an error', () => {
+  const found = findings(
+    'trace-column',
+    changed('sdd/TRACE.md', (text) => text.replace('| `src/orders.py` |', '| `src/orders.py` | `OrderService` |')),
+  );
+  assert.deepEqual(errors(found), ['TRACE.md has no column after the module']);
+});
+
+test('maps: the container and the component of a row of TRACE are in DESIGN', () => {
   const files = shop();
-  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('`OrderService`', '`OrderStore.save`').replace('| REQ-002 | API | — | — | — |', '| REQ-002 | API | — | — | `Lister` |');
-  assert.deepEqual(verifies(findings('trace-not-found', files)).filter((text) => /Order|Lister/.test(text)), [
-    'the tool did not find OrderStore.save in src/orders.py: check that it holds REQ-001',
-    'the row gives no module for Lister: check that it holds REQ-002',
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md']
+    .replace('## 5. Components (C4 level 3)\n', '## 4a\n\n## 5. Components (C4 level 3)\n\n### 5.1 API\n\n```mermaid\nflowchart TD\n    R[Router:] --> O[Order service<br/><i>Python</i>]\n```\n\n- **Config:** reads the settings.\n')
+    .replace('## 4a\n\n', '- **Worker:** runs the jobs.\n\n')
+    .replace('### 6.1 Container interfaces\n', '### 6.1 Container interfaces\n\n### 6.2 Component interfaces\n\n| Component | Interface | Used by |\n| --- | --- | --- |\n| Store | Saves the orders. | Router |\n');
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md']
+    .replace('| REQ-001 | API | — |', '| REQ-001 | api | router |')
+    .replace('| REQ-002 | API | — |', '| REQ-002 | Worker | Config |')
+    .replace('| UI-01 | API | — |', '| UI-01 | Database | Store |\n| REQ-001 | Shop | Order service |\n| REQ-002 | Queue | — |\n| UI-01 | API | Cache |\n| REQ-001 | Router | Worker |');
+  assert.deepEqual(errors(findings('trace-places', files)), [
+    'the container Queue of TRACE.md is not in sections 3 and 4 of DESIGN.md',
+    'the component Cache of TRACE.md is not in section 5 and not in section 6.2 of DESIGN.md',
+    'the container Router of TRACE.md is not in sections 3 and 4 of DESIGN.md',
+    'the component Worker of TRACE.md is not in section 5 and not in section 6.2 of DESIGN.md',
   ]);
 });
 

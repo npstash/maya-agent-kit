@@ -4,8 +4,8 @@
 // An error is a defect that the check proves. A verify line names an item that a person or an agent must check.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { flowchart, sequence, typeLine } from './sdd-diagrams.ts';
-import type { Doc, Heading, Row } from './sdd-text.ts';
+import { elementName, flowchart, sequence, typeLine } from './sdd-diagrams.ts';
+import type { Doc, Heading, Range, Row } from './sdd-text.ts';
 import { headings, idsIn, owner, parse, plain, range, read, rows, sectionOf } from './sdd-text.ts';
 
 export type Group = 'skeleton' | 'ids' | 'maps' | 'paths' | 'files';
@@ -375,7 +375,10 @@ function checkMaps(project: Project): void {
   }
   if (srs && trace) {
     const requirements = table(trace, (heading) => /Requirements$/.test(heading.text));
-    if (requirements) checkMap(project, trace, requirements, ['REQ-', 'UI-'], true, 'table of TRACE.md');
+    if (requirements) {
+      checkMap(project, trace, requirements, ['REQ-', 'UI-'], true, 'table of TRACE.md');
+      checkTracePlaces(project, trace, requirements);
+    }
   }
   if (stp) {
     const verified = new Set<string>(wholeDocument(stp).flatMap((row) => (row.cells.length >= 3 ? idsIn(row.cells[row.cells.length - 1]) : [])));
@@ -385,6 +388,49 @@ function checkMaps(project: Project): void {
       }
     }
     checkTestRows(project, stp);
+  }
+}
+
+/** The names that the lines give: each node of a flowchart, each bold start of a list item, each first cell of a table row. */
+function namesIn(doc: Doc, lines: Range | null): Set<string> {
+  const names = new Set<string>();
+  if (lines === null) return names;
+  for (const block of doc.blocks) {
+    if (block.language !== 'mermaid' || block.line < lines.from || block.line > lines.to) continue;
+    if (/^(flowchart|graph)\b/.test(typeLine(block.lines))) for (const element of flowchart(block.lines).elements) names.add(element);
+  }
+  for (let line = lines.from; line <= lines.to; line += 1) {
+    const item = doc.code[line - 1] ? null : /^\s*[-*]\s+\*\*([^*]+)\*\*/.exec(doc.lines[line - 1]);
+    if (item) names.add(elementName(item[1]));
+  }
+  for (const row of rows(doc, lines)) names.add(elementName(plain(row.cells[0] ?? '')));
+  return names;
+}
+
+function sectionRange(doc: Doc, number: string): Range | null {
+  return range(doc, (heading) => heading.text.startsWith(`${number} `) || heading.text.startsWith(`${number}. `));
+}
+
+/** The path of a row ends at the module. Its container and its component have their names from DESIGN. */
+function checkTracePlaces(project: Project, trace: Doc, requirements: Table): void {
+  const design = project.docs.get('DESIGN');
+  if (!design) return;
+  const containers = new Set<string>([...namesIn(design, sectionRange(design, '3')), ...namesIn(design, sectionRange(design, '4'))]);
+  const components = new Set<string>([...namesIn(design, sectionRange(design, '5')), ...namesIn(design, sectionRange(design, '6.2'))]);
+  for (const doc of project.design) {
+    if (doc !== design) for (const name of namesIn(doc, { from: 1, to: doc.lines.length })) components.add(name);
+  }
+  const extra = requirements.rows.find((row) => row.cells.length > 4);
+  if (extra) report(project, trace.file, extra.line, 'error', 'maps', 'TRACE.md has no column after the module');
+  for (const row of requirements.rows) {
+    const container = plain(row.cells[1] ?? '');
+    const component = plain(row.cells[2] ?? '');
+    if (!EMPTY_CELL.test(container) && !containers.has(elementName(container))) {
+      report(project, trace.file, row.line, 'error', 'maps', `the container ${container} of TRACE.md is not in sections 3 and 4 of DESIGN.md`);
+    }
+    if (!EMPTY_CELL.test(component) && !components.has(elementName(component))) {
+      report(project, trace.file, row.line, 'error', 'maps', `the component ${component} of TRACE.md is not in section 5 and not in section 6.2 of DESIGN.md`);
+    }
   }
 }
 
@@ -489,22 +535,8 @@ function checkTraceFiles(project: Project, folders: string[]): void {
   if (!trace || !requirements) return;
   for (const row of requirements.rows) {
     const module = named(row.cells[3] ?? '');
-    const name = named(row.cells[4] ?? '');
     if (!EMPTY_CELL.test(module) && locate(folders, module) === null) {
       report(project, trace.file, row.line, 'error', 'files', `the module ${module} does not exist`);
-    }
-    if (EMPTY_CELL.test(name)) continue;
-    const requirement = plain(row.cells[0] ?? '');
-    if (EMPTY_CELL.test(module)) {
-      report(project, trace.file, row.line, 'verify', 'files', `the row gives no module for ${name}: check that it holds ${requirement}`);
-      continue;
-    }
-    const file = locate(folders, module);
-    if (file === null) continue;
-    const text = statSync(file).isFile() ? readFileSync(file, 'utf-8') : null;
-    const parts = name.split(/[^A-Za-z0-9_$]+/).filter((part) => part !== '');
-    if (text === null || parts.some((part) => !text.includes(part))) {
-      report(project, trace.file, row.line, 'verify', 'files', `the tool did not find ${name} in ${module}: check that it holds ${requirement}`);
     }
   }
 }
