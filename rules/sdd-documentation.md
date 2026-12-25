@@ -100,7 +100,6 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
   first document that uses the value.
 - In other documents, use the same name. Do not define it again. Refer to the document that
   defines it.
-- `QAS.md` can use a value that `SRS.md` defines.
 - In the text, write the default and the unit in parentheses after the name, e.g.
   `RETRY_COUNT (3)`, `SOME_TIMEOUT (1000 ms)`. Do not do this in the "Default values" table
   and in code blocks.

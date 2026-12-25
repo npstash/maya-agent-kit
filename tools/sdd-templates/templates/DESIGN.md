@@ -10,7 +10,7 @@ Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for ea
 - Draw each relation between the two elements that have it. Do not draw an arrow that skips an element.
 - Draw only a relation that the component sections or the interface sections state.
 - If a flow gets too long, split it into two diagrams. Do not hide a step.
-- Write the name of an element alone on the first line of its label. Use the same name in each diagram.
+- Write the name of an element alone on the first line of its label, with no punctuation at its end. Use the same name in each diagram.
 
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
@@ -188,7 +188,7 @@ erDiagram
 ## 9. Deployment
 
 <!-- guide -->
-Where each container runs, and the dependencies that each container needs. Keep this section empty if no deployment script or deployment instructions exist.
+Where each container runs, and the dependencies that each container needs. The section has no content if no deployment script or deployment instructions exist.
 <!-- /guide -->
 
 | Dependency | Container | Use |
