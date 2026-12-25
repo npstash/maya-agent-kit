@@ -73,31 +73,10 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
   runtime and devices.
 - For a measurement or a verification, give the hardware, not a host name.
 
-## Behaviour in DESIGN.md
-
-- Describe each behaviour at the API that shows it: section 6.1 for a container, section 6.2 for an internal API of a component.
-- Describe a behaviour outside the API in one case only: an API of another design declares the operation, this implementation adds behaviour that it does not specify, and no internal API covers that behaviour.
-- If a behaviour fits no API, consult user.
-- When more than one implementation serves an API, define each behaviour that a client sees in the design of the API, also the failures. The design of each implementation refers to it and adds only what the API leaves open.
-
-## Diagrams
-
-- Draw each relation between the two elements that have it. Do not draw an arrow that skips an element.
-- Draw only a relation that the component sections or the interface sections state.
-- If a flow gets too long, split it into two diagrams. Do not hide a step.
-
 ## Requirements and dependencies
 
 - The project with the SRS is the root of the product requirements. Cover each requirement in its DESIGN.md or in an API of a direct dependency.
 - Check that the APIs of the dependencies of a project give each behaviour that its own APIs need. Check the dependencies of each dependency in the same way.
-
-## Quality attribute scenarios
-
-- When you propose a scenario, propose the story, the driver or the constraint of PRD that it relates to.
-- Propose a scenario only if it needs an architecture choice, and a different choice breaks its measure.
-- Do not write a scenario that each design meets with no effort, e.g. the time of a simple action in normal conditions.
-- Do not write a scenario that only coding discipline, a library or a deployment setting meets.
-- Write a required behaviour as a requirement, not as a scenario.
 
 ## Test plan
 

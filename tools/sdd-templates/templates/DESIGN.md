@@ -6,6 +6,10 @@ The full view of the architecture, made during review and BEFORE implementation.
 
 Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for each element, `[( )]` for a data store, a `subgraph` for a boundary. Write the purpose and the protocol on each relation.
 
+- Draw each relation between the two elements that have it. Do not draw an arrow that skips an element.
+- Draw only a relation that the component sections or the interface sections state.
+- If a flow gets too long, split it into two diagrams. Do not hide a step.
+
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
 This document refers only to PRD, SRS, QAS and the ADRs.
@@ -97,6 +101,11 @@ flowchart TD
 - **Repository:** responsibility
 
 ## 6. Interfaces
+
+- Describe each behaviour at the API that shows it: section 6.1 for a container, section 6.2 for an internal API of a component.
+- Describe a behaviour outside the API in one case only: an API of another design declares the operation, this implementation adds behaviour that it does not specify, and no internal API covers that behaviour.
+- If a behaviour fits no API, consult user.
+- When more than one implementation serves an API, define each behaviour that a client sees in the design of the API, also the failures. The design of each implementation refers to it and adds only what the API leaves open.
 
 ### 6.1 Container interfaces
 

@@ -6,6 +6,12 @@ The explicit non-functional requirements of the system, as quality attribute sce
 
 Add a scenario only with the explicit consent of the user. To remove a scenario, delete it.
 
+- When you propose a scenario, propose the story, the driver or the constraint of PRD that it relates to.
+- Propose a scenario only if it needs an architecture choice, and a different choice breaks its measure.
+- Do not write a scenario that each design meets with no effort, e.g. the time of a simple action in normal conditions.
+- Do not write a scenario that only coding discipline, a library or a deployment setting meets.
+- Write a required behaviour as a requirement, not as a scenario.
+
 ## How to read a scenario
 
 - **Source of stimulus:** who or what causes the event
