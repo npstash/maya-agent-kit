@@ -627,7 +627,7 @@ with the recorder:
 
 `run.sh test` runs all phases. `run.sh test <phase>` runs one phase. A failure does not stop the
 run. A passed test gives a short summary. A failed test gives its full output. Only this command
-installs the dev packages. [STP.md](STP.md) lists each test.
+installs the dev packages.
 
 The run measures the line coverage of `src/`, `playwright/src/` and `plugins/`, in the phases after the
 static analysis. The report is in `.local_assets/coverage/`: `index.html` and `coverage-summary.json`. The

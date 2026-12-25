@@ -36,8 +36,8 @@
 - **Environment:** Normal operation, RECORD_HOSTS is `true`
 - **Artifact:** The host list of the config folder (`hosts.json`)
 - **Response:** The server adds the root domain of the host to the host list with the access `allow`,
-  at once. An entry that the list has stays. The user reads the list and moves the hosts to the
-  allowed and the denied hosts.
+  at once. An entry that the list has stays. The user
+  reads the list and changes the access of a host.
 - **Response measure:** 100 % of the root domains of the loaded pages of allowed hosts are in the
   host list; 0 changed entries of the user
 

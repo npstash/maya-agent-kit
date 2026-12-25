@@ -24,10 +24,9 @@
 | REQ-012 | Launcher | — | `playwright/src/setup/syslibs.ts` | `provideSystemLibraries` |
 | REQ-012 | Server process | Entry point | `playwright/src/config.ts` | `processEnv` |
 | REQ-013 | Launcher | — | `playwright/src/setup/syslibs.ts` | `provideSystemLibraries` |
-| REQ-014 | Server process | Entry point | `playwright/src/config.ts` | `processEnv` |
-| REQ-014 | Server process | Entry point | `playwright/src/config.ts` | `tmpDirForChromium` |
+| REQ-014 | Server process | Entry point | `playwright/src/config.ts` | — |
 | REQ-014a | Server process | Call pipeline | `playwright/src/result-files.ts` | `fileInOutput` |
-| REQ-014b | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
+| REQ-014b | Server process | Lanes | `playwright/src/lanes.ts` | — |
 | REQ-014c | Server process | Call pipeline | `playwright/src/result-files.ts` | `storeResult` |
 | REQ-014d | Server process | Call pipeline | `playwright/src/mcp-server.ts` | `CallPipeline` |
 | REQ-014d | Server process | Call pipeline | `playwright/src/result-files.ts` | `findEmptySnapshot` |
@@ -35,8 +34,8 @@
 | REQ-016 | Server process | Lanes | `playwright/src/chrome-prefs.ts` | `writeChromePrefs` |
 | REQ-016 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | REQ-017 | Launcher | — | `playwright/src/setup/syslibs.ts` | `provideSystemLibraries` |
-| REQ-017 | Server process | Xvfb starter | `playwright/src/xvfb.ts` | `patchXkbBinDir` |
-| REQ-018 | Server process | Xvfb starter | `playwright/src/xvfb.ts` | `XvfbStarter` |
+| REQ-017 | Launcher | — | `playwright/src/xvfb.ts` | `patchXkbBinDir` |
+| REQ-018 | Server process | Xvfb starter | `playwright/src/xvfb.ts` | — |
 | REQ-018 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | REQ-019 | Server process | Entry point | `playwright/src/config.ts` | `takeConfigDir` |
 | REQ-019 | Server process | Server config | `src/server-config.ts` | `ServerConfigFile` |
@@ -65,6 +64,7 @@
 | REQ-036a | Server process | approval-plugin | `plugins/approval-plugin/approve-dialog/index.ts` | `ApproveDialog` |
 | REQ-036b | Server process | approval-plugin | `plugins/approval-plugin/approve-https/index.ts` | `ApproveHttps` |
 | REQ-036c | Server process | Plugin host | `src/plugins/host.ts` | `PluginHost` |
+| REQ-036c | Server process | Form fill | `playwright/src/autofill.ts` | `AutoFill` |
 | REQ-037 | Server process | Hosts | `src/hosts.ts` | `HostsFile` |
 | REQ-038 | Server process | Form fill | `playwright/src/autofill.ts` | `AutoFill` |
 | REQ-038 | Server process | Page code | `playwright/src/page-code.ts` | `fillRefs` |
@@ -81,6 +81,7 @@
 | REQ-041 | Server process | Host policy | `src/hosts/host-policy.ts` | `SiteAccessPolicy` |
 | REQ-042 | Server process | Host policy | `src/hosts/host-policy.ts` | `SiteAccessPolicy` |
 | REQ-042 | Server process | Hosts | `src/hosts.ts` | `HostsFile` |
+| REQ-042 | Server process | MCP server | `playwright/src/mcp-server.ts` | `startServer` |
 | REQ-043 | Server process | Server config | `src/paths.ts` | `configFile` |
 | REQ-050 | Server process | Logger | `src/logger.ts` | `FileLogger` |
 | REQ-051 | Server process | Logger | `src/logger.ts` | `redact` |
@@ -91,9 +92,9 @@
 | REQ-061 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | REQ-062 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | REQ-063 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
-| REQ-064 | Server process | Storage state | `playwright/src/storage-state.ts` | `StorageStateFile` |
+| REQ-064 | Server process | Storage state | `playwright/src/storage-state.ts` | — |
 | REQ-064 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
-| REQ-065 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
+| REQ-065 | Server process | Lanes | `playwright/src/lanes.ts` | — |
 | REQ-065 | Server process | Xvfb starter | `playwright/src/xvfb.ts` | `XvfbStarter` |
 | REQ-066 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | UI-02 | Server process | Call pipeline | `playwright/src/mcp-server.ts` | `CallPipeline` |
