@@ -13,6 +13,8 @@ export interface Flowchart {
   /** The names of the nodes and of the subgraphs. */
   elements: string[];
   relations: Relation[];
+  /** For each subgraph with a part: the names of the nodes and the subgraphs directly inside it. */
+  parts: Map<string, string[]>;
 }
 
 export interface Participant {
@@ -43,6 +45,20 @@ export function elementName(label: string): string {
     .toLowerCase();
 }
 
+// The index of the first line after the front matter of a diagram. 0 if the diagram has none.
+function bodyStart(lines: string[]): number {
+  const first = lines.findIndex((line) => line.trim() !== '');
+  if (first < 0 || lines[first].trim() !== '---') return 0;
+  const end = lines.findIndex((line, index) => index > first && line.trim() === '---');
+  return end < 0 ? 0 : end + 1;
+}
+
+/** The first line of the diagram that is not front matter, a comment or a directive. It gives the type. */
+export function typeLine(lines: string[]): string {
+  const from = bodyStart(lines);
+  return lines.find((line, index) => index >= from && line.trim() !== '' && !line.trim().startsWith('%%'))?.trim() ?? '';
+}
+
 // The index after the bracket that closes the shape which starts at `at`. -1 if the shape has no end.
 function shapeEnd(text: string, at: number): number {
   let depth = text[at] === '>' ? 1 : 0;
@@ -60,7 +76,7 @@ function shapeEnd(text: string, at: number): number {
 }
 
 function readNode(text: string, at: number): Node | null {
-  const start = /^\s*([A-Za-z0-9_]+)/.exec(text.slice(at));
+  const start = /^\s*([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)/.exec(text.slice(at));
   if (!start) return null;
   let end = at + start[0].length;
   let label: string | null = null;
@@ -89,33 +105,55 @@ function readGroup(text: string, at: number): { nodes: Node[]; end: number } | n
   }
 }
 
+// The start of an arrow, with the mark of a second head.
+const HEAD = String.raw`^\s*(?:<|[ox](?=[-=]))?`;
+// The text of an arrow: a text in quotes, or a text with no quote and no pipe.
+const TEXT = String.raw`(?:"[^"]*"|[^|"]*?)`;
+
 const ARROWS: RegExp[] = [
-  /^\s*<?--\s+(?!-)[^|]*?\s+--+[>ox]?/,
-  /^\s*<?-\.\s+[^|]*?\s+\.-+[>ox]?/,
-  /^\s*<?==\s+(?!=)[^|]*?\s+==+[>ox]?/,
-  /^\s*<?(?:--+|==+|-\.+-)[>ox]?(?:\s*\|[^|]*\|)?/,
+  new RegExp(String.raw`${HEAD}--(?:\s+(?!-)|(?![-\s>ox]))${TEXT}\s*--+[>ox]?`),
+  new RegExp(String.raw`${HEAD}-\.(?![-.])\s*${TEXT}\s*\.-+[>ox]?`),
+  new RegExp(String.raw`${HEAD}==(?:\s+(?!=)|(?![=\s>ox]))${TEXT}\s*==+[>ox]?`),
+  new RegExp(String.raw`${HEAD}(?:--+|==+|-\.+-)[>ox]?(?:\s*\|[^|]*\|)?`),
 ];
 
-const NO_RELATION = /^(flowchart|graph|end\b|direction\b|classDef\b|style\b|linkStyle\b|click\b)/;
+const NO_RELATION = /^(?:(?:flowchart|graph)(?:-elk)?(?:\s+[A-Za-z]{2})?\s*;?$|(?:direction|classDef|style|linkStyle|click)\s)/;
 
 export function flowchart(lines: string[]): Flowchart {
   const labels = new Map<string, string>();
   const utility = new Set<string>();
+  const inside = new Map<string, Set<string>>();
+  const open: string[] = [];
   const pairs: { from: string; to: string; line: number }[] = [];
+  const part = (id: string): void => {
+    const parent = open.at(-1);
+    if (parent === undefined || parent === id) return;
+    const ids = inside.get(parent) ?? new Set<string>();
+    ids.add(id);
+    inside.set(parent, ids);
+  };
   const note = (node: Node): void => {
     if (node.label !== null) labels.set(node.id, node.label);
     else if (!labels.has(node.id)) labels.set(node.id, node.id);
     if (node.utility) utility.add(node.id);
+    part(node.id);
   };
+  const start = bodyStart(lines);
   for (const [index, raw] of lines.entries()) {
     const text = raw.replace(/%%.*$/, '').trim();
-    if (text === '' || NO_RELATION.test(text)) continue;
-    const subgraph = /^subgraph\s+([A-Za-z0-9_]+)\s*(?:\[(.+)\])?\s*$/.exec(text) ?? /^subgraph\s+((.+))$/.exec(text);
-    if (subgraph) {
-      labels.set(subgraph[1], subgraph[2] ?? subgraph[1]);
+    if (index < start || text === '' || NO_RELATION.test(text)) continue;
+    if (/^end\s*;?$/.test(text)) {
+      open.pop();
       continue;
     }
-    const cls = /^class\s+([A-Za-z0-9_,\s]+?)\s+([A-Za-z0-9_-]+)\s*;?$/.exec(text);
+    const subgraph = /^subgraph\s+([A-Za-z0-9_-]+)\s*(?:\[(.+)\])?\s*$/.exec(text) ?? /^subgraph\s+((.+))$/.exec(text);
+    if (subgraph) {
+      labels.set(subgraph[1], subgraph[2] ?? subgraph[1]);
+      part(subgraph[1]);
+      open.push(subgraph[1]);
+      continue;
+    }
+    const cls = /^class\s+([A-Za-z0-9_,\s-]+?)\s+([A-Za-z0-9_-]+)\s*;?$/.exec(text);
     if (cls) {
       if (cls[2] === 'utility') for (const id of cls[1].split(',')) utility.add(id.trim());
       continue;
@@ -125,10 +163,8 @@ export function flowchart(lines: string[]): Flowchart {
       group.nodes.forEach(note);
       const rest = text.slice(group.end);
       const arrow = ARROWS.map((pattern) => pattern.exec(rest)).find((match) => match !== null);
-      if (!arrow) break;
-      const next = readGroup(text, group.end + arrow[0].length);
-      if (!next) break;
-      for (const from of group.nodes) for (const to of next.nodes) pairs.push({ from: from.id, to: to.id, line: index });
+      const next = readGroup(text, group.end + (arrow ?? /^\s*;/.exec(rest) ?? [rest])[0].length);
+      if (arrow && next) for (const from of group.nodes) for (const to of next.nodes) pairs.push({ from: from.id, to: to.id, line: index });
       group = next;
     }
   }
@@ -141,6 +177,7 @@ export function flowchart(lines: string[]): Flowchart {
       line: pair.line,
       utility: utility.has(pair.from) || utility.has(pair.to),
     })),
+    parts: new Map<string, string[]>([...inside.entries()].map(([id, ids]) => [name(id), [...ids].map(name)])),
   };
 }
 
@@ -157,8 +194,10 @@ export function sequence(lines: string[]): Sequence {
     known.add(name);
     participants.push({ name, line });
   };
-  for (const [index, raw] of lines.entries()) {
-    const text = raw.replace(/%%.*$/, '').trim().replace(/^create\s+/, '');
+  const start = bodyStart(lines);
+  const statements = lines.flatMap((raw, index) => (index < start ? [] : raw.replace(/%%.*$/, '').split(';').map((part) => ({ index, part }))));
+  for (const { index, part } of statements) {
+    const text = part.trim().replace(/^create\s+/, '');
     const declared = /^(?:participant|actor)\s+(.+?)(?:\s+as\s+(.+))?$/.exec(text);
     if (declared) {
       const name = elementName(declared[2] ?? declared[1]);

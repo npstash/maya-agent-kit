@@ -25,6 +25,7 @@ A constraint that the design or the target environment causes, and that PRD does
 <!-- /guide -->
 
 - **DC-01** — [constraint]
+- **DC-02** — [constraint]
 
 ### 1.2 Constraint map
 
@@ -36,7 +37,7 @@ List each constraint of PRD and each design constraint with the items of this do
 | --- | --- |
 | C-01 | AC-01, 6.1 |
 | DC-01 | 9 |
-| C-02 | none |
+| DC-02 | none |
 
 ## 2. Architecture choices
 
@@ -46,7 +47,7 @@ The current design for each scenario of QAS. Write a minimum of one choice for e
 
 ### AC-01 — [name]
 
-- **Scenarios:** QAS-[nnn]
+- **Scenarios:** QAS-001
 - **Requirements:** REQ-[nnn], or none
 - **ADRs:** ADR-[yyyymmdd]-[topic], or none
 
@@ -85,6 +86,7 @@ flowchart TD
         A -->|SQL| D[(Database<br/><i>PostgreSQL</i>)]
     end
     A -->|SMTP| E[Email service]
+    A -->|REST| X[ERP]
 ```
 
 - **Web app:** responsibility
@@ -165,7 +167,9 @@ A relation of section 5 needs a flow only by items 1 and 2. Do not write other f
 sequenceDiagram
     User->>Web app: action
     Web app->>API: request
+    API->>ERP: request
     API->>Database: query
+    API->>Email service: message
     API-->>Web app: response
 ```
 

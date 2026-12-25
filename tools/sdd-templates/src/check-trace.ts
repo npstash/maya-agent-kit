@@ -2,9 +2,9 @@
 //   node check-trace.ts SDD_FOLDER
 // It prints one line for each finding: `file:line: error: text` or `file:line: verify: text`.
 // An error is a defect that the check proves. A verify line names an item that a person or an agent must check.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { flowchart, sequence } from './sdd-diagrams.ts';
+import { flowchart, sequence, typeLine } from './sdd-diagrams.ts';
 import type { Doc, Heading, Row } from './sdd-text.ts';
 import { headings, idsIn, owner, parse, plain, range, read, rows, sectionOf } from './sdd-text.ts';
 
@@ -175,7 +175,7 @@ function checkSkeleton(project: Project, templates: string): void {
 function definedId(doc: Doc, line: string): string | null {
   const token = /^#{1,6}\s+(\S+)/.exec(line)?.[1] ?? /^\s*[-*]\s+\*\*([^*]+)\*\*/.exec(line)?.[1];
   if (token === undefined) return null;
-  const name = plain(token);
+  const name = plain(token).replace(/[:.]$/, '');
   const ids = idsIn(name);
   return ids.length === 1 && ids[0] === name && owner(name) === doc.name ? name : null;
 }
@@ -308,8 +308,10 @@ function checkMaps(project: Project): void {
   }
   if (stp) {
     const verified = new Set<string>(wholeDocument(stp).flatMap((row) => (row.cells.length >= 3 ? idsIn(row.cells[row.cells.length - 1]) : [])));
-    for (const [id] of definedWith(project, ['REQ-', 'QAS-'])) {
-      if (!id.startsWith('QAS-OI-') && !verified.has(id)) report(project, stp.file, 1, 'error', 'maps', `no row names ${id}`);
+    for (const [id, definition] of definedWith(project, ['REQ-', 'QAS-'])) {
+      if (!id.startsWith('QAS-OI-') && !verified.has(id)) {
+        report(project, definition.doc.file, definition.line, 'error', 'maps', `no row of STP.md names ${id}`);
+      }
     }
   }
 }
@@ -323,14 +325,25 @@ function checkPaths(project: Project): void {
   const relations: { from: string; to: string; line: number }[] = [];
   const participants: { name: string; line: number }[] = [];
   const messages = new Set<string>();
+  const parts = new Map<string, Set<string>>();
   const pair = (first: string, second: string): string => [first, second].sort().join('\n');
+  // The element and each element inside it.
+  const withParts = (element: string, seen: Set<string> = new Set<string>()): Set<string> => {
+    if (seen.has(element)) return seen;
+    seen.add(element);
+    for (const part of parts.get(element) ?? []) withParts(part, seen);
+    return seen;
+  };
+  const hasMessage = (from: string, to: string): boolean =>
+    [...withParts(from)].some((first) => [...withParts(to)].some((second) => messages.has(pair(first, second))));
   for (const doc of project.design) {
     for (const block of doc.blocks.filter((item) => item.language === 'mermaid')) {
-      const type = block.lines.find((line) => line.trim() !== '')?.trim() ?? '';
+      const type = typeLine(block.lines);
       const section = doc === main ? sectionOf(doc, block.line) : '5';
       if (/^(flowchart|graph)\b/.test(type) && ['3', '4', '5'].includes(section)) {
         const chart = flowchart(block.lines);
         for (const element of chart.elements) elements.add(element);
+        for (const [group, names] of chart.parts) parts.set(group, new Set<string>([...(parts.get(group) ?? []), ...names]));
         if (section === '5') continue;
         for (const relation of chart.relations) {
           if (!relation.utility && relation.from !== relation.to) relations.push({ from: relation.from, to: relation.to, line: block.line + relation.line });
@@ -348,7 +361,7 @@ function checkPaths(project: Project): void {
     }
   }
   for (const relation of relations) {
-    if (!messages.has(pair(relation.from, relation.to))) {
+    if (!hasMessage(relation.from, relation.to)) {
       report(project, main.file, relation.line, 'error', 'paths', `the relation "${relation.from}" – "${relation.to}" has no message in section 7 or 2`);
     }
   }
@@ -358,51 +371,73 @@ function checkPaths(project: Project): void {
 
 const EMPTY_CELL = /^[—–-]?$/;
 
-function checkTraceFiles(project: Project, root: string): void {
+/** The path or the name in a table cell: the text of its first code span, or the cell without Markdown marks. */
+function named(cell: string): string {
+  return /`([^`]+)`/.exec(cell)?.[1].trim() ?? plain(cell);
+}
+
+/** The folder of the project, then the root of its repository if that is a different folder. */
+function roots(sdd: string): string[] {
+  const project = dirname(resolve(sdd));
+  for (let folder = project; ; folder = dirname(folder)) {
+    if (existsSync(join(folder, '.git'))) return folder === project ? [project] : [project, folder];
+    if (dirname(folder) === folder) return [project];
+  }
+}
+
+/** The file of a path that starts at one of the folders. `null` if no folder has it. */
+function locate(folders: string[], path: string): string | null {
+  return folders.map((folder) => join(folder, path)).find((file) => existsSync(file)) ?? null;
+}
+
+function checkTraceFiles(project: Project, folders: string[]): void {
   const trace = project.docs.get('TRACE');
   const requirements = trace ? table(trace, (heading) => /Requirements$/.test(heading.text)) : null;
   if (!trace || !requirements) return;
   for (const row of requirements.rows) {
-    const module = plain(row.cells[3] ?? '');
-    const name = plain(row.cells[4] ?? '');
-    if (!EMPTY_CELL.test(module) && !existsSync(join(root, module))) {
+    const module = named(row.cells[3] ?? '');
+    const name = named(row.cells[4] ?? '');
+    if (!EMPTY_CELL.test(module) && locate(folders, module) === null) {
       report(project, trace.file, row.line, 'error', 'files', `the module ${module} does not exist`);
     }
     if (!EMPTY_CELL.test(name)) report(project, trace.file, row.line, 'verify', 'files', `check that ${name} holds ${plain(row.cells[0] ?? '')}`);
   }
 }
 
-function checkTestFiles(project: Project, root: string): void {
+function checkTestFiles(project: Project, folders: string[]): void {
   const stp = project.docs.get('STP');
   if (!stp) return;
   for (const row of wholeDocument(stp)) {
     const test = plain(row.cells[0] ?? '');
     if (test === '' || /^M-\d+$/.test(test) || idsIn(test).some((id) => id === test)) continue;
-    const [path, ...names] = test.split('::');
+    const [path, ...names] = named(row.cells[0] ?? '').split('::');
     if (names.length === 0) {
       if (path.includes('/') && /\.[A-Za-z0-9]+$/.test(path)) {
-        if (!path.includes('*') && !existsSync(join(root, path))) report(project, stp.file, row.line, 'error', 'files', `the test file ${path} does not exist`);
+        if (!path.includes('*') && locate(folders, path) === null) report(project, stp.file, row.line, 'error', 'files', `the test file ${path} does not exist`);
       } else if (sectionOf(stp, row.line) !== '7') {
         report(project, stp.file, row.line, 'verify', 'files', `the row gives no file for the test ${test}`);
       }
       continue;
     }
     if (path.includes('*')) continue;
-    if (!existsSync(join(root, path))) {
+    const file = locate(folders, path);
+    if (file === null) {
       report(project, stp.file, row.line, 'error', 'files', `the test file ${path} does not exist`);
       continue;
     }
-    const name = /^[^\s[(]+/.exec(names[names.length - 1].trim())?.[0] ?? '';
-    if (name !== '' && !readFileSync(join(root, path), 'utf-8').includes(name)) {
+    const name = names[names.length - 1].replace(/[[(].*$/, '').trim();
+    const parts = name.split(/\s+[/>]\s+/).filter((part) => part !== '');
+    const text = statSync(file).isFile() ? readFileSync(file, 'utf-8') : null;
+    if (text !== null && parts.some((part) => !text.includes(part))) {
       report(project, stp.file, row.line, 'verify', 'files', `the tool did not find the test ${name} in ${path}`);
     }
   }
 }
 
 function checkFiles(project: Project): void {
-  const root = dirname(resolve(project.sdd));
-  checkTraceFiles(project, root);
-  checkTestFiles(project, root);
+  const folders = roots(project.sdd);
+  checkTraceFiles(project, folders);
+  checkTestFiles(project, folders);
   for (const [id, definition] of project.defined) {
     if (!/-OI-\d+$/.test(id)) continue;
     const line = definition.doc.lines[definition.line - 1];

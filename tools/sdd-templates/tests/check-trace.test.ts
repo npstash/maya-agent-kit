@@ -293,7 +293,15 @@ test('the templates without the guide blocks have the skeleton of the templates'
     files[`sdd/${file}`] = readFileSync(join(templates, file), 'utf-8').replace(/<!-- guide -->[\s\S]*?<!-- \/guide -->\n?/g, '');
   }
   delete files['sdd/ADR.md'];
-  assert.deepEqual(errors(findings('templates', files), 'skeleton'), []);
+  const found = findings('templates', files);
+  assert.deepEqual(errors(found, 'skeleton'), []);
+  assert.deepEqual(errors(found).sort(), [
+    'no row of STP.md names QAS-001',
+    'no row of STP.md names REQ-001',
+    'no row of STP.md names REQ-002',
+    'no row of STP.md names REQ-003',
+    'the module [path] does not exist',
+  ]);
 });
 
 test('skeleton: a guide block, a missing version line and wrong sections are errors', () => {
@@ -353,8 +361,8 @@ test('maps: an entry that a map does not name is an error', () => {
     'S-01 is not in the story map',
     'UI-01 is in no row of the story map of SRS.md',
     'no architecture choice names QAS-001',
-    'no row names QAS-001',
-    'no row names REQ-002',
+    'no row of STP.md names QAS-001',
+    'no row of STP.md names REQ-002',
     'the constraint map names section 12.4; DESIGN.md has no such section',
   ]);
 });
@@ -416,4 +424,143 @@ test('the exit code is 0 without an error, 1 with an error and 2 without a folde
   assert.equal(bad.status, 1);
   assert.match(bad.output, /ADL\.md:\d+: error: the section "Log" of the template is missing\n/);
   assert.equal(run([]).status, 2);
+});
+
+function relations(lines: string[]): string[] {
+  return flowchart(lines).relations.map((relation) => `${relation.from}>${relation.to}`);
+}
+
+test('the flowchart reader reads an arrow text with no space and a text in quotes', () => {
+  assert.deepEqual(relations(['flowchart TD', '    A--reads-->B', '    B --two words--> C', '    C -- "a -- b" --> D', '    D -.dots.-> E', '    E ==thick==> F']), [
+    'a>b',
+    'b>c',
+    'c>d',
+    'd>e',
+    'e>f',
+  ]);
+  assert.deepEqual(relations(['flowchart TD', '    A --> B --> C', '    C --o D --x E', '    E -.-> F -.-> G', '    G ==> H ==> I']), [
+    'a>b',
+    'b>c',
+    'c>d',
+    'd>e',
+    'e>f',
+    'f>g',
+    'g>h',
+    'h>i',
+  ]);
+});
+
+test('the flowchart reader reads a node ID with a hyphen and a node ID that starts with a keyword', () => {
+  const chart = flowchart(['flowchart TD', '    web-app[Web app] --> api-1[API]', '    graphql[GraphQL] --> endpoint[End point]', '    subgraph back-end[Back end]', '        api-1', '    end']);
+  assert.deepEqual(
+    chart.relations.map((relation) => `${relation.from}>${relation.to}`),
+    ['web app>api', 'graphql>end point'],
+  );
+  assert.deepEqual(chart.elements, ['web app', 'api', 'graphql', 'end point', 'back end']);
+});
+
+test('the flowchart reader reads arrows with two heads and statements after a semicolon', () => {
+  assert.deepEqual(relations(['flowchart TD;', '    A o--o B', '    B x--x C', '    C <--> D; D --> E;', '    E <-- text --> F']), ['a>b', 'b>c', 'c>d', 'd>e', 'e>f']);
+});
+
+test('the flowchart reader skips the front matter and gives the parts of each subgraph', () => {
+  const chart = flowchart(['---', 'title: Containers', '---', 'flowchart TD', '    U[User] --> W', '    subgraph S[Shop]', '        W[Web app] --> A[API]', '        subgraph B[Back end]', '            A', '        end', '    end']);
+  assert.deepEqual(chart.elements, ['user', 'web app', 'shop', 'api', 'back end']);
+  assert.deepEqual([...chart.parts.entries()], [
+    ['shop', ['web app', 'api', 'back end']],
+    ['back end', ['api']],
+  ]);
+});
+
+test('the sequence reader reads statements after a semicolon', () => {
+  const diagram = sequence(['sequenceDiagram', '    A->>B: one; B->>C: two']);
+  assert.deepEqual(diagram.messages.map((message) => `${message.from}>${message.to}`), ['a>b', 'b>c']);
+});
+
+test('paths: a diagram that starts with front matter or with a directive is read', () => {
+  const found = findings(
+    'paths-front',
+    changed('sdd/DESIGN.md', (text) =>
+      text
+        .replace('flowchart TD\n    U[User] -->|HTTPS| A', '%%{init: {"theme": "base"}}%%\nflowchart TD\n    U[User] -->|HTTPS| A\n    A -->|SMTP| E[Email]')
+        .replace('sequenceDiagram\n', '---\ntitle: Order\n---\nsequenceDiagram\n'),
+    ),
+  );
+  assert.deepEqual(errors(found, 'paths'), ['the relation "api" – "email" has no message in section 7 or 2']);
+});
+
+test('paths: a message of an element inside a subgraph counts for the subgraph', () => {
+  const found = findings(
+    'paths-boundary',
+    changed('sdd/DESIGN.md', (text) => text.replace('    U->>Shop: order\n', '')),
+  );
+  assert.deepEqual(errors(found, 'paths'), []);
+  const none = findings(
+    'paths-boundary-none',
+    changed('sdd/DESIGN.md', (text) => text.replace('    U->>Shop: order\n', '').replace('    U->>API: POST /orders\n', '').replace('    API-->>U: 201\n', '')),
+  );
+  assert.deepEqual(errors(none, 'paths'), [
+    'the relation "user" – "shop" has no message in section 7 or 2',
+    'the relation "user" – "api" has no message in section 7 or 2',
+  ]);
+});
+
+test('ids: a colon after the ID of a definition is accepted', () => {
+  const files = shop();
+  files['sdd/PRD.md'] = files['sdd/PRD.md'].replace('- **D-01** — Low', '- **D-01:** Low').replace('### S-01 — Order', '### S-01: Order');
+  assert.deepEqual(errors(findings('ids-colon', files)), []);
+});
+
+test('maps: a requirement that no row of STP names is an error at its definition', () => {
+  const found = findings(
+    'maps-stp',
+    changed('sdd/STP.md', (text) => text.replace('Lists the orders. | REQ-002 |', 'Lists the orders. | internal |')),
+  );
+  const finding = found.find((item) => item.kind === 'error');
+  assert.equal(finding?.text, 'no row of STP.md names REQ-002');
+  assert.match(finding.file, /SRS\.md$/);
+  assert.equal(finding.line, 13);
+});
+
+test('files: a path from the root of the repository, a folder as a test file and a test name with spaces and a suite', () => {
+  const files: Files = { '.git': 'gitdir: none\n', 'app/tests/orders.test.ts': "describe('orders', () => {\n  test('an order is saved', () => {});\n});\n" };
+  for (const [path, text] of Object.entries(shop())) files[`app/${path}`] = text;
+  files['app/sdd/TRACE.md'] = files['app/sdd/TRACE.md'].replace('src/orders.py', 'app/src/orders.py');
+  files['app/sdd/STP.md'] = files['app/sdd/STP.md']
+    .replace('tests/test_orders.py::test_save', 'app/tests/test_orders.py::test_save[first]')
+    .replace('tests/test_orders.py::test_list', 'tests/orders.test.ts::orders / an order is saved')
+    .replace('tests/test_orders.py::test_fast', 'tests::test_fast')
+    .replace('| M-01 |', '| `tests/orders.test.ts::orders / an order is lost` | Loses an order. | REQ-001 |\n| M-01 |');
+  const folder = join(root, '.local_assets', 'tests', 'trace', 'files-root');
+  findings('files-root', files);
+  const found = check(join(folder, 'app', 'sdd'), templates);
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(
+    found.filter((finding) => finding.group === 'files' && /the test/.test(finding.text)).map((finding) => finding.text),
+    ['the tool did not find the test orders / an order is lost in tests/orders.test.ts'],
+  );
+});
+
+test('a project with Windows line ends, a design file and an ADR gives the same findings', () => {
+  const files = shop();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace(
+    '## 5. Components (C4 level 3)\n',
+    '## 5. Components (C4 level 3)\n\n### 5.1 API\n\nSee [API](design/api.md).\n',
+  ).replace('    API->>Database: insert\n', '    API->>Router: route\n    Router->>Database: insert\n');
+  files['sdd/design/api.md'] = '# API\n\n```mermaid\nflowchart TD\n    subgraph A[API]\n        R[Router] --> O[Orders]\n    end\n    O -->|SQL| D[(Database)]\n```\n\nThe router obeys AC-02.\n';
+  files['sdd/adr/ADR-20260101-cache.md'] = '# ADR-20260101-cache — Cache\n\n- SDD template version: 2\n\n## Context\n';
+  for (const path of Object.keys(files)) files[path] = files[path].replaceAll('\n', '\r\n');
+  const found = findings('windows', files);
+  assert.deepEqual(errors(found), ['AC-02 is not defined in DESIGN.md']);
+  assert.equal(found.filter((finding) => finding.kind === 'verify').length, 3);
+});
+
+test('an empty document and an empty folder give errors and no exception', () => {
+  const files: Files = {};
+  for (const name of ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP', 'STR', 'ADL']) files[`sdd/${name}.md`] = '';
+  assert.ok(errors(findings('empty-documents', files), 'skeleton').length > 8);
+  assert.deepEqual(
+    errors(findings('empty-folder', { 'sdd/notes.txt': '' })),
+    ['the document is missing', 'the document is missing', 'the document is missing', 'the document is missing'],
+  );
 });

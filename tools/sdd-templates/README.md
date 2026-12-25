@@ -27,14 +27,18 @@ A project without `SRS.md` is the service variant. The check then skips the docu
 | skeleton | A document of the variant is missing. A guide block of the template is in a document. The line of the template version is missing. A top-level section of the template is missing, is not at its place, or the template does not have it. |
 | ids | An ID has two definitions. A document names an ID that the document of the ID does not define. |
 | maps | The story map does not name a story, a requirement or a UI entry. The PRD map does not name a story, a driver, a constraint or a scenario. The constraint map does not name a constraint, or it names a section that does not exist. A scenario has no architecture choice, or a choice has no scenario. TRACE does not name a requirement or a UI entry. No row of STP names a requirement or a scenario. |
-| paths | A relation of the diagrams of DESIGN sections 3 and 4 has no message between the same two elements in a sequence diagram of section 7 or 2. A participant of such a sequence diagram does not have the name of an element of sections 3 to 5. A relation to a node of the class `utility` needs no message. |
-| files | A module of TRACE or a test file of STP does not exist. |
+| paths | A relation of the diagrams of DESIGN sections 3 and 4 has no message between the same two elements in a sequence diagram of section 7 or 2. A participant of such a sequence diagram does not have the name of an element of sections 3 to 5. A relation to a node of the class `utility` needs no message. A message of an element inside a subgraph counts for the subgraph. |
+| files | A module of TRACE or a test file of STP does not exist. A path starts at the folder of the project or at the root of the repository. |
 
 The verify lines are: a section number in the constraint map, a class or an interface in TRACE, a test of STP whose name is
 not in its file or that has no file, and an open issue with a GitHub issue.
 
 The check compares names without case and reads only the first line of a diagram label. It does not read the ADRs, the ADL and
-STR for IDs. It does not check the names of the containers and the components in TRACE.
+STR for IDs. It does not check the names of the containers and the components in TRACE. It does not read a node of a diagram
+with the form `A@{ ... }`.
+
+A copy of the templates without the guide blocks gives errors only for its placeholders: the module `[path]` of TRACE and the
+rows of STP, which name no requirement and no scenario.
 
 ## Templates
 

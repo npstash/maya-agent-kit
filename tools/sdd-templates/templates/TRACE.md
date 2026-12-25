@@ -18,6 +18,8 @@ The place of each requirement in the design and in the code. The only purpose of
 | --- | --- | --- | --- | --- |
 | REQ-001 | [container] | [component] | — | — |
 | REQ-002 | [container] | [component] | `[path]` | `[name]` |
+| REQ-003 | [container] | — | — | — |
+| UI-01 | [container] | [component] | — | — |
 
 ## 2. Open issues
 
