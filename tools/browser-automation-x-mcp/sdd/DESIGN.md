@@ -499,6 +499,7 @@ with the recorder:
 | `@modelcontextprotocol/sdk` 1.32.2 | Server process | MCP server and client |
 | `tldts` 7.4.18 | Server process | Root domain of a host (Public Suffix List) |
 | `typescript`, `@types/node`, `eslint`, `typescript-eslint` (dev, pinned) | Tests | Type check and lint |
+| `c8` (dev, pinned) | Tests | Line coverage of the tests |
 | Chromium (downloaded) | Chromium | Browser |
 | `ldd`, `apt-get`, `apt-cache`, `dpkg-deb` (Ubuntu base) | Launcher | Missing libraries, no root |
 | `curl`, `tar`, `sha256sum` / `shasum` | Launcher | Download of Node.js |
@@ -510,6 +511,10 @@ with the recorder:
 `run.sh test` runs all phases. `run.sh test <phase>` runs one phase. A failure does not stop the
 run. A passed test gives a short summary. A failed test gives its full output. Only this command
 installs the dev packages. [STP.md](STP.md) lists each test.
+
+The run measures the line coverage of `src/`, `playwright/src/` and `plugins/`, in the phases after the
+static analysis. The report is in `.local_assets/coverage/`: `index.html` and `coverage-summary.json`. The
+measurement does not see the page code: the code that runs in the browser.
 
 | Phase | Folder |
 | --- | --- |

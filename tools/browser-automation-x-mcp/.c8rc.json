@@ -1,0 +1,6 @@
+{
+  "all": true,
+  "include": ["src/**", "playwright/src/**", "plugins/**"],
+  "extension": [".ts"],
+  "reporter": ["html", "json-summary", "text-summary"]
+}

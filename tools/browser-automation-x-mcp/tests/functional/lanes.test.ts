@@ -250,6 +250,28 @@ describe('lanes', () => {
       await closeAll();
     }
   });
+
+  test('masks the values of secret headers in a file of the call', async () => {
+    const lane = await open();
+    const name = `lanes-headers-${process.pid}.txt`;
+    const file = path.join(outputDir(TOOL_DIR), name);
+    try {
+      await inLane(lane, 'browser_navigate', { url: `${site.url}/` });
+      await inLane(lane, 'browser_evaluate', { function: `async () => { await fetch('/index.html', { headers: { Authorization: 'Bearer Secret-Token-43' } }); return true; }` });
+      const list = await inLane(lane, 'browser_network_requests', {});
+      const index = list.text.match(/^(\d+)\. .*index\.html/m)?.[1] ?? list.text.match(/\[(\d+)\].*index\.html/)?.[1];
+      assert.ok(index, list.text);
+      const saved = await inLane(lane, 'browser_network_request', { index: Number(index), filename: name });
+      assert.ok(!saved.isError, saved.text);
+      const text = fs.readFileSync(file, 'utf8');
+      assert.match(text, /authorization: \*\*\*/i);
+      assert.doesNotMatch(text, /Secret-Token-43/);
+      assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'mask_file'));
+    } finally {
+      fs.rmSync(file, { force: true });
+      await closeAll();
+    }
+  });
 });
 
 describe('lane process', () => {

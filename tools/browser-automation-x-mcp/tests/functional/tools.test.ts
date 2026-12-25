@@ -179,3 +179,50 @@ describe('logging of secrets', () => {
     assert.ok(log.includes(secret));
   });
 });
+
+describe('debug log', () => {
+  test('BROWSER_AUTOMATION_X_MCP_LOG_LEVEL=debug writes the result text into the JSON log only', async () => {
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'debug-log', env: { BROWSER_AUTOMATION_X_MCP_LOG_LEVEL: 'debug' } });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+    } finally {
+      await mcp.close();
+      await site.close();
+    }
+    const entry = readLog(mcp.logFile).find((line) => line.event === 'tool_result_text' && line.tool === 'browser_navigate');
+    assert.match(String(entry?.text), /Page Title: Fixture home/);
+    assert.equal(entry?.truncated, false);
+    assert.doesNotMatch(fs.readFileSync(mcp.textLogFile, 'utf8'), /tool_result_text/);
+  });
+});
+
+describe('shutdown', () => {
+  function running(pid: number): boolean {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  test('SIGTERM closes the lanes and stops the server', async () => {
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'sigterm' });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      const pid = Number(path.basename(mcp.logFile).match(/_(\d+)\.log\.json$/)?.[1]);
+      assert.ok(pid > 0, mcp.logFile);
+      process.kill(pid, 'SIGTERM');
+      for (let i = 0; i < 100 && running(pid); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.ok(!running(pid), 'the server stops');
+      const log = readLog(mcp.logFile);
+      assert.ok(log.some((entry) => entry.event === 'shutdown' && entry.reason === 'SIGTERM'));
+      assert.ok(log.some((entry) => entry.event === 'lane_closed' && entry.reason === 'SIGTERM'));
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
+});
