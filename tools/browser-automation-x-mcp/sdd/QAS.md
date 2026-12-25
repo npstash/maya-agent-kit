@@ -46,7 +46,7 @@ Quality attribute scenarios in the ADD (SEI) format. The containers and componen
 - **Response measure:** The browser shows `about:blank` after the call, in 100 % of the cases;
   no further tool call runs on the denied page
 - **Related ADR:** —
-- **Verification (test):** `tests/functional/policy.test.ts`, "host access"
+- **Verification (test):** `tests/functional/policy.test.ts`, "host lists"
 
 ## QAS-004 — A disabled tool does not run
 
