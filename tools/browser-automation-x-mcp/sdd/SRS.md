@@ -40,9 +40,9 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
 
 - **Trigger:** The client closes the connection, or the server gets SIGINT or SIGTERM.
 - **Basic Flow:** The server shall close each open lane as REQ-063 says.
-- **Exception Flow:** A lane is not closed SHUTDOWN_TIMEOUT (1500 ms) after a signal → the server
-  shall stop each Chromium and Xvfb, log `shutdown_timeout` and stop. It does not save the storage
-  state of that lane.
+- **Exception Flow:** A lane is not closed SHUTDOWN_TIMEOUT (1500 ms) after the trigger → the server
+  shall stop each Chromium and Xvfb, log `shutdown_timeout` and stop with the exit code 1. It does
+  not save the storage state of that lane.
 - **Post-condition:** The storage-state file has the logins of each lane (REQ-064).
 
 #### REQ-005 — Texts for the client
@@ -804,7 +804,7 @@ The ask provider is removed.
 | APPROVAL_TIMEOUT | 15000 | ms | — | Maximum time of one approval of an approval plugin |
 | TOOL_TIMEOUT | 600000 | ms | — | Maximum time of one call without progress |
 | TOOL_SWITCH_CHECK | 2000 | ms | — | Interval of the check of the tool switches in `server.json` |
-| SHUTDOWN_TIMEOUT | 1500 | ms | — | Maximum time from a signal until the server stops |
+| SHUTDOWN_TIMEOUT | 1500 | ms | — | Maximum time from the start of the shutdown until the server stops |
 | NODE_VERSION | v24.22.1 | — | `NODE_VERSION` in `run.sh` | Pinned Node.js runtime |
 | RENDER_MODE | DEFAULT | — | `RENDER_MODE` | `DEFAULT`, `HEADED`, `HEADED_INVISIBLE` or `HEADLESS` (REQ-015) |
 | BROWSER | chromium | — | — | The only browser |

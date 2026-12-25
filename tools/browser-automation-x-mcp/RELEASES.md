@@ -4,6 +4,7 @@
 
 ### Bug fixes
 - The logins of the open lanes stay when the server stops by SIGTERM or SIGINT (REQ-003).
+- The server stops when the client closes the connection and a page hangs (REQ-003).
 
 ## 0.1.2 — 2026-12-22 — a2259323123f
 

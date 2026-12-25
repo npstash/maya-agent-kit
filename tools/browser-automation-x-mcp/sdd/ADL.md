@@ -204,4 +204,4 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261219-01 Nestor 9f99569681ab The form fill gives a read-only target field the focus and waits for the page; if the field stays read-only, the fill makes it editable
 - 20261219-02 Nestor 9f99569681ab A fill that ends with an error counts as the one fill of its host and keys on the page; no retry
 - 20261222-01 Nestor a2259323123f The vault provider runs the command creds of the apt package maya-creds from PATH; this changes 20261211-01
-- 20261225-01 Fable-5.2 40c10b2e1ca8 After SIGINT or SIGTERM the server stops at the latest after SHUTDOWN_TIMEOUT, also when a lane does not close; it then stops Chromium and Xvfb without a save of the storage state
+- 20261225-01 Nestor 40c10b2e1ca8 After the client closes the connection, or after SIGINT or SIGTERM, the server stops at the latest after SHUTDOWN_TIMEOUT, also when a lane does not close; it then stops Chromium and Xvfb without a save of the storage state of that lane, and stops with the exit code 1

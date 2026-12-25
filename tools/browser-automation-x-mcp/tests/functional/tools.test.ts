@@ -296,6 +296,30 @@ describe('shutdown', () => {
     }
   });
 
+  test('a closed input stream stops the server and Chromium when a lane does not close', async () => {
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'stdin-hang' });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      await evaluate(mcp.client, `() => { setTimeout(() => { for (;;) {} }, 1000); return true; }`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      const pid = serverPid(mcp);
+      const logFile = mcp.logFile;
+      assert.ok(chromiumOf(pid).length > 0, 'the lane has Chromium processes');
+
+      // The client closes the input stream. It sends a signal only if the server stays.
+      await mcp.close();
+      assert.ok(await waitUntil(() => !running(pid)), 'the server stops');
+      assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
+      const log = readLog(logFile);
+      assert.deepEqual(log.filter((entry) => entry.event === 'shutdown_timeout').map((entry) => entry.reason), ['stdin closed']);
+      assert.ok(!log.some((entry) => entry.event === 'lane_closed'));
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
+
   test('SIGTERM closes the lanes and stops the server', async () => {
     const site = await startSite();
     const mcp = await startServerClient({ name: 'sigterm' });

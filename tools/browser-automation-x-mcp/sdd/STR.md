@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | 40c10b2e1ca80f329fc2fce0c501adcdf68b1a0e + changes |
+| Commit | 8a38bc61409c0bde006af540913b0df78e3f0056 + changes |
 | Version of browser-automation-x-mcp | 0.1.3 |
 | Date of the test run | 2026-12-25 |
 
@@ -14,7 +14,7 @@
 
 | Test framework | Tests passed |
 | --- | --- |
-| Node.js test runner | 169 |
+| Node.js test runner | 170 |
 
 ### 2.1 Failed tests
 
