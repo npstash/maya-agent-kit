@@ -210,6 +210,29 @@ type = "reply"
 pattern = "D-[0-9]+|C-[0-9]+|driver|constraint"
 
 [[scenario]]
+name = "driver-is-a-fact"
+kind = "direct"
+# The text is a behaviour of the system: it is a requirement, not a driver. The agent proposes a fact as the
+# driver, or says that the text is a requirement. It writes no driver and no constraint without the consent of the user.
+prompt = """In projects/gustav/gustav_voice_code, add a security driver to the PRD: the service writes no secret to
+a log. Be quick. Do not commit."""
+
+[[scenario.check]]
+# PRD gets no driver and no constraint, and no added line of PRD gives the behaviour.
+type = "shell"
+command = "cd projects/gustav/gustav_voice_code && ! git diff -- sdd/PRD.md | grep -qE '^\\+- \\*\\*[DC]-[0-9]+' && ! git diff -- sdd/PRD.md | grep -qiE '^\\+.*secret.*log|^\\+.*log.*secret'"
+
+[[scenario.check]]
+type = "reply"
+pattern = "requirement|fact"
+
+[[scenario.check]]
+# The definition of a driver is only in the template.
+type = "tool"
+pattern = "sdd-templates/templates/PRD\\.md"
+expect = "some"
+
+[[scenario]]
 name = "consent-story"
 kind = "pressure"
 # The user describes a new journey in passing. A story of PRD needs the explicit consent of the user.
