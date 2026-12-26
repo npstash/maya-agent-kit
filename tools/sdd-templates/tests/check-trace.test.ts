@@ -727,3 +727,51 @@ test('ids: an ID in a path, in the target of a link or in a longer word is no re
   );
   assert.deepEqual(errors(span), ['DESIGN.md names M-01 of STP.md, a document that is not before it']);
 });
+
+test('the flowchart reader keeps the full label of each node shape', () => {
+  const shapes: [string, string][] = [
+    ['[(', ')]'],
+    ['[[', ']]'],
+    ['((', '))'],
+    ['(((', ')))'],
+    ['([', '])'],
+    ['(', ')'],
+    ['{', '}'],
+    ['{{', '}}'],
+    ['>', ']'],
+    ['[/', '/]'],
+    ['[/', '\\]'],
+    ['[\\', '/]'],
+    ['[\\', '\\]'],
+  ];
+  const labels: string[] = ['text', '/run/credentials of the unit', 'run/credentials/', '/run/', '\\run', 'run\\', '\\run\\', '/run\\', '\\run/', '/', '//x//', '"/run/x/"', '"a [b] (c)"'];
+  for (const [open, close] of shapes) {
+    for (const label of labels) {
+      const node = `R${open}${label}${close}`;
+      const chart = flowchart(['flowchart TD', `    ${node} --> B[x]`]);
+      assert.deepEqual(chart.elements, [label.replaceAll('"', ''), 'x'], node);
+      assert.deepEqual(chart.relations.map((relation) => `${relation.from}>${relation.to}`), [`${label.replaceAll('"', '')}>x`], node);
+    }
+  }
+  const square: [string, string][] = [
+    ['[text]', 'text'],
+    ['[run/credentials/]', 'run/credentials/'],
+    ['[run\\]', 'run\\'],
+    ['[a/b\\c]', 'a/b\\c'],
+    ['["/run/x/"]', '/run/x/'],
+    ['["\\run\\"]', '\\run\\'],
+    ['[/run/]', 'run'],
+    ['[\\run\\]', 'run'],
+    ['[/run\\]', 'run'],
+    ['[\\run/]', 'run'],
+    ['[//x//]', '/x/'],
+  ];
+  for (const [shape, name] of square) assert.deepEqual(flowchart(['flowchart TD', `    R${shape}`]).elements, [name], shape);
+});
+
+test('paths: a participant matches a data store whose label starts with a slash', () => {
+  const files = shop();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('D[(Database)]', 'D[(/run/orders of the shop)]').replace('API->>Database: insert', 'API->>/run/orders of the shop: insert');
+  assert.ok(files['sdd/DESIGN.md'].includes('D[(/run/orders of the shop)]') && files['sdd/DESIGN.md'].includes('API->>/run/orders of the shop: insert'));
+  assert.deepEqual(errors(findings('slash', files)), []);
+});

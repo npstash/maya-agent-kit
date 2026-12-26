@@ -79,6 +79,31 @@ function shapeEnd(text: string, at: number): number {
   return -1;
 }
 
+// The marks that open a node shape, each with the marks that close it. A longer mark is before a shorter one with the same start.
+const SHAPES: { open: string; close: string[] }[] = [
+  { open: '(((', close: [')))'] },
+  { open: '((', close: ['))'] },
+  { open: '([', close: ['])'] },
+  { open: '(', close: [')'] },
+  { open: '[[', close: [']]'] },
+  { open: '[(', close: [')]'] },
+  { open: '[/', close: ['/]', '\\]'] },
+  { open: '[\\', close: ['/]', '\\]'] },
+  { open: '[', close: [']'] },
+  { open: '{{', close: ['}}'] },
+  { open: '{', close: ['}'] },
+  { open: '>', close: [']'] },
+];
+
+// The label of a node shape: the text without the marks of the shape. A slash that is no mark of the shape stays in the label.
+function shapeLabel(shape: string): string {
+  for (const { open, close } of SHAPES) {
+    const end = close.find((mark) => shape.endsWith(mark));
+    if (shape.startsWith(open) && end !== undefined && shape.length >= open.length + end.length) return shape.slice(open.length, shape.length - end.length);
+  }
+  return shape.slice(1, -1);
+}
+
 function readNode(text: string, at: number): Node | null {
   const start = /^\s*([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)/.exec(text.slice(at));
   if (!start) return null;
@@ -87,7 +112,7 @@ function readNode(text: string, at: number): Node | null {
   if (end < text.length && '[({>'.includes(text[end])) {
     const close = shapeEnd(text, end);
     if (close < 0) return null;
-    label = text.slice(end, close).replace(/^[[({>/\\]+/, '').replace(/[\])}/\\]+$/, '');
+    label = shapeLabel(text.slice(end, close));
     end = close;
   }
   const cls = /^:::([A-Za-z0-9_-]+)/.exec(text.slice(end));
