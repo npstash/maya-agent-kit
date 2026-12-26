@@ -1,4 +1,4 @@
-// The API of a match-strategy (REQ-031c of sdd/SRS.md): it pairs the hint of a field with a key.
+// The API of a match-strategy: it pairs the hint of a field with a key.
 import type { PageInfo, Plugin } from './plugin.ts';
 
 // A field without a key.

@@ -4,7 +4,7 @@ import type { PageCode } from './run-code.ts';
 
 // The loop guard and the login clicks of the form fill in one lane.
 export interface FillState {
-  // The fills since the page left the classified fields: "<host>\n<keys>" (REQ-038).
+  // The fills since the page left the classified fields: "<host>\n<keys>".
   readonly attempts: Set<string>;
   // The fills that came again: logged one time.
   readonly failed: Set<string>;

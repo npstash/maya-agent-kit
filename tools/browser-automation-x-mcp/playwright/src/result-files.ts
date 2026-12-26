@@ -1,4 +1,4 @@
-// Result files (REQ-014b, REQ-014c and REQ-014d of sdd/SRS.md): a snapshot and a long result go into
+// Result files: a snapshot and a long result go into
 // a file. The agent gets the path and the size, and reads the file as its task needs.
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import fs from 'node:fs';

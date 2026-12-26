@@ -1,4 +1,4 @@
-// Dom-classifier "discovery" (REQ-039b of sdd/SRS.md): the forms and the login links that the
+// Dom-classifier "discovery": the forms and the login links that the
 // discovery file has for the page. The page-script "discovery" writes the file.
 //
 //   "config": { "file": "<discovery file in the config folder>" }

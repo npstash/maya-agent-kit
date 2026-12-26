@@ -1,4 +1,4 @@
-// Result files: REQ-014c and REQ-014d of sdd/SRS.md.
+// Result files.
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

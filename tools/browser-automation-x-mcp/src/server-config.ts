@@ -1,7 +1,7 @@
-// server.json in the config folder: how the server works (REQ-019, REQ-031 of sdd/SRS.md).
+// server.json in the config folder: how the server works.
 //
 //   {
-//     "recordHosts": false,                         record the opened hosts in hosts.json (REQ-042)
+//     "recordHosts": false,                         record the opened hosts in hosts.json
 //     "plugins": {                                  the plugin instances of each category, in order
 //       "key-value-source": [
 //         { "name": "vault-main", "plugin": "vault", "description": "...", "enabled": true, "mask": true,
@@ -69,9 +69,9 @@ export interface ServerConfig {
   readonly file: string;
   // The content of the file, read again if it changed.
   data(): ServerConfigData;
-  // The plugin instances, by category (REQ-031).
+  // The plugin instances, by category.
   plugins(): PluginEntries;
-  // True if the server records the opened hosts (RECORD_HOSTS, REQ-042).
+  // True if the server records the opened hosts.
   recordHosts(): boolean;
   // Write the tools: the other keys of the file stay.
   writeTools(tools: Record<string, ToolEntry>): void;
@@ -204,7 +204,7 @@ function emptyPlugins(): PluginEntries {
   return { 'key-value-source': [], 'dom-classifier': [], 'match-strategy': [], 'page-script': [] };
 }
 
-// Read "plugins" of server.json. Throw an error for an entry that is not valid (REQ-031).
+// Read "plugins" of server.json. Throw an error for an entry that is not valid.
 export function parsePlugins(file: string, raw: unknown): PluginEntries {
   if (raw === undefined) return emptyPlugins();
   if (!isJsonObject(raw)) throw new Error(`${file}: "plugins" must be an object with one array for each category`);

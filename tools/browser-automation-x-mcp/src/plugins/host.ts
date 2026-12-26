@@ -1,6 +1,6 @@
 // The plugin host: it loads the plugin instances of server.json and gives the server the values,
-// the approvals, the keys of a value and the scrub of masked values (REQ-031, REQ-031a, REQ-032,
-// REQ-036c of sdd/SRS.md). It never gives a server object or a Playwright object to a plugin.
+// the approvals, the keys of a value and the scrub of masked values. It never gives a server
+// object or a Playwright object to a plugin.
 // The client never sees a value of a masked instance ("mask": true, the default): the server
 // replaces it with MASK in each result and in each file that upstream wrote (scrub).
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
@@ -125,7 +125,7 @@ export class PluginHost implements ValueService {
     this.logger = logger;
   }
 
-  // Load the instances that are on. A missing plugin stops the server (REQ-031).
+  // Load the instances that are on. A missing plugin stops the server.
   static async load({ entries, pluginsDir, configDir, logger }: PluginHostLoad): Promise<PluginHost> {
     const context = (name: string, config: JsonObject): PluginContext => ({ name, config, configDir, logger: new InstanceLogger(logger, name) });
     const make = <P extends Plugin>(category: Category, entry: InstanceEntry): Promise<Named<P>> =>

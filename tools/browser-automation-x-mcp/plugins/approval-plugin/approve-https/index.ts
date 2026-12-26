@@ -1,4 +1,4 @@
-// Approval plugin "approve-https" (REQ-036b of sdd/SRS.md): asks an approval service.
+// Approval plugin "approve-https": asks an approval service.
 //
 //   "approval": { "plugin": "approve-https",
 //                 "config": { "address": "https://127.0.0.1:8743", "fingerprint": "<SHA-256 of the certificate>" } }

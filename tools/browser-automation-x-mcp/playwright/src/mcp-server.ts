@@ -53,13 +53,13 @@ import { cleanStaleXvfb } from './xvfb.ts';
 // Maximum time of one tool call without progress. Playwright has its own, shorter timeouts.
 const TOOL_TIMEOUT: number = 10 * 60 * 1000;
 
-// Interval of the check of the tool switches in server.json (REQ-002).
+// Interval of the check of the tool switches in server.json.
 export const TOOL_SWITCH_CHECK: number = 2000;
 
 // Maximum text in a debug log entry of a tool result.
 const DEBUG_TEXT_MAX: number = 20000;
 
-// Tools that cannot change the page: no form fill after them (J2a). browser_tabs counts only with
+// Tools that cannot change the page: no form fill after them. browser_tabs counts only with
 // "action": "list".
 const READ_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'browser_snapshot', 'browser_take_screenshot', 'browser_console_messages', 'browser_network_requests', 'browser_network_request',
@@ -226,7 +226,7 @@ export async function startServer({ configDir, logger, serverTransport, cwd = pr
       const context = lane.context;
       if (!context) return;
       await pageScripts.install(lane.id, context);
-      // The pages that the user opens are recorded too (REQ-042).
+      // The pages that the user opens are recorded too.
       if (recordHosts) {
         const watch = (page: Page): void => { page.on('load', () => { void hostPolicy.opened(page.url()); }); };
         context.pages().forEach(watch);
@@ -502,7 +502,7 @@ export class CallPipeline {
     return { name: server.getClientVersion()?.name, dialog };
   }
 
-  // Mark the elements of a call with a target before upstream runs it (REQ-031e). Only the
+  // Mark the elements of a call with a target before upstream runs it. Only the
   // page-script plugins read the marks.
   private async markCall(lane: LaneSession, name: string, args: ToolArgs | undefined): Promise<void> {
     if (this.pageScripts.empty) return;
@@ -640,7 +640,7 @@ export class CallPipeline {
   }
 
   // The page was blank at the snapshot, e.g. a page that loads itself again: wait until the page
-  // settles, then take the snapshot one more time, into the same file (REQ-014d).
+  // settles, then take the snapshot one more time, into the same file.
   private async takeSnapshotAgain(lane: LaneSession, name: string, args: ToolArgs | undefined, file: string | undefined): Promise<CallToolResult | undefined> {
     const settled = await lane.pageCode.run(settlePage, { wait: PEEK_WAIT, quiet: SETTLE_QUIET, interval: POLL_INTERVAL }).catch((error: unknown) => {
       this.logger.debug('settle_error', { tool: name, message: errorMessage(error) });

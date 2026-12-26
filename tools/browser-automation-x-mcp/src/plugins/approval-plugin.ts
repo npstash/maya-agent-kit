@@ -1,9 +1,9 @@
-// The API of an approval plugin (REQ-036c of sdd/SRS.md). It is attached to one key-value-source
+// The API of an approval plugin. It is attached to one key-value-source
 // instance ("approval" of its entry) and approves the fill of the keys of that instance.
 import type { ElicitRequestFormParams } from '@modelcontextprotocol/sdk/types.js';
 import type { Plugin } from './plugin.ts';
 
-// Maximum time of one approval, in ms (APPROVAL_TIMEOUT of sdd/SRS.md).
+// Maximum time of one approval, in ms.
 export const APPROVAL_TIMEOUT: number = 15000;
 
 // The request of one approval. It has no value and no URL.

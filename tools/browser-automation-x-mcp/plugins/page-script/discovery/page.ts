@@ -35,7 +35,7 @@ export type LinkInfo = {
 };
 
 // One message of the page code. ts: the time of the event in the browser. touched: the form fill
-// or an agent call touched the element (REQ-031e). The values of the fields go as values of the
+// or an agent call touched the element. The values of the fields go as values of the
 // message, with the selector of the field as id.
 export type RecorderMessage =
   | { action: 'fill'; ts: number; touched: boolean; field: FieldInfo }

@@ -1,4 +1,4 @@
-// Match-strategy "propagate" (REQ-039d of sdd/SRS.md): the key of a field is its hint, if a
+// Match-strategy "propagate": the key of a field is its hint, if a
 // key-value-source has this key for the page. The case has no effect.
 //
 //   "config": {}

@@ -1,4 +1,4 @@
-// Key-value-source "values" (REQ-035 of sdd/SRS.md): fixed values from its config. For values that
+// Key-value-source "values": fixed values from its config. For values that
 // are not secret, e.g. a name. The case of a key has no effect. It has the same keys on each page.
 //
 //   "config": { "values": { "<key>": "<value>" } }

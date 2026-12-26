@@ -1,6 +1,5 @@
 // The host check of the server: the access of hosts.json (see src/hosts.ts).
-// onOpened(host, page): optional; runs for each opened page of an allowed host, e.g. to record it
-// (REQ-042).
+// onOpened(host, page): optional; runs for each opened page of an allowed host, e.g. to record it.
 import type { HostTree } from '../hosts.ts';
 import { hostOfUrl } from './patterns.ts';
 

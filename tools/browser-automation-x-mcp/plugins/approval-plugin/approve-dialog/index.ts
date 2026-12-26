@@ -1,6 +1,6 @@
-// Approval plugin "approve-dialog" (REQ-036a of sdd/SRS.md): asks the user to approve a fill in a
+// Approval plugin "approve-dialog": asks the user to approve a fill in a
 // dialog of the client (MCP elicitation). Without a dialog, it refuses. The dialog shows the host,
-// the keys and the client, never a value or the URL (UI-03 of sdd/SRS.md).
+// the keys and the client, never a value or the URL.
 //
 //   "approval": { "plugin": "approve-dialog", "config": {} }
 import type { ApprovalPlugin, ApprovalRequest, Dialog } from '../../../src/plugins/approval-plugin.ts';

@@ -1,4 +1,4 @@
-// The API of a page-script plugin (REQ-031d of sdd/SRS.md): page code in each frame of each lane,
+// The API of a page-script plugin: page code in each frame of each lane,
 // and Node code beside it. The server gives the page code a channel to the Node code. The Node
 // code never gets a value of a field: the server replaces each value with its keys.
 import type { JsonValue } from '../json.ts';
@@ -22,7 +22,7 @@ export interface IdentifiedValue {
 export interface PageApi<M extends JsonValue> {
   // Send a message to the Node code of the plugin.
   send(data: M, values: readonly ValueToIdentify[]): void;
-  // True if the form fill or an agent call with a ref touched the element (REQ-031e).
+  // True if the form fill or an agent call with a ref touched the element.
   touchedByServer(element: Element): boolean;
 }
 

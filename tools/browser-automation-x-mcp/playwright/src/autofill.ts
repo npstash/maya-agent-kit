@@ -1,4 +1,4 @@
-// Form fill without the agent (REQ-030, REQ-030a, REQ-038 of sdd/SRS.md): after a call, the server
+// Form fill without the agent: after a call, the server
 // runs the dom-classifiers on the page, gets the keys of the fields from the match-strategies and
 // the values from the key-value-sources, fills the fields and runs the submit method. The agent
 // gets the page after the submit. The server has no code that finds fields: the plugins do this.
@@ -22,7 +22,7 @@ import type { ClassifierRun, PageClassification, RefField, RefSubmit } from './p
 import { classifyPage, clickRef, currentUrl, fillRefs } from './page-code.ts';
 import type { LaneSession } from './session.ts';
 
-// The note for the agent after a refused approval. It does not name the form fill (REQ-005).
+// The note for the agent after a refused approval. It does not name the form fill.
 export const REFUSED_NOTE: string = 'The user did not approve an action on this page.';
 
 // Maximum time to wait for a form field after a login click or a submit (in a login flow).
@@ -73,7 +73,7 @@ interface KeyedField {
   readonly key: string;
 }
 
-// The fields and the submit method of one fill (REQ-030 step 3).
+// The fields and the submit method of one fill.
 interface FillPlan {
   readonly fields: readonly KeyedField[];
   readonly submit: RefSubmit | undefined;
@@ -87,7 +87,7 @@ export interface AutoFillOptions {
 }
 
 // The submit method that serves the most fields with a key; on a tie, the first one. The fields of
-// the fill are the fields that it serves; without a method, all fields with a key (REQ-030).
+// the fill are the fields that it serves; without a method, all fields with a key.
 export function planFill(fields: readonly KeyedField[], submits: readonly RefSubmit[]): FillPlan {
   let best: { submit: RefSubmit; count: number } | undefined;
   for (const submit of submits) {
@@ -130,7 +130,7 @@ export class AutoFill implements FormFill {
     return runs;
   }
 
-  // The keys of the fields: each match-strategy gets only the fields without a key (REQ-031c).
+  // The keys of the fields: each match-strategy gets only the fields without a key.
   private async keysOf(fields: readonly RefField[], page: PageInfo): Promise<KeyedField[]> {
     const keys = await this.values.keys(page);
     if (!keys.length) return [];
@@ -169,7 +169,7 @@ export class AutoFill implements FormFill {
       }
 
       // In a login flow (after a login click or a submit), wait FLOW_WAIT for a field. Else wait
-      // until the page settles, a maximum of PEEK_WAIT, one time for each URL (J1d). A possible
+      // until the page settles, a maximum of PEEK_WAIT, one time for each URL. A possible
       // login click does not wait for a field.
       const host = page.host ?? '';
       const canClick = !fillState.loginClicked.has(host) && (await values.keys(page)).length > 0;
@@ -221,7 +221,7 @@ export class AutoFill implements FormFill {
       const plan = planFill(keyed, found.submits);
       const keys = [...new Set(plan.fields.map(({ key }) => key))];
 
-      // The loop guard: each fill (host and keys) one time, until the page leaves the forms (G2).
+      // The loop guard: each fill (host and keys) one time, until the page leaves the forms.
       const attempt = `${host}\n${[...keys].map((key) => key.toLowerCase()).sort().join(',')}`;
       if (fillState.attempts.has(attempt)) {
         if (!fillState.failed.has(attempt)) logger.info('fill_failed', { url: current, keys });

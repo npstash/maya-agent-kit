@@ -1,4 +1,4 @@
-// The API of a key-value-source (REQ-031a of sdd/SRS.md): keys and values for a page.
+// The API of a key-value-source: keys and values for a page.
 import type { PageInfo, Plugin } from './plugin.ts';
 
 export interface KeyValueSource extends Plugin {

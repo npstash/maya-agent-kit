@@ -1,5 +1,5 @@
 // Shared plugin code: the discovery file of the plugins dom-classifier/discovery (it reads the file)
-// and page-script/discovery (it writes the file). See REQ-039a and REQ-039b of sdd/SRS.md.
+// and page-script/discovery (it writes the file).
 //
 //   {
 //     "hosts": {

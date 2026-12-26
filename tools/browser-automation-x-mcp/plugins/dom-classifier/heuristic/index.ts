@@ -1,4 +1,4 @@
-// Dom-classifier "heuristic" (REQ-039c of sdd/SRS.md): rules about the attributes and the forms of
+// Dom-classifier "heuristic": rules about the attributes and the forms of
 // the page. No learning and no file.
 //
 //   "config": { "fields": false }

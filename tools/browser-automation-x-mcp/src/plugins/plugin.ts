@@ -1,4 +1,4 @@
-// The common API of the plugins (REQ-031 of sdd/SRS.md). A plugin is one implementation in
+// The common API of the plugins. A plugin is one implementation in
 // plugins/<category>/<plugin>/index.ts. Its default export is a class of its category. A plugin
 // instance is one entry of "plugins" in server.json.
 // A plugin gets only its context and the data of each call: no object of the server and no

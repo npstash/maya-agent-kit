@@ -4,9 +4,9 @@
 //
 // The classification runs the page code of each dom-classifier in each frame. It keeps each
 // element of the result in window.__baxRefs of its frame, by a ref "<frame>:<number>". The server
-// and the plugins get only the refs (REQ-031b).
+// and the plugins get only the refs.
 // The marks: the server sets __baxTouched on each element that the form fill or an agent call
-// with a ref touches, and on its form (REQ-031e).
+// with a ref touches, and on its form.
 import type { Page } from 'playwright-core';
 
 declare global {
@@ -17,7 +17,7 @@ declare global {
     __baxChanged?: number;
   }
   interface Element {
-    // The form fill or an agent call touched the element (REQ-031e).
+    // The form fill or an agent call touched the element.
     __baxTouched?: boolean;
   }
 }
@@ -34,7 +34,7 @@ export interface ClassifyData {
   // Maximum time to wait, in ms.
   readonly wait: number;
   // false: wait for a visible field (a login flow). true: wait until the page settles, then
-  // classify one more time (J1d).
+  // classify one more time.
   readonly settle: boolean;
   // The time without a change of the DOM after which the page is settled, in ms.
   readonly quiet: number;
@@ -267,7 +267,7 @@ export async function clickRef(page: Page, { ref, submitWait }: { ref: string; s
   return true;
 }
 
-// Page code: mark the elements of an agent call before upstream runs it (REQ-031e). A target is a
+// Page code: mark the elements of an agent call before upstream runs it. A target is a
 // ref of the snapshot (e.g. "e12", "f1e3") or a selector, as upstream resolves it. focused: mark
 // the focused element, e.g. for browser_press_key.
 export async function markTargets(page: Page, { targets, focused }: { targets: readonly string[]; focused: boolean }): Promise<void> {

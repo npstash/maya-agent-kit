@@ -1,4 +1,4 @@
-// The page-script instances in the lanes (REQ-031d of sdd/SRS.md). The server injects the page code
+// The page-script instances in the lanes. The server injects the page code
 // of each instance into each frame of each lane, with a PageApi. The page code sends its messages
 // through the binding __baxPage. The server replaces each value with its keys from the
 // key-value-sources, then gives the message to the Node code of the instance.

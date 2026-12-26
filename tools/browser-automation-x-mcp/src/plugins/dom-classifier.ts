@@ -1,4 +1,4 @@
-// The API of a dom-classifier (REQ-031b of sdd/SRS.md). It runs as page code against the live DOM
+// The API of a dom-classifier. It runs as page code against the live DOM
 // of each frame. A field of its result is a fill candidate: the classifier decides what to fill
 // and what each field is. No element leaves the page: the server gives refs to the other plugins.
 import type { JsonValue } from '../json.ts';

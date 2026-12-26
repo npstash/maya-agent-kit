@@ -1,4 +1,4 @@
-// Page-script "discovery" (REQ-039, REQ-039a of sdd/SRS.md): the recorder. The page code (page.ts)
+// Page-script "discovery": the recorder. The page code (page.ts)
 // reports the actions of the user. This Node code writes the discovery file:
 // - at a submit, a navigation or the close of the lane: a form with the fields that the user
 //   filled, with the key of the value ("<selector>": "<key>"), and the button that the user clicked
@@ -58,7 +58,7 @@ function matcherText(matcher: Matcher): string {
   return typeof matcher === 'string' ? matcher : `${matcher.css} "${matcher.text}"`;
 }
 
-// The node of the root domain of a page. Make it if it is missing (REQ-039a).
+// The node of the root domain of a page. Make it if it is missing.
 function rootNode(hosts: Record<string, DiscoveryNode>, page: PageInfo): DiscoveryNode | undefined {
   const root = page.hosts.at(-1);
   if (root === undefined) return undefined;
@@ -146,7 +146,7 @@ export default class DiscoveryRecorder implements PageScriptPlugin<RecorderMessa
     });
   }
 
-  // Write the records of one page that wait (REQ-039a).
+  // Write the records of one page that wait.
   private flush(state: LaneState, url: string): void {
     clearTimeout(state.timers.get(url));
     state.timers.delete(url);

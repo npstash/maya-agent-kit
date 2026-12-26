@@ -1,4 +1,4 @@
-// hosts.json in the config folder: the access of the hosts (REQ-037, REQ-040 of sdd/SRS.md).
+// hosts.json in the config folder: the access of the hosts.
 //
 //   {
 //     "defaultAccess": "allow" | "deny",            access of a host without a node
@@ -13,7 +13,7 @@
 //   }
 //
 // The nearest access wins: the host, then its parent domains. A "deny" of a parent wins over an
-// "allow" below it. The server writes the file only to record an opened host (REQ-042).
+// "allow" below it. The server writes the file only to record an opened host.
 import { getDomain } from 'tldts';
 import { normalizeHost } from './hosts/patterns.ts';
 import { isJsonObject, mtimeOf, readJson, writeJson } from './json.ts';
@@ -56,7 +56,7 @@ export interface HostTree {
   has(host: string): boolean;
   // The access of a host.
   access(host: string): AccessResult;
-  // Record the root domain of an allowed host with "access": "allow" (REQ-042). An access that the
+  // Record the root domain of an allowed host with "access": "allow". An access that the
   // file has stays. Give true if the file changed.
   record(host: string): boolean;
 }
@@ -147,7 +147,7 @@ export class HostsFile implements HostTree {
 
   record(host: string): boolean {
     if (!this.access(host).allowed) return false;
-    // The root domain gets the access; the subdomains inherit it (REQ-037).
+    // The root domain gets the access; the subdomains inherit it.
     const root = rootDomain(host);
     const raw = readJson(this.file) ?? {};
     const data = (isJsonObject(raw) ? raw : {}) as Partial<HostsData>;

@@ -1,5 +1,5 @@
 // Shared plugin code: the JSON files of a plugin, and the host trees in them.
-// A host tree has the form of hosts.json (REQ-037 of sdd/SRS.md): root domains with "subdomains".
+// A host tree has the form of hosts.json: root domains with "subdomains".
 import fs from 'node:fs';
 import path from 'node:path';
 import type { JsonObject } from '../../../src/json.ts';

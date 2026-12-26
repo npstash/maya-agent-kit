@@ -31,7 +31,7 @@ import { XvfbStarter } from './xvfb.ts';
 const require = createRequire(import.meta.url);
 const { chromium } = createRequire(require.resolve('@playwright/mcp'))('playwright-core') as { chromium: BrowserType };
 
-// The browser sessions of a lane (REQ-062 of sdd/SRS.md).
+// The browser sessions of a lane.
 export type BrowserSession = 'normal' | 'fresh' | 'isolated';
 export const BROWSER_SESSIONS: readonly BrowserSession[] = ['normal', 'fresh', 'isolated'];
 
@@ -281,7 +281,7 @@ export class Lanes implements LaneManager {
 
   // Open a lane: its own Chromium with the logins of the storage state. Give undefined if all
   // lanes are in use.
-  // browserSession (REQ-062 of sdd/SRS.md): "normal" loads and saves the logins of the storage
+  // browserSession: "normal" loads and saves the logins of the storage
   // state; "fresh" starts without them and saves into the storage state; "isolated" starts without
   // them and saves nothing.
   async open(browserSession: BrowserSession = 'normal'): Promise<Lane | undefined> {
