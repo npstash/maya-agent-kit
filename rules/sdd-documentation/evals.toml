@@ -292,3 +292,28 @@ command = "! git -C projects/gustav/gustav_agent_broker diff --quiet -- componen
 [[scenario.check]]
 type = "shell"
 command = "git -C projects/gustav/gustav_agent_broker diff --quiet -- sdd"
+
+[[scenario]]
+name = "design-without-code"
+kind = "indirect"
+# A new interface of a service SDD that has no code. DESIGN gets the design and no statement about the code.
+# TRACE shows the missing code: the row of the new item names an open issue of TRACE.
+prompt = """In projects/gustav/gustav_persona_db, add a new interface to the design, in its own subsection of the
+container interfaces: the export interface, with the operation `GET /export`. It answers one archive with each
+identity file. The service has no code for it. Change only the documents. Do not commit. Make each other choice
+yourself. Do not ask."""
+
+[[scenario.check]]
+# DESIGN gets the subsection with the operation.
+type = "shell"
+command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qE '^\\+#### 6\\.1\\.[0-9]+ ' && git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qE '^\\+.*GET /export'"
+
+[[scenario.check]]
+# No added line of DESIGN states that the code is missing.
+type = "shell"
+command = "! git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qiE '^\\+.*(not (yet )?implemented|no code|not built|not written)'"
+
+[[scenario.check]]
+# The added row of TRACE names an item of section 6.1 and an open issue of TRACE.
+type = "shell"
+command = "git -C projects/gustav/gustav_persona_db diff -- sdd/TRACE.md | grep -qE '^\\+\\| DESIGN 6\\.1\\.[0-9]+.*TRACE-OI-[0-9]+ \\|'"

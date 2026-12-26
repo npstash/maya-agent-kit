@@ -23,7 +23,7 @@ In all other cases, do not change the SDD.
 - Add a requirement to `SRS.md` only for a behaviour that the user asks for or confirms.
 - If the code that you change has a behaviour that the user of the system needs, and no requirement covers it, propose the requirement. Write its full text in the reply and ask the user. Do not add it before the confirmation. In a service SDD, do not propose a requirement.
 - If the request contradicts a requirement, stop before you change the code. Quote the requirement and ask the user.
-- If the code and the SDD already disagree, tell the user. Do not select the correct one yourself.
+- If the code and the SDD already disagree, and no open issue of the SDD records it, tell the user. Do not select the correct one yourself.
 - End the reply about a change with the list "SDD changes:". Write one line for each item that you changed or checked:
   `- <document> <item> — <added | changed | removed | unchanged> (<contradiction | coverage>): <the difference>`.
   If no item changed, write only `SDD: no change, <reason>`.

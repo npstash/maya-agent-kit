@@ -15,7 +15,7 @@ Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for ea
 
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
-If a part of an architecture choice or of a key flow is designed and not implemented, add the line `- **Not implemented:** DESIGN-OI-[nn]` to it.
+Describe the design of each part, also of a part that has no code. Do not state what is implemented: TRACE and STP show it.
 
 Do not state a log line: a level, the name of an event or the text of a line. Exceptions: an audit record, a log that is a feature for the user, and a line that an interface or a manual procedure reads.
 
@@ -204,7 +204,7 @@ erDiagram
 ## 9. Deployment
 
 <!-- guide -->
-Where each container runs, and the dependencies that each container needs. The section has no content if no deployment script or deployment instructions exist.
+Where each container runs, and the dependencies that each container needs.
 <!-- /guide -->
 
 | Dependency | Container | Use |
@@ -214,6 +214,8 @@ Where each container runs, and the dependencies that each container needs. The s
 ## 10. Open issues
 
 <!-- guide -->
+An entry is a part that has no design, or a design that needs an update. A missing implementation is not an entry of this section.
+
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
 
 A permanent limit of the design is not an open issue. Where a limit exists, write it under a subsection "Known limits" of the section that it limits.

@@ -20,7 +20,7 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 | PRD.md | What and why (product): goal, scope, user stories, drivers, constraints | PRD |
 | SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from PRD to the requirements | SRS |
 | QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from PRD to the scenarios | QAS |
-| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, the map from PRD to the design, architecture choices, interfaces, key flows | DESIGN |
+| DESIGN.md | Current design of the architecture (C4 levels 1–3): constraints, the map from PRD to the design, architecture choices, interfaces, key flows | DESIGN |
 | TRACE.md | The place of each requirement in the design and in the code. In a service SDD: of each item of the interfaces and the data | TRACE |
 | STP.md | The test environment and the test plan: the tests of each requirement, scenario and design item, by test procedure | STP |
 | STR.md | The report of the last test run: the tested commit, the results and the line coverage | STR |
