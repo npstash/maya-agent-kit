@@ -14,6 +14,7 @@ The required behaviour of the system: how the system behaves, not how it is buil
 - Use only the requirement format of the project. Write one requirement as its format section says.
 - [system] is the system, or a part of it that the user knows by name.
 - Group the requirements by feature. A feature can contain features. Use a maximum of two levels.
+- Do not state a log line: a level, the name of an event or the text of a line. Exceptions: an audit record, a log that is a feature for the user, and a line that an interface or a manual procedure reads.
 
 ### Format: EARS
 

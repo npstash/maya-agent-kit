@@ -67,6 +67,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
   e.g. a file in `docs/` or a comment block.
 - Do not copy SDD content into another document. Another document can refer to the SDD.
 - Do not refer from the SDD to a document outside `sdd/`. To name an entry of another project, write `<project>:<ID>`, e.g. `gustav_voice_code:REQ-169`.
+- Name the design of another project only for a direct dependency: the project and its interface, operation or value in words, e.g. "the agent API of gustav_agent_broker". Write no section number and no link.
 
 ## Target environment
 
