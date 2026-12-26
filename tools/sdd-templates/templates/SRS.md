@@ -56,6 +56,14 @@ Example:
 - **Post-condition:** The file is on the server, or the user knows that the upload failed.
 <!-- /guide -->
 
+## Terms
+
+<!-- guide -->
+The terms that this document uses, each with its definition.
+<!-- /guide -->
+
+- **[term]:** [definition]
+
 ---
 
 ## 1. [feature A]

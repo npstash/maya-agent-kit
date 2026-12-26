@@ -11,11 +11,22 @@ Draw diagrams as Mermaid `flowchart`, with C4 conventions: a labelled box for ea
 - Draw only a relation that the component sections or the interface sections state.
 - If a flow gets too long, split it into two diagrams. Do not hide a step.
 - Write the name of an element alone on the first line of its label, with no punctuation at its end. Use the same name in each diagram.
+- Draw a dependency, e.g. "implements" or "uses", as a dotted arrow. A dependency is not communication: it needs no message.
 
 If section 5 of one container becomes too large, move it to `design/[container].md`. Keep a link to it in section 5.
 
+If a part of an architecture choice or of a key flow is designed and not implemented, add the line `- **Not implemented:** DESIGN-OI-[nn]` to it.
+
 This document refers only to PRD, SRS, QAS and the ADRs.
 <!-- /guide -->
+
+## Terms
+
+<!-- guide -->
+The terms that this document uses, each with its definition.
+<!-- /guide -->
+
+- **[term]:** [definition]
 
 ## 1. Constraints
 

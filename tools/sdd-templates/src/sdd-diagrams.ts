@@ -9,6 +9,8 @@ export interface Relation {
   utility: boolean;
   /** The two nodes have the class `external`. */
   external: boolean;
+  /** The arrow is dotted: a dependency, not communication. */
+  dependency: boolean;
 }
 
 export interface Flowchart {
@@ -155,7 +157,7 @@ export function flowchart(lines: string[]): Flowchart {
   const marked = (cls: string): Set<string> | null => (cls === 'utility' ? utility : cls === 'external' ? external : null);
   const inside = new Map<string, Set<string>>();
   const open: string[] = [];
-  const pairs: { from: string; to: string; line: number }[] = [];
+  const pairs: { from: string; to: string; line: number; dotted: boolean }[] = [];
   const part = (id: string): void => {
     const parent = open.at(-1);
     if (parent === undefined || parent === id) return;
@@ -195,7 +197,7 @@ export function flowchart(lines: string[]): Flowchart {
       const rest = text.slice(group.end);
       const arrow = ARROWS.map((pattern) => pattern.exec(rest)).find((match) => match !== null);
       const next = readGroup(text, group.end + (arrow ?? /^\s*;/.exec(rest) ?? [rest])[0].length);
-      if (arrow && next) for (const from of group.nodes) for (const to of next.nodes) pairs.push({ from: from.id, to: to.id, line: index });
+      if (arrow && next) for (const from of group.nodes) for (const to of next.nodes) pairs.push({ from: from.id, to: to.id, line: index, dotted: arrow[0].includes('-.') });
       group = next;
     }
   }
@@ -208,6 +210,7 @@ export function flowchart(lines: string[]): Flowchart {
       line: pair.line,
       utility: utility.has(pair.from) || utility.has(pair.to),
       external: external.has(pair.from) && external.has(pair.to),
+      dependency: pair.dotted,
     })),
     parts: new Map<string, string[]>([...inside.entries()].map(([id, ids]) => [name(id), [...ids].map(name)])),
   };

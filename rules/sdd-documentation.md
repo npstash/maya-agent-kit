@@ -44,6 +44,7 @@ Make each update in the same task and in the same commit as the change. Do not p
 | Place of an implementation | TRACE 1 |
 | Test | STP (its row) |
 | Default value | Each occurrence of its name |
+| Definition of a term | Each document that defines the term |
 | Diagram | Run `run.sh check-diagrams <file>` of [sdd-templates](../tools/sdd-templates/README.md) |
 | Open issue, when solved | Its entry and each reference to its ID |
 
@@ -65,7 +66,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 - Describe each subject that an SDD template covers only in the SDD. Do not describe it in another document,
   e.g. a file in `docs/` or a comment block.
 - Do not copy SDD content into another document. Another document can refer to the SDD.
-- Do not refer from the SDD to a document outside `sdd/`.
+- Do not refer from the SDD to a document outside `sdd/`. To name an entry of another project, write `<project>:<ID>`, e.g. `gustav_voice_code:REQ-169`.
 
 ## Target environment
 
@@ -92,6 +93,11 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
   3. The commit increases a version. This condition applies only to a project with versioned deliverables.
 - Do not run the tests only to update `sdd/STR.md`.
 - Do not let CI write `sdd/STR.md`.
+
+## Terms
+
+- Define each term that a document uses in the section "Terms" of that document, also if another document defines it.
+- Give a term the same definition in each document.
 
 ## Values
 

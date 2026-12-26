@@ -10,7 +10,16 @@ The place of each requirement in the design and in the code. The only purpose of
 - Stop at the highest level that holds the full implementation. Write "—" in each lower level.
 - Write a module as a path in the repository: a file, or a folder if the implementation is the full folder.
 - If the implementation is in more than one place, write one row for each place.
+- For a requirement that is designed and not implemented, write the ID of its entry in "Open issues" as the module.
 <!-- /guide -->
+
+## Terms
+
+<!-- guide -->
+The terms that this document uses, each with its definition.
+<!-- /guide -->
+
+- **[term]:** [definition]
 
 ## 1. Requirements
 
