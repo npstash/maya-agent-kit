@@ -21,7 +21,7 @@ In all other cases, do not change the SDD.
 - Test for a detail: imagine a rewrite of the code that keeps the interfaces, their behaviour, the stored data, the containers and the components. If the statement can become incorrect, it is an implementation detail. Do not write it.
 - Change the existing statement. Do not add a second statement about the same subject.
 - Add a requirement to `SRS.md` only for a behaviour that the user asks for or confirms.
-- If the code that you change has a behaviour that the user of the system needs, and no requirement covers it, propose the requirement. Write its full text in the reply and ask the user. Do not add it before the confirmation. In a project without `SRS.md`, do not propose a requirement.
+- If the code that you change has a behaviour that the user of the system needs, and no requirement covers it, propose the requirement. Write its full text in the reply and ask the user. Do not add it before the confirmation. In a service SDD, do not propose a requirement.
 - If the request contradicts a requirement, stop before you change the code. Quote the requirement and ask the user.
 - If the code and the SDD already disagree, tell the user. Do not select the correct one yourself.
 - End the reply about a change with the list "SDD changes:". Write one line for each item that you changed or checked:
@@ -35,14 +35,15 @@ Make each update in the same task and in the same commit as the change. Do not p
 | Change of | Update |
 | --- | --- |
 | Code | The SDD statements about it ("Code and SDD agree") |
-| Story, driver, constraint | SRS (Story map), QAS (PRD map), DESIGN 1.2 (Constraint map) |
-| Requirement, UI entry | SRS (Story map), TRACE 1, STP (the rows that verify it) |
-| Scenario | QAS (PRD map), DESIGN 2 (Architecture choices), STP 5 |
+| Story, driver, constraint | The PRD maps of SRS, QAS and DESIGN 1.2. A driver has an effect in a minimum of one map |
+| Requirement, UI entry | SRS (PRD map), TRACE 1, STP (its row) |
+| Scenario | QAS (PRD map), DESIGN 2 (Architecture choices), STP (its row) |
 | Design constraint | DESIGN 1.2 |
+| Item of DESIGN 6, 8 or 9 | STP (its row). In a service SDD, also TRACE 1 |
 | Relation in DESIGN 3 or 4 | DESIGN 7 or 2 (a message for the relation) |
 | Container, component | TRACE 1, DESIGN 1.2 |
 | Place of an implementation | TRACE 1 |
-| Test | STP (its row) |
+| Test | STP (the row of its item) |
 | Default value | Each occurrence of its name |
 | Use of a term in a document before the document that defines it | Move the definition to the first document that uses the term |
 | Diagram | Run `run.sh check-diagrams <file>` of [sdd-templates](../tools/sdd-templates/README.md) |
@@ -53,6 +54,7 @@ Make each update in the same task and in the same commit as the change. Do not p
 The templates of the SDD documents are in [templates](../tools/sdd-templates/templates/).
 
 - Before you write into a document, read its template.
+- A service SDD has no stories and no SRS. There, write the version `2/Service` in each document whose template has a text for it.
 - Each document can only contain required sections of its template. Do not add, rename or move a section of the template.
 - Do not copy a block between `<!-- guide -->` and `<!-- /guide -->` into a document. Replace each placeholder in brackets.
 - You can add a subsection to a section of the template. It must add details or group the content of its parent, and stay in the scope of its parent.
@@ -84,7 +86,7 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 ## Test plan
 
 - Do not add a requirement only to give a test an item.
-- Describe only the tests and their procedures. Do not write a test result, the state of a test (e.g. done, not done, passed, failed) or the date of a run.
+- Do not write a test result, the state of a test (e.g. done, not done, passed, failed) or the date of a run.
 
 ## Test report
 

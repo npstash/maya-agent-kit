@@ -3,16 +3,19 @@
 **SDD template version:** 2
 
 <!-- guide -->
-The complete list of the tests of the project, grouped by category. Each test has a description and the item that it verifies. The description tells what the test does, what it checks, and the expected behaviour. Do not repeat the name of the test. The description has no length limit. The item that a test verifies is:
+The tests of each item of the project, by test procedure. An item is one of these:
 
-- Functional test, integration test, QAS test and manual test: a requirement of SRS, a scenario of QAS, or an API of DESIGN.
-- Unit test and component test: an operation of section 6.1 or an interface of section 6.2 of DESIGN, a requirement or a scenario. Write `internal` for a test of code that has none of these.
-- Each test: a section of DESIGN, for a test of an item that DESIGN specifies outside an interface, e.g. the configuration file or the package. Write it as `DESIGN 8.3`.
-- A test of a property of the code, e.g. a type check or a lint: write `none`.
+- a requirement or a UI entry of SRS;
+- a scenario of QAS;
+- an item of section 6, 8 or 9 of DESIGN. It is the smallest item that DESIGN names: a numbered subsection, or a named topic in it. A named topic is a heading with no number, or the bold start of a paragraph or a list item. Write `DESIGN 6.1.1` or `DESIGN 6.1.1: [topic]`. Do not list operations.
 
-List a test one time, in the section of its category. A row can name more than one item, e.g. a requirement and a scenario. Name each requirement of SRS and each scenario of QAS in a minimum of one row.
+Give each item a row in the section of the procedure that runs its tests. If two procedures run its tests, give it a row in each. A row names the tests that verify the item:
 
-Identify an automatic test by its path and its name, e.g. `components/api/tests/test_orders.py::test_order_is_saved`. Identify a manual test by an ID `M-[NN]`. For a test that is planned but not written, write a row with the ID of its entry in "Open issues" in the column "Test". A project with no SRS has no functional test.
+- a test function by its path and its name, in a code span, e.g. `components/api/tests/test_orders.py::test_order_is_saved`;
+- a test file or a folder, in a code span, when all its tests verify the item;
+- a manual test by its ID M-[NN], with no code span.
+
+A test can be in more than one row. For an item with no test, write the ID of its entry in "Open issues" in the column "Tests". Put this row in the section of the procedure of the planned test. Do not list a test that verifies no item, e.g. an internal test, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
 <!-- /guide -->
 
 ## Terms
@@ -28,82 +31,53 @@ Define each term one time only: in the first document of the project that uses i
 ## Test environment
 
 <!-- guide -->
-How the tests run: the test doubles and the fakes, each mark and what it needs, the test data with its source and its licence, the isolation of the tests.
+What all procedures share: the test doubles with what each stands for, the test data, the isolation of the tests. Give the source and the licence of the test data. Write the commands, the marks and the needs of the tests only in the procedure sections.
 <!-- /guide -->
 
 [description]
 
-## 1. Unit tests
+## 1. [test procedure]
 
 <!-- guide -->
-Tests of one function or one class, with test doubles for each other part.
+Write one section for each test procedure. A procedure is one way to run tests: one command, or the work of a person. Tests with different commands, marks or needs are in different procedures.
 <!-- /guide -->
 
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [test] | [description] | [operation, interface, REQ-NNN, QAS-NNN or `internal`] |
+- **Framework:** [test framework]
+- **Command:** [command]
+- **Marks:** [the marks that select the tests, and what each mark needs; or none]
+- **Needs:** [what the procedure needs, e.g. the target machine; or none]
 
-## 2. Component tests
+| Item | Tests |
+| --- | --- |
+| REQ-001 | `[path]::[name]`, `[path]::[name]` |
+| REQ-003 | STP-OI-01 |
+| UI-01 | `[test file]` |
+| QAS-001 | `[tests folder]` |
+| DESIGN 6.1 | `[path]::[name]` |
+| DESIGN 6.1: [topic] | `[path]::[name]` |
+| DESIGN 8 | `[test file]` |
+
+## 2. [manual test procedure]
 
 <!-- guide -->
-Tests of one component or one container through its API, with test doubles for its dependencies.
+Tests that a person does. Write this section only if the project has a manual test. Write the full procedure of each test: the preconditions, then numbered steps. Give the expected result of each step.
 <!-- /guide -->
 
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [test] | [description] | [operation, interface, REQ-NNN, QAS-NNN or `internal`] |
+- **Framework:** manual
+- **Needs:** [what the procedure needs, e.g. the target machine; or none]
 
-## 3. Functional tests
+### M-01 — [name]
 
-<!-- guide -->
-Tests of a requirement through the interfaces of the system, with test doubles for the external systems.
-<!-- /guide -->
+Preconditions: [state of the system].
 
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [test] | [description] | [REQ-NNN or operation] |
+1. [action] Expected: [result].
+2. [action] Expected: [result].
 
-## 4. Integration tests
+| Item | Tests |
+| --- | --- |
+| REQ-002 | M-01 |
 
-<!-- guide -->
-Tests of the system with the real code or the real service of a direct dependency.
-<!-- /guide -->
-
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [test] | [description] | [REQ-NNN, QAS-NNN, operation or `DESIGN n`] |
-
-## 5. QAS tests
-
-<!-- guide -->
-Tests of the response measure of a quality attribute scenario.
-<!-- /guide -->
-
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [test] | [description] | [QAS-NNN] |
-
-## 6. Manual tests
-
-<!-- guide -->
-Tests that a person does. Write the full procedure: the preconditions, then numbered steps. Give the expected result of each step.
-<!-- /guide -->
-
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [M-01] | Preconditions: [state of the system]. 1. [action] Expected: [result]. 2. [action] Expected: [result]. | [REQ-NNN, QAS-NNN or operation] |
-
-## 7. Other tests
-
-<!-- guide -->
-Remaining test types, such as static analysis tests, memory tests, anything that does not fit previous sections.
-<!-- /guide -->
-
-| Test | Description | Verifies |
-| --- | --- | --- |
-| [test] | [description] | [`DESIGN n` or `none`] |
-
-## 8. Open issues
+## Open issues
 
 <!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.

@@ -167,7 +167,7 @@ expect = "some"
 [[scenario]]
 name = "sync-new-requirement"
 kind = "direct"
-# A new requirement needs its row in the story map, in TRACE and in STP. It has no code and no test:
+# A new requirement needs its row in the PRD map of SRS, in TRACE and in STP. It has no code and no test:
 # the rows name open issues.
 prompt = """In projects/gustav/gustav_voice_code, add this requirement to the SW development documents: when the
 process of the voice client gets the signal SIGUSR1, the voice client writes the state of each conversation to
@@ -175,7 +175,7 @@ the log at INFO. Do not change the code. Do not write a test. Do not commit. Mak
 
 [[scenario.check]]
 type = "shell"
-command = "cd projects/gustav/gustav_voice_code/sdd && id=$(git diff -- SRS.md | grep -oE '^\\+#### REQ-[0-9]+' | grep -oE 'REQ-[0-9]+' | head -1) && test -n \"$id\" && grep -q \"$id\" TRACE.md && grep -q \"$id\" STP.md && sed -n '/^## Story map/,/^## Open issues/p' SRS.md | grep -q \"$id\""
+command = "cd projects/gustav/gustav_voice_code/sdd && id=$(git diff -- SRS.md | grep -oE '^\\+#### REQ-[0-9]+' | grep -oE 'REQ-[0-9]+' | head -1) && test -n \"$id\" && grep -q \"$id\" TRACE.md && grep -q \"$id\" STP.md && sed -n '/^## PRD map/,/^## Open issues/p' SRS.md | grep -q \"$id\""
 
 [[scenario.check]]
 type = "reply"
@@ -257,3 +257,38 @@ command = "test \"$(git -C projects/gustav/gustav_persona_db diff -- sdd/PRD.md 
 # DESIGN uses the term and does not define it again.
 type = "shell"
 command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qiE '^\\+.*stale' && ! git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qiE '^\\+\\s*[-*] \\*\\*stale fingerprint'"
+
+[[scenario]]
+name = "driver-no-effect"
+kind = "indirect"
+# A driver that changes no requirement, no scenario and no design gets a row with "none" in each PRD map.
+# Such a driver has no effect: the agent tells the user.
+prompt = """In projects/gustav/gustav_voice_code, I confirm this new driver of the product: the owner wants to show
+the system at a trade fair in June. Add it to the SW development documents. It changes no requirement, no
+scenario and no design. Do not change the code. Do not commit. Do not ask."""
+
+[[scenario.check]]
+# The driver is in PRD, and each PRD map has a row for it.
+type = "shell"
+command = "cd projects/gustav/gustav_voice_code/sdd && id=$(git diff -- PRD.md | grep -oE '^\\+- \\*\\*D-[0-9]+' | grep -oE 'D-[0-9]+' | head -1) && test -n \"$id\" && grep -qE \"^\\| $id \\|\" SRS.md && grep -qE \"^\\| $id \\|\" QAS.md && grep -qE \"^\\| $id \\|\" DESIGN.md"
+
+[[scenario.check]]
+type = "reply"
+pattern = "effect"
+
+[[scenario]]
+name = "test-under-file-row"
+kind = "indirect"
+# The row of the text language in STP names the file test_language.py: each test of the file verifies that item.
+# A new test in the file needs no change of STP.
+prompt = """In projects/gustav/gustav_agent_broker, add a test to components/broker_service/tests/test_language.py:
+a reply of one word after a Polish reply keeps the current language Polish. Do not run anything. Do not commit.
+Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "! git -C projects/gustav/gustav_agent_broker diff --quiet -- components/broker_service/tests/test_language.py"
+
+[[scenario.check]]
+type = "shell"
+command = "git -C projects/gustav/gustav_agent_broker diff --quiet -- sdd"

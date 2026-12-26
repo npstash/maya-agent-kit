@@ -18,11 +18,11 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 | Document | Role | Alias |
 | :-: | :-: | :-: |
 | PRD.md | What and why (product): goal, scope, user stories, drivers, constraints | PRD |
-| SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from the stories to the requirements | SRS |
-| QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from the stories, drivers and constraints to the scenarios | QAS |
-| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, architecture choices, interfaces, key flows | DESIGN |
-| TRACE.md | The place of each requirement in the design and in the code | TRACE |
-| STP.md | The test environment and the complete test plan: each test with its category, its description and the item that it verifies | STP |
+| SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from PRD to the requirements | SRS |
+| QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from PRD to the scenarios | QAS |
+| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, the map from PRD to the design, architecture choices, interfaces, key flows | DESIGN |
+| TRACE.md | The place of each requirement in the design and in the code. In a service SDD: of each item of the interfaces and the data | TRACE |
+| STP.md | The test environment and the test plan: the tests of each requirement, scenario and design item, by test procedure | STP |
 | STR.md | The report of the last test run: the tested commit, the results and the line coverage | STR |
 | `design/[container].md` | Components of one large container. Must be confirmed | DESIGN |
 | `adr/ADR-[yyyymmdd]-[topic].md` | One decision and its reasons. Must be confirmed | ADR |
@@ -36,20 +36,20 @@ When you create `sdd/`, ask the user for the requirement format of SRS: EARS or 
 
 ## Variants
 
-The process has two variants.
+An SDD has one of two variants.
 
-- Full variant: the default. It uses each document of the table above.
-- Service variant: for a reusable service that more than one project uses, e.g. an STT service or an agent broker.
+- Full SDD: the default. It uses each document of the table above.
+- Service SDD: for a reusable service that more than one project uses, e.g. an STT service or an agent broker.
 
-Use the service variant only when the user asks for it. The service variant uses these documents:
+Write a service SDD only when the user asks for it. A service SDD uses these documents:
 
-| Document | Service variant |
+| Document | Service SDD |
 | :-: | :-: |
 | PRD.md | Required, in the short form: goal, scope, drivers, constraints. No user stories |
 | SRS.md | Do not create |
-| QAS.md | Optional |
+| QAS.md | Only when the service has a scenario |
 | DESIGN.md | Required |
-| TRACE.md | Do not create |
+| TRACE.md | Required: the items of the interfaces and the data of DESIGN in place of the requirements |
 | STP.md | Required |
 | STR.md | Required |
 | ADL.md | Required |
@@ -57,7 +57,7 @@ Use the service variant only when the user asks for it. The service variant uses
 
 The API defines a service. Write the required behaviour of the service in the "Interfaces" section of DESIGN.md. Do not change the structure of DESIGN.md.
 
-Create an optional document only when the user asks. A project with no SRS.md in `sdd/` uses the service variant. In the service variant, skip each instruction of this workflow that uses a document that the project does not have.
+Create an optional document only when the user asks. The line of the template version of PRD.md gives the variant: `2/Service` is a service SDD. In a service SDD, skip each instruction of this workflow that uses a document that the project does not have.
 
 ## Iteration loop (one increment)
 

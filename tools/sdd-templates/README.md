@@ -4,7 +4,7 @@ Templates for the SDD (SW Development Documents) of a project. For the process a
 
 ## Use
 
-Copy the files of `templates/` into `[project]/sdd/`. Delete each block between `<!-- guide -->` and `<!-- /guide -->`. For the service variant, copy only the documents that [workflow.md](workflow.md) lists for it. Put each ADR into `[project]/sdd/adr/ADR-[yyyymmdd]-[topic].md` ([ADR.md](templates/ADR.md)). Select the requirement format of SRS, as [workflow.md](workflow.md) says.
+Copy the files of `templates/` into `[project]/sdd/`. Delete each block between `<!-- guide -->` and `<!-- /guide -->`. For a service SDD, copy only the documents that [workflow.md](workflow.md) lists for it. Put each ADR into `[project]/sdd/adr/ADR-[yyyymmdd]-[topic].md` ([ADR.md](templates/ADR.md)). Select the requirement format of SRS, as [workflow.md](workflow.md) says.
 
 ## Check the diagrams
 
@@ -20,30 +20,33 @@ finding, then a line with the counts:
 - `file:line: error: text` is a defect that the check proves. The exit code is then 1.
 - `file:line: verify: text` is an item that the check cannot prove. A person or an agent must check it.
 
-A project without `SRS.md` is the service variant. The check then skips the documents that the variant does not have.
+The line of the template version of `PRD.md` gives the variant: `2/Service` is a service SDD. The check then skips the documents that a service SDD does not have.
 
 | Group | Errors |
 | --- | --- |
-| skeleton | A document of the variant is missing. A guide block of the template is in a document. The line of the template version is missing. A document has text before its first section, and the template has none there. A top-level section of the template is missing, is not at its place, or the template does not have it. |
+| skeleton | A document of the variant is missing. A service SDD has `SRS.md`. A guide block of the template is in a document. The line of the template version is missing, or it is not the line of the variant: `2/Service` in a service SDD for a template with a text for the service SDD, else `2`. A document has text before its first section, and the template has none there. A top-level section of the template is missing, is not at its place, or the template does not have it. |
 | ids | An ID has two definitions. A document names an ID that the document of the ID does not define. A document names an ID of a document that is not before it, or has a link to such a document. For the IDs and the links, the order is PRD, then SRS and QAS, then DESIGN, then STP, then TRACE. QAS can have a link to SRS in its section "Default values". An ID after the name of a project and a colon, e.g. `gustav_voice_code:REQ-169`, is an ID of an other project: the check does not read it. Two documents define the same term: the error is in the later document and names the first one. Only for the terms, the order is PRD, SRS, QAS, DESIGN, TRACE, STP. |
-| maps | The story map does not name a story, a requirement or a UI entry. The PRD map does not name a story, a driver, a constraint or a scenario. The constraint map does not name a constraint, or it names a section that does not exist. A scenario has no architecture choice, or a choice has no scenario. TRACE does not name a requirement or a UI entry. A row of TRACE has a cell after the module. The container of a row of TRACE is not in sections 3 and 4 of DESIGN, or its component is not in section 5 and not in section 6.2. No row of STP names a requirement or a scenario. A test is in two rows of STP. A row of STP names a section of DESIGN, e.g. `DESIGN 8.3`, that does not exist. |
+| maps | The PRD map of SRS does not name a story, a driver, a requirement or a UI entry. The PRD map of QAS does not name a driver, a constraint or a scenario. It has a row for a story. The PRD map of DESIGN does not name a driver or a constraint. It names a section that does not exist. A driver has "none" in each map that lists it. A scenario has no architecture choice, or a choice has no scenario. TRACE does not name a requirement or a UI entry. In a service SDD, an item of TRACE is no item of section 6 or 8 of DESIGN. A row of TRACE has a cell after the module. The container of a row of TRACE is not in sections 3 and 4 of DESIGN, or its component is not in section 5 and not in section 6.2. No row of STP names a requirement, a UI entry or a scenario. An item of STP is no requirement, UI entry or scenario, and no item of DESIGN 6, 8 or 9. A row of STP names no test and no open issue. A row of STP or of TRACE names a section of DESIGN, e.g. `DESIGN 8.3`, that does not exist. |
 | paths | A relation of the diagrams of DESIGN sections 3 and 4 has no message between the same two elements in a sequence diagram of section 7 or 2. A participant of such a sequence diagram does not have the name of an element of sections 3 to 5. A relation to a node of the class `utility` needs no message. A relation between two nodes of the class `external` needs no message. A dotted arrow is a dependency: it needs no message. A message of an element inside a subgraph counts for the subgraph. |
-| files | A module of TRACE or a test file of STP does not exist. A path starts at the folder of the project or at the root of the repository. The ID of an open issue of TRACE as the module is no path. |
+| files | A module of TRACE does not exist. A path of a test of STP does not exist: a file or a folder. A path starts at the folder of the project or at the root of the repository. The ID of an open issue of TRACE as the module is no path. |
 
 The verify lines are:
 
-- a section number in the constraint map;
+- a section number in the PRD map of DESIGN;
+- a constraint or a design constraint with "none" in each map that lists it;
+- an item of sections 6.1, 6.2, 8 and 9 of DESIGN that no row of STP names. The items of a section are its numbered subsections. A section with no numbered subsection is one item, if it has content other than "None.". A row names an item with its number or with a subsection of it, alone or with a topic. In a service SDD, the same for TRACE and sections 6.1, 6.2 and 8;
+- a topic of an item, e.g. `DESIGN 6.1.1: Heartbeat`, that is no name of the section. A name is a heading with no number, or the bold start of a paragraph or of a list item;
 - an entry of "Terms" that its document does not use outside the section "Terms". A use of one name of the entry is sufficient. The definition of an other entry of the same list is a use. For DESIGN, the files of `design/` are a use;
-- a requirement of TRACE with the ID of an open issue as its module, and an architecture choice or a key flow with a line "Not implemented";
+- an item of TRACE with the ID of an open issue as its module, and an architecture choice or a key flow with a line "Not implemented";
 - a key flow with no sequence diagram and no state diagram, or with a diagram of an other type;
-- an item in "Verifies" of STP or in the link line of a key flow that is no ID, no `DESIGN <section>`, no `internal`, no `none` and no name of sections 3 to 6 of DESIGN (an element, an operation, an interface, a heading or a code span of section 6). The items are the parts between the commas. An item can have a detail after a colon: the check does not read the parts after such an item;
-- a test of STP whose name is not literal in its file or that has no file;
+- an item in the link line of a key flow that is no ID, no `DESIGN <section>`, no `none` and no name of sections 3 to 6 of DESIGN (an element, an operation, an interface, a heading or a code span of section 6). The items are the parts between the commas. An item can have a detail after a colon: the check does not read the parts after such an item;
+- a test function of STP whose name is not literal in its file. The check reads the name after the last `::`, without a part in brackets or in parentheses. A name with ` / ` or ` > ` is a suite and a test: each part must be literal;
 - an open issue with a GitHub issue;
 - a link or a path to a file of the `sdd/` folder of an other project, and a section number after a name in capital letters or in a code span, e.g. "design of the Agent Broker, section 6.1". A term, a container and a component of the project give no line, if the name is no element of section 3 of DESIGN;
 - a statement about a log line in SRS or DESIGN: a level in capital letters (`WARNING`, `ERROR`, `INFO`, `DEBUG`), "logs" with a code span, "logs a warning", "logs an error", and "with the level" before a code span. The check gives one line for each line of the document. It does not read a code span, a level in parentheses, a table cell with only a level, and a section whose heading has the word "log", "logs", "logging" or "audit";
 - a test report without the line of the template version. The check reads no more of such a report: the report changes only with a test run.
 
-The check reads the tests of STP only in its numbered sections: a table in "Test environment" is no table of tests.
+The check reads the items of STP only in its numbered sections, in each table whose first column is "Item". A test is a code span in the column "Tests". An ID outside a code span is a manual test or an open issue. A heading with `M-[NN]` defines a manual test. The check does not read the tests in the code. It does not find a test that no row names. It does not check that a test verifies its item.
 
 The check compares names without case. A term is the bold name of an entry of "Terms": `A / B` is two names. A use
 of a term is the exact name, also with the ending `s` or `es`. The check does not find a term that no document
@@ -55,18 +58,18 @@ with a path, or next to `_`. A comment and a horizontal rule are not text. It do
 form `A@{ ... }`.
 
 A copy of the templates without the guide blocks gives errors only for its placeholders: the module `[path]` of TRACE and the
-rows of STP, which name no requirement and no scenario.
+paths of the tests of STP.
 
 ## Templates
 
 The templates are version 2. Each template has a line with its version.
 
 - [PRD.md](templates/PRD.md) — product requirements: what and why, user stories, drivers, constraints
-- [SRS.md](templates/SRS.md) — required behaviour of the system (EARS or structured), the user interface and the story map
+- [SRS.md](templates/SRS.md) — required behaviour of the system (EARS or structured), the user interface and the map to PRD
 - [QAS.md](templates/QAS.md) — quality attribute scenarios and their map to PRD
-- [DESIGN.md](templates/DESIGN.md) — architecture (C4 levels 1 to 3), constraints, architecture choices, interfaces, key flows, data, deployment
-- [TRACE.md](templates/TRACE.md) — the place of each requirement in the design and in the code
-- [STP.md](templates/STP.md) — the test environment and the complete test plan
+- [DESIGN.md](templates/DESIGN.md) — architecture (C4 levels 1 to 3), constraints, the map to PRD, architecture choices, interfaces, key flows, data, deployment
+- [TRACE.md](templates/TRACE.md) — the place of each requirement in the design and in the code. In a service SDD: of each item of the interfaces and the data
+- [STP.md](templates/STP.md) — the test environment and the tests of each item, by test procedure
 - [STR.md](templates/STR.md) — the report of the last test run
 - [ADR.md](templates/ADR.md) — one architecture decision and its reasons
 - [ADL.md](templates/ADL.md) — log of the design decisions
