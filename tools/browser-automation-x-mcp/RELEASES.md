@@ -1,5 +1,27 @@
 # Releases
 
+## 0.1.5 — 2026-12-26 — 694296c49402
+
+### Functional changes
+- REQ-050: the log gives the level `warning` to each abnormal event that the server handled. The requirement gives the meaning of each level, and the events that LOG_LEVEL selects. These seven events had the level `error`: `tools_config_invalid`, `source_error`, `approval_error`, `classifier_error`, `match_error`, `page_script_error`, `state_save_failed`. With LOG_LEVEL `error`, the log does not have them now. These five events had the level `info`: `fill_failed`, `snapshot_again`, `ignored`, `tmp_dir_fallback`, `xvfb_no_setpriv`. With LOG_LEVEL `warning`, the log has them now. With the default LOG_LEVEL `info`, the log has the same events and the same fields as before.
+- REQ-003: the requirement names no log event. The behaviour did not change.
+- REQ-004: the requirement names no log event. The behaviour did not change.
+- REQ-014: the requirement names no log event. The behaviour did not change.
+- REQ-014d: the requirement names no log event. The behaviour did not change.
+- REQ-018: the requirement names no log event. The behaviour did not change.
+- REQ-020: the requirement names no log event. The behaviour did not change.
+- REQ-030: the requirement names no log event. The behaviour did not change.
+- REQ-030a: the requirement names no log event. The behaviour did not change.
+- REQ-036c: the requirement names no log event. The behaviour did not change.
+- REQ-038: the requirement names no log event. The behaviour did not change.
+- REQ-063: the requirement names no log event. The behaviour did not change.
+- REQ-064: the requirement names no log event. It says that STATE_FILE keeps its content after a save that failed. The behaviour did not change.
+- AC-01: the text names the exception of REQ-011 for the install of packages. The behaviour did not change.
+- Server process, Page code: the text names each operation of the interface. The behaviour did not change.
+- Server process, Plugin host: the text names each operation of the interface. The behaviour did not change.
+- Server process, dom-classifier: the form fill uses the interface. The behaviour did not change.
+- Server process, match-strategy: the form fill uses the interface. The behaviour did not change.
+
 ## 0.1.4 — 2026-12-25 — 32e242fb6df4
 
 ### Bug fixes

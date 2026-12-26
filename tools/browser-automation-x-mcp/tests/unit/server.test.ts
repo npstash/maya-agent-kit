@@ -18,6 +18,19 @@ import type { Cookie, OriginState, StateStore, StorageState } from '../../playwr
 import type { BrowserContext } from 'playwright-core';
 import { NullLogger } from '../../src/logger.ts';
 import { CHROME_PREFS, writeChromePrefs } from '../../playwright/src/chrome-prefs.ts';
+import type { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { AutoFill } from '../../playwright/src/autofill.ts';
+import type { PageClassification } from '../../playwright/src/page-code.ts';
+import { PageScripts } from '../../playwright/src/page-scripts.ts';
+import type { PageCode } from '../../playwright/src/run-code.ts';
+import { LaneSession } from '../../playwright/src/session.ts';
+import type { JsonValue } from '../../src/json.ts';
+import type { DomClassifier } from '../../src/plugins/dom-classifier.ts';
+import { PluginHost } from '../../src/plugins/host.ts';
+import type { SourceInstance } from '../../src/plugins/host.ts';
+import type { FieldMatch, MatchStrategy } from '../../src/plugins/match-strategy.ts';
+import type { PageScriptPlugin } from '../../src/plugins/page-script.ts';
+import { RecordingLogger } from '../helpers.ts';
 
 describe('redact', () => {
   test('replaces typed text and form values', () => {
@@ -326,6 +339,62 @@ describe('lanes', () => {
       chromium.kill('SIGKILL');
       other.kill('SIGKILL');
     }
+  });
+});
+
+describe('level of the events', () => {
+  test('a save of the storage state that fails is a warning', async () => {
+    const log = new RecordingLogger();
+    const value = new Lanes({ mode: 'HEADLESS', logger: log, stateFile: '/nowhere.json' });
+    clearInterval(value.timer);
+    const context = { storageState: async (): Promise<StorageState> => { throw new Error('the page closed'); } } as unknown as BrowserContext;
+    await value.saveState({
+      id: 'lane-1', browserSession: 'normal', opened: 0, lastUsed: 0, busy: 0, context, client: undefined, notes: [], base: undefined,
+      dir: '', outputDir: undefined, closing: false, saving: undefined, browserPid: undefined, stopped: false, session: undefined,
+    });
+    assert.deepEqual(log.events, ['warning state_save_failed']);
+  });
+
+  test('an error of a page-script is a warning', async () => {
+    const log = new RecordingLogger();
+    const plugin: PageScriptPlugin<JsonValue> = {
+      pageScript: async (): Promise<string> => '() => {}',
+      onMessage: async (): Promise<void> => {},
+      laneClosed: async (): Promise<void> => { throw new Error('no file'); },
+    };
+    const values = new PluginHost({ sources: [], classifiers: [], strategies: [], pageScripts: [], logger: log });
+    await new PageScripts({ instances: [{ name: 'recorder', plugin }], values, logger: log }).laneClosed('lane-1');
+    assert.deepEqual(log.events, ['warning page_script_error']);
+  });
+
+  test('an error of a dom-classifier or of a match-strategy is a warning; the other plugins run', async () => {
+    const log = new RecordingLogger();
+    const classifier = (input: () => Promise<JsonValue | undefined>): DomClassifier<JsonValue> => ({ pageScript: async (): Promise<string> => '() => ({})', pageInput: input });
+    const strategy = (match: () => Promise<readonly FieldMatch[]>): MatchStrategy => ({ match });
+    const source: SourceInstance = {
+      name: 'values', masked: false, approval: undefined,
+      plugin: { keys: async (): Promise<readonly string[]> => ['name'], values: async (): Promise<Readonly<Record<string, string>>> => ({}), keysOf: async (): Promise<readonly string[]> => [] },
+    };
+    const values = new PluginHost({ sources: [source], classifiers: [], strategies: [], pageScripts: [], logger: log });
+    const fill = new AutoFill({
+      classifiers: [
+        { name: 'broken', plugin: classifier(async () => { throw new Error('no file'); }) },
+        { name: 'good', plugin: classifier(async () => null) },
+      ],
+      strategies: [
+        { name: 'broken', plugin: strategy(async () => { throw new Error('no match'); }) },
+        { name: 'good', plugin: strategy(async () => []) },
+      ],
+      values,
+      logger: log,
+    });
+    // The page code gives one field, and the error of a classifier in the page.
+    const found: PageClassification = { fields: [{ ref: 'f1', hint: 'name', classifier: 'good' }], submits: [], logins: [], errors: [{ classifier: 'good', message: 'no element' }] };
+    const pageCode: PageCode = { run: async <_D, R>(): Promise<R> => found as R };
+    const lane = new LaneSession({ lane: 'lane-1', client: undefined as unknown as Client, notes: [], pageCode, outputDir: '' });
+    const outcome = await fill.run(lane, 'https://a.example/login', { name: 'test', dialog: undefined }, async () => ({ allowed: true }));
+    assert.equal(outcome.submitted, false);
+    assert.deepEqual(log.events, ['warning classifier_error', 'warning classifier_error', 'warning match_error', 'info fill_no_value']);
   });
 });
 

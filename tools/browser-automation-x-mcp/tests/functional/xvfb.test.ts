@@ -221,7 +221,7 @@ describe('xvfb', { skip }, () => {
       assert.doesNotMatch(String(await evaluate(server().client, '() => navigator.userAgent')), /Headless/);
       const log = readLog(server().logFile);
       assert.equal(log.find((entry) => entry.event === 'render_mode')?.mode, 'HEADED_INVISIBLE');
-      assert.ok(log.filter((entry) => entry.event === 'ignored').some((entry) => entry.control === 'PLAYWRIGHT_MCP_HEADLESS'));
+      assert.ok(log.filter((entry) => entry.event === 'ignored' && entry.level === 'warning').some((entry) => entry.control === 'PLAYWRIGHT_MCP_HEADLESS'));
     });
 
     test('denies a permission without a prompt', async () => {

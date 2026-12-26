@@ -32,7 +32,7 @@ export interface Logger {
   // Open the files in the folder of the client. Write the buffered events. Only the first call has an effect.
   open(clientName?: string): LogFiles | undefined;
   error(event: string, fields?: LogFields): void;
-  // An event that is not a fault of the server, but needs attention.
+  // An abnormal event that the server handled: the operation goes on.
   warning(event: string, fields?: LogFields): void;
   info(event: string, fields?: LogFields): void;
   debug(event: string, fields?: LogFields): void;

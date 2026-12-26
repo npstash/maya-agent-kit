@@ -6,47 +6,31 @@
 
 ## Terms
 
-- **access:** The setting of a host in the host list: `allow` or `deny`.
 - **approval plugin:** A plugin category. An approval plugin approves or refuses the fill of the keys of one key-value-source instance.
 - **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
 - **classified field:** A field of a page that a dom-classifier gives for the fill.
-- **client:** The MCP client, e.g. Claude Code.
-- **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
 - **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
 - **dom-classifier:** A plugin category. A dom-classifier runs in the page. It finds the fields to fill, the ways to submit them and the links to the login.
-- **form fill:** The fill and the submit of form fields by the server, without the agent.
 - **hint:** A short text that a dom-classifier gives for a field, e.g. `password`, `username`, `email`. A hint is not a key.
-- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
-- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
-- **key-value-source:** A plugin category. A key-value-source gives the keys that it has for a page, and the values of these keys.
-- **lane:** One browser context for one agent.
 - **lane profile:** The Chromium profile of one lane.
 - **lane tools:** The tools `browser_lane_open`, `browser_lane_close` and `browser_lanes`.
-- **launcher:** The script `run.sh` of the tool folder. It prepares the files that the server needs, then it starts the server.
 - **login flow:** The pages after a login click or a submit of the server.
 - **login link:** An element of a page that opens the login of the site.
 - **mark:** A sign that the server sets on an element that the form fill or a call of the agent touches. A page script can read it.
 - **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
 - **match-strategy:** A plugin category. A match-strategy gives the key of a field from its hint.
 - **node:** An entry of a tree of hosts: a root domain or a subdomain, with its settings and its subdomains.
-- **output folder:** The folder of the working folder that holds the output files of the server, e.g. snapshots and screenshots.
 - **page script:** Code that runs in a page, in the browser.
 - **page-script:** A plugin category. A page-script plugin has a page script in each frame of each lane, and Node code beside it.
-- **plugin:** One implementation in `plugins/<category>/<plugin>/` of the tool folder.
 - **plugin instance:** One entry of a plugin in `server.json`, with its config.
 - **render mode:** How the browser shows its window: `HEADED` (a window), `HEADED_INVISIBLE` (on Xvfb) or `HEADLESS` (no window).
 - **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
 - **runtime:** The files that the server needs to run, in the tool folder: Node.js, the npm packages, Chromium, and on Linux the missing libraries, the fonts and Xvfb.
-- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
 - **storage state:** The cookies, the localStorage and the IndexedDB that the lanes of one working folder save in one file: the saved logins.
 - **submit method:** How the server submits a form: a click of an element, Enter in a field, or `requestSubmit()` of the form.
-- **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
-- **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
 - **upstream:** Playwright MCP.
-- **vault:** A store of secrets of the credential store of maya-creds.
 - **vault system:** An entry of the vault with a name and its secrets.
 - **vault tool:** The command `creds` of maya-creds.
-- **working folder:** The folder in which the client starts the server.
 
 ---
 
@@ -695,12 +679,24 @@ has no code that finds fields: the plugins do this (REQ-031).
      than 4 characters are cut.
   4. At the open of the files, the server keeps the newest LOG_KEEP (5) pairs of the folder,
      with the new pair.
+  5. The server shall give each event one level:
+     - `error`: an operation that the client or the user asked for failed, or the server cannot
+       continue.
+     - `warning`: an abnormal event that the server handled. The operation continues. These
+       events are warnings: a fallback, a time limit that ended a step, a setting that the
+       server ignores, a second attempt, a save that failed, a failure of one plugin, and a fill
+       that came again.
+     - `info`: a normal event.
+     - `debug`: a detail of an event.
+  6. The server shall write only the events of LOG_LEVEL (info) and of the levels before it in the
+     list of step 5.
 - **Alternative Flow:**
   - Events come before `initialize` → the server keeps them, and writes them when it opens the
     files. The server stops before `initialize` → the folder is `unknown`.
   - LOG_LEVEL is `debug` → the server also writes the result text into `.log.json`, a maximum of
     DEBUG_TEXT_MAX (20000) characters.
-- **Note:** The name of an error event ends in `_error` or `_failed`.
+- **Note:** The name of an event with the level `error` ends in `_error` or `_failed`. An event
+  with the level `warning` can also have such a name.
 
 #### REQ-051 — No secrets in the log
 

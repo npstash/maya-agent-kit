@@ -211,7 +211,7 @@ describe('lanes', () => {
     try {
       const { text } = await inLane(lane, 'browser_navigate', { url: `${site.url}/blank-reload.html` });
       assert.match(snapshotText(text), /heading "After the reload"/);
-      assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'snapshot_again' && entry.tool === 'browser_navigate'));
+      assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'snapshot_again' && entry.level === 'warning' && entry.tool === 'browser_navigate'));
     } finally {
       await closeAll();
     }

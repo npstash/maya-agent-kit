@@ -434,7 +434,7 @@ export class Lanes implements LaneManager {
     } catch (error) {
       // The server stopped the Chromium of the lane: the log has the reason already.
       if (lane.stopped) return;
-      this.logger.error('state_save_failed', { lane: lane.id, message: errorMessage(error) });
+      this.logger.warning('state_save_failed', { lane: lane.id, message: errorMessage(error) });
     }
   }
 

@@ -4,33 +4,8 @@
 
 ## Terms
 
-- **access:** The setting of a host in the host list: `allow` or `deny`.
-- **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
-- **classified field:** A field of a page that a dom-classifier gives for the fill.
-- **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
-- **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
-- **discovery recorder:** A plugin. It writes the fields that the user fills into its file, with the keys of the values.
-- **hint:** A short text that a dom-classifier gives for a field, e.g. `password`, `username`, `email`. A hint is not a key.
-- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
-- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
-- **lane:** One browser context for one agent.
-- **lane profile:** The Chromium profile of one lane.
-- **lane tools:** The tools `browser_lane_open`, `browser_lane_close` and `browser_lanes`.
-- **login flow:** The pages after a login click or a submit of the server.
-- **login link:** An element of a page that opens the login of the site.
-- **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
-- **node:** An entry of a tree of hosts: a root domain or a subdomain, with its settings and its subdomains.
-- **page script:** Code that runs in a page, in the browser.
-- **plugin instance:** One entry of a plugin in `server.json`, with its config.
-- **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
 - **scrub:** The replacement of each masked value with MASK in a result or in a text file.
-- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
-- **submit method:** How the server submits a form: a click of an element, Enter in a field, or `requestSubmit()` of the form.
-- **upstream:** Playwright MCP.
-- **vault:** A store of secrets of the credential store of maya-creds.
 - **vault file:** The file of the plugin `vault` in the config folder. It gives the vault system of each host.
-- **vault system:** An entry of the vault with a name and its secrets.
-- **working folder:** The folder in which the client starts the server.
 
 ## 1. Constraints
 

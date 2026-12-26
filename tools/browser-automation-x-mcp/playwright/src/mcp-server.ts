@@ -187,11 +187,11 @@ export async function startServer({ configDir, logger, serverTransport, cwd = pr
   const plugins = await PluginHost.load({ entries: serverConfig.plugins(), pluginsDir: PLUGINS_DIR, configDir, logger });
 
   // 2. Select the render mode. The server does not use the variables of Playwright MCP.
-  for (const name of ignoredVariables(env)) logger.info('ignored', { control: name, reason: 'the server does not use this variable' });
+  for (const name of ignoredVariables(env)) logger.warning('ignored', { control: name, reason: 'the server does not use this variable' });
   const mode = renderMode(env);
   cleanStaleXvfb(logger);
   cleanStaleLanes(logger);
-  if (tmpDir !== TMP_DIR) logger.info('tmp_dir_fallback', { dir: tmpDir ?? 'the temp folder of the OS', reason: 'the tool folder cannot hold the socket of Chromium' });
+  if (tmpDir !== TMP_DIR) logger.warning('tmp_dir_fallback', { dir: tmpDir ?? 'the temp folder of the OS', reason: 'the tool folder cannot hold the socket of Chromium' });
   logger.info('render_mode', { mode, display: mode === 'HEADED_INVISIBLE' ? 'Xvfb' : env.DISPLAY });
 
   // 3. The server for the downstream client.
@@ -287,7 +287,7 @@ export async function startServer({ configDir, logger, serverTransport, cwd = pr
     try {
       current = toolsConfig.switches();
     } catch (error) {
-      logger.error('tools_config_invalid', { file: serverConfig.file, message: errorMessage(error) });
+      logger.warning('tools_config_invalid', { file: serverConfig.file, message: errorMessage(error) });
       return;
     }
     if (current === switches) return;
@@ -648,7 +648,7 @@ export class CallPipeline {
     });
     const again = name === 'browser_snapshot' ? args ?? {} : file === undefined ? {} : { filename: file };
     const result = await lane.client.callTool({ name: 'browser_snapshot', arguments: again }, undefined, { timeout: TOOL_TIMEOUT }) as CallToolResult;
-    this.logger.info('snapshot_again', { tool: name, settled, isError: Boolean(result.isError) });
+    this.logger.warning('snapshot_again', { tool: name, settled, isError: Boolean(result.isError) });
     return result.isError ? undefined : result;
   }
 

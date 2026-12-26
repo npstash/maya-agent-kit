@@ -6,15 +6,15 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | f578966b9c552ee2b0dec080fd1881f6c44d991e |
-| Version of browser-automation-x-mcp | 0.1.4 |
+| Commit | 8e28ff9f69f99b7de68519beaea50a248b1648f2 |
+| Version of browser-automation-x-mcp | 0.1.5 |
 | Date of the test run | 2026-12-26 |
 
 ## 2. Results
 
 | Test framework | Tests passed |
 | --- | --- |
-| Node.js test runner | 182 |
+| Node.js test runner | 187 |
 
 ### 2.1 Failed tests
 
@@ -34,15 +34,15 @@ None.
 
 | Scope | Line coverage |
 | --- | --- |
-| Project | 85.88 % |
-| `playwright/src/` | 89.74 % |
-| `playwright/src/autofill.ts` | 93.83 % |
+| Project | 86.15 % |
+| `playwright/src/` | 90.03 % |
+| `playwright/src/autofill.ts` | 95.20 % |
 | `playwright/src/chrome-prefs.ts` | 100.00 % |
 | `playwright/src/config.ts` | 87.43 % |
-| `playwright/src/lanes.ts` | 97.84 % |
+| `playwright/src/lanes.ts` | 98.27 % |
 | `playwright/src/mcp-server.ts` | 96.78 % |
 | `playwright/src/page-code.ts` | 37.91 % |
-| `playwright/src/page-scripts.ts` | 96.00 % |
+| `playwright/src/page-scripts.ts` | 98.00 % |
 | `playwright/src/result-files.ts` | 98.93 % |
 | `playwright/src/run-code.ts` | 100.00 % |
 | `playwright/src/server.ts` | 93.33 % |
@@ -81,10 +81,10 @@ None.
 | `src/hosts/` | 100.00 % |
 | `src/hosts/host-policy.ts` | 100.00 % |
 | `src/hosts/patterns.ts` | 100.00 % |
-| `src/plugins/` | 77.07 % |
+| `src/plugins/` | 78.45 % |
 | `src/plugins/approval-plugin.ts` | 100.00 % |
 | `src/plugins/dom-classifier.ts` | 0.00 % |
-| `src/plugins/host.ts` | 95.68 % |
+| `src/plugins/host.ts` | 98.00 % |
 | `src/plugins/key-value-source.ts` | 100.00 % |
 | `src/plugins/match-strategy.ts` | 0.00 % |
 | `src/plugins/page-info.ts` | 100.00 % |
