@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | e04e7b18d436a8b5c25661946e18d78473e1da3e |
+| Commit | f578966b9c552ee2b0dec080fd1881f6c44d991e |
 | Version of browser-automation-x-mcp | 0.1.4 |
 | Date of the test run | 2026-12-26 |
 
