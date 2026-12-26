@@ -43,7 +43,7 @@ Make each update in the same task and in the same commit as the change. Do not p
 | Relation in DESIGN 3 or 4 | DESIGN 7 or 2 (a message for the relation) |
 | Container, component | TRACE 1, DESIGN 1.2 |
 | Place of an implementation | TRACE 1 |
-| Test | STP, if no row of its item names the test, its file or its folder |
+| Test | STP (the row of its item) |
 | Default value | Each occurrence of its name |
 | Use of a term in a document before the document that defines it | Move the definition to the first document that uses the term |
 | Diagram | Run `run.sh check-diagrams <file>` of [sdd-templates](../tools/sdd-templates/README.md) |

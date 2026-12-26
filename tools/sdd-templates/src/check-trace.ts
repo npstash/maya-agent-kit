@@ -40,8 +40,10 @@ interface Project {
 const DOCUMENTS: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP', 'STR', 'ADL'];
 const REQUIRED_FULL: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP', 'ADL'];
 const REQUIRED_SERVICE: string[] = ['PRD', 'DESIGN', 'TRACE', 'STP', 'ADL'];
-/** The end of the template version in a document that has a text for the service SDD. */
+/** The end of the template version in a document whose template has a text for the service SDD. */
 const SERVICE_MARK = '/Service';
+/** The words of a template that has a text for the service SDD. */
+const SERVICE_TEXT = 'service SDD';
 /** The documents whose references to IDs the check reads. The logs and the report name entries of the past. */
 const REFERRING: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP'];
 /** The sections of PRD that a service SDD omits. */
@@ -152,7 +154,7 @@ function checkSections(project: Project, doc: Doc, slots: Slot[]): void {
 function checkMarksAndVersion(project: Project, doc: Doc, template: Doc): boolean {
   const line = template.lines.find((text) => text.includes('SDD template version:'))?.trim();
   // A template with a text for the service SDD gives the version with the mark in such an SDD.
-  const version = line !== undefined && project.service && template.lines.some((text) => text.includes(SERVICE_MARK)) ? `${line}${SERVICE_MARK}` : line;
+  const version = line !== undefined && project.service && template.lines.some((text) => text.includes(SERVICE_TEXT)) ? `${line}${SERVICE_MARK}` : line;
   const missing = version !== undefined && !doc.lines.some((line) => line.trim() === version);
   if (missing && doc.name === 'STR') {
     // The report changes only with a test run, so its older form is no defect.
@@ -688,13 +690,29 @@ function checkDesignItem(project: Project, doc: Doc, line: number, item: DesignI
   }
 }
 
-/** Each numbered subsection of the sections of DESIGN is in a row: the subsection, a part of it, or a section that holds it. */
-function checkSubsections(project: Project, design: Doc, parents: string[], named: string[], document: string): void {
-  for (const heading of headings(design)) {
-    const number = /^(\d+(?:\.\d+)+)\.?\s/.exec(heading.text)?.[1];
-    if (number === undefined || !parents.some((parent) => number.startsWith(`${parent}.`))) continue;
-    if (named.some((section) => section === number || section.startsWith(`${number}.`) || number.startsWith(`${section}.`))) continue;
-    report(project, design.file, heading.line, 'verify', 'maps', `no row of ${document} names section ${number}`);
+/** True if the section has a line of content. "None." is no content. */
+function hasContent(doc: Doc, heading: Heading): boolean {
+  const lines = range(doc, (item) => item.line === heading.line);
+  if (lines === null) return false;
+  return doc.lines.slice(lines.from - 1, lines.to).some((line) => line.trim() !== '' && line.trim() !== 'None.');
+}
+
+/**
+ * Each item of the sections of DESIGN is in a row: the row names the item or a part of it.
+ * The items are the numbered subsections of a section. A section with content and with no numbered subsection is one item.
+ */
+function checkCoverage(project: Project, design: Doc, parents: string[], named: string[], document: string): void {
+  const numbered = headings(design).flatMap((heading) => {
+    const number = /^(\d+(?:\.\d+)*)\.?\s/.exec(heading.text)?.[1];
+    return number === undefined ? [] : [{ number, heading }];
+  });
+  for (const parent of parents) {
+    const subsections = numbered.filter((section) => section.number.startsWith(`${parent}.`));
+    const items = subsections.length > 0 ? subsections : numbered.filter((section) => section.number === parent && hasContent(design, section.heading));
+    for (const item of items) {
+      if (named.some((section) => section === item.number || section.startsWith(`${item.number}.`))) continue;
+      report(project, design.file, item.heading.line, 'verify', 'maps', `no row of ${document} names section ${item.number}`);
+    }
   }
 }
 
@@ -730,7 +748,7 @@ function checkTestRows(project: Project, stp: Doc): void {
     }
   }
   const design = project.docs.get('DESIGN');
-  if (design) checkSubsections(project, design, ['6.1', '6.2', '8', '9'], sections, 'STP.md');
+  if (design) checkCoverage(project, design, ['6.1', '6.2', '8', '9'], sections, 'STP.md');
 }
 
 /** TRACE of a service SDD names the items of sections 6 and 8 of DESIGN. */
@@ -749,7 +767,7 @@ function checkServiceTrace(project: Project, trace: Doc, places: Table): void {
     checkDesignItem(project, trace, row.line, item, numbers);
   }
   const design = project.docs.get('DESIGN');
-  if (design) checkSubsections(project, design, ['6.1', '6.2', '8'], sections, 'TRACE.md');
+  if (design) checkCoverage(project, design, ['6.1', '6.2', '8'], sections, 'TRACE.md');
 }
 
 /** A key flow is a sequence diagram or a state diagram. A choice or a flow can have a part that is not implemented. */

@@ -7,15 +7,15 @@ The tests of each item of the project, by test procedure. An item is one of thes
 
 - a requirement or a UI entry of SRS;
 - a scenario of QAS;
-- an item of section 6, 8 or 9 of DESIGN. It is the smallest item that DESIGN names. Write a numbered subsection as `DESIGN 6.1.1`, and a named topic in it as `DESIGN 6.1.1: [topic]`. Do not list operations.
+- an item of section 6, 8 or 9 of DESIGN. It is the smallest item that DESIGN names: a numbered subsection, or a named topic in it. A named topic is a heading with no number, or the bold start of a paragraph or a list item. Write `DESIGN 6.1.1` or `DESIGN 6.1.1: [topic]`. Do not list operations.
 
-Give each item a row in a minimum of one procedure section. A row names the tests that verify the item, in a code span each:
+Give each item a row in the section of the procedure that runs its tests. If two procedures run its tests, give it a row in each. A row names the tests that verify the item:
 
-- a test function by its path and its name, e.g. `components/api/tests/test_orders.py::test_order_is_saved`;
-- a test file or a folder, when all its tests verify the item;
-- a manual test by its ID `M-[NN]`.
+- a test function by its path and its name, in a code span, e.g. `components/api/tests/test_orders.py::test_order_is_saved`;
+- a test file or a folder, in a code span, when all its tests verify the item;
+- a manual test by its ID M-[NN], with no code span.
 
-A test can be in more than one row. For an item with no test, write the ID of its entry in "Open issues" in the column "Tests". Do not list a test that verifies no item, e.g. a test of internal code, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
+A test can be in more than one row. For an item with no test, write the ID of its entry in "Open issues" in the column "Tests". Put this row in the section of the procedure of the planned test. Do not list a test that verifies no item, e.g. an internal test, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
 <!-- /guide -->
 
 ## Terms
@@ -31,7 +31,7 @@ Define each term one time only: in the first document of the project that uses i
 ## Test environment
 
 <!-- guide -->
-The things that all procedures share: the test doubles and what each stands for, the test data, the isolation of the tests. Give the source and the licence of the test data. Write how to run the tests only in the procedure sections.
+What all procedures share: the test doubles with what each stands for, the test data, the isolation of the tests. Give the source and the licence of the test data. Write the commands, the marks and the needs of the tests only in the procedure sections.
 <!-- /guide -->
 
 [description]
@@ -60,7 +60,7 @@ Write one section for each test procedure. A procedure is one way to run tests: 
 ## 2. [manual test procedure]
 
 <!-- guide -->
-Tests that a person does. Write the full procedure of each test: the preconditions, then numbered steps. Give the expected result of each step.
+Tests that a person does. Write this section only if the project has a manual test. Write the full procedure of each test: the preconditions, then numbered steps. Give the expected result of each step.
 <!-- /guide -->
 
 - **Framework:** manual

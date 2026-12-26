@@ -18,9 +18,9 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 | Document | Role | Alias |
 | :-: | :-: | :-: |
 | PRD.md | What and why (product): goal, scope, user stories, drivers, constraints | PRD |
-| SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from the stories and the drivers to the requirements | SRS |
-| QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from the drivers and the constraints to the scenarios | QAS |
-| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, the map from the drivers and the constraints to the design, architecture choices, interfaces, key flows | DESIGN |
+| SRS.md | Required behaviour of the system (EARS or structured), the user interface, and the map from PRD to the requirements | SRS |
+| QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from PRD to the scenarios | QAS |
+| DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, the map from PRD to the design, architecture choices, interfaces, key flows | DESIGN |
 | TRACE.md | The place of each requirement in the design and in the code. In a service SDD: of each item of the interfaces and the data | TRACE |
 | STP.md | The test environment and the test plan: the tests of each requirement, scenario and design item, by test procedure | STP |
 | STR.md | The report of the last test run: the tested commit, the results and the line coverage | STR |
@@ -39,7 +39,7 @@ When you create `sdd/`, ask the user for the requirement format of SRS: EARS or 
 An SDD has one of two variants.
 
 - Full SDD: the default. It uses each document of the table above.
-- Service SDD: for a reusable service that more than one project uses, e.g. an STT service or an agent broker. It has no stories and no SRS.
+- Service SDD: for a reusable service that more than one project uses, e.g. an STT service or an agent broker.
 
 Write a service SDD only when the user asks for it. A service SDD uses these documents:
 

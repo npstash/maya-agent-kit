@@ -6,8 +6,8 @@
 The place of each traced item in the design and in the code. The only purpose of this document is this trace. Do not describe behaviour or design here.
 
 - List each requirement and each UI entry of SRS.
-- In a service SDD, write the version `2/Service`. In place of the requirements, list each item of sections 6 and 8 of DESIGN.
-- An item of DESIGN is the smallest item that DESIGN names. Write a numbered subsection as `DESIGN 6.1.1`, and a named topic in it as `DESIGN 6.1.1: [topic]`. Do not list operations.
+- In a service SDD, list each item of sections 6 and 8 of DESIGN in place of the requirements.
+- An item of DESIGN is the smallest item that DESIGN names: a numbered subsection, or a named topic in it. A named topic is a heading with no number, or the bold start of a paragraph or a list item. Write `DESIGN 6.1.1` or `DESIGN 6.1.1: [topic]`. Do not list operations.
 - Give the path to the implementation: container, component, then module. The container and the component have their names from DESIGN.
 - Stop at the highest level that holds the full implementation. Write "—" in each lower level.
 - Write a module as a path in the repository: a file, or a folder if the implementation is the full folder.
