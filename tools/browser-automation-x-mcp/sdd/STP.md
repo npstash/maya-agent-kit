@@ -2,12 +2,112 @@
 
 **SDD template version:** 2
 
-The unit tests use test doubles: stub key-value-sources, stub approval plugins and the fake vault tool of
-`tests/fixtures/fake-vault/`. The fake vault tool gives the output of `get-system` and `get-secret` of the command
-`creds`. The functional tests start the server as the client does, with a copy of the config in
-`.local_assets/test-config/` and an own storage-state file in `.local_assets/test-state/`. They use a local HTTP site
-with the pages of `tests/fixtures/pages/` and the fake vault tool. The test client opens a lane and gives it in each
-call. A test name below has the form `<file>::<group> / <test>`, or `<file>::<test>` without a group.
+## Terms
+
+- **access:** The setting of a host in the host list: `allow` or `deny`.
+- **agent:** The AI agent of the client. It calls the browser tools.
+- **approval plugin:** A plugin category. An approval plugin approves or refuses the fill of the keys of one key-value-source instance.
+- **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
+- **classified field:** A field of a page that a dom-classifier gives for the fill.
+- **client:** The MCP client, e.g. Claude Code.
+- **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
+- **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
+- **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
+- **discovery recorder:** A plugin. It writes the fields that the user fills into its file, with the keys of the values.
+- **dom-classifier:** A plugin category. A dom-classifier runs in the page. It finds the fields to fill, the ways to submit them and the links to the login.
+- **fake vault tool:** The test double of the vault tool.
+- **form fill:** The fill and the submit of form fields by the server, without the agent.
+- **hint:** A short text that a dom-classifier gives for a field, e.g. `password`, `username`, `email`. A hint is not a key.
+- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
+- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
+- **key-value-source:** A plugin category. A key-value-source gives the keys that it has for a page, and the values of these keys.
+- **lane:** One browser context for one agent.
+- **lane tools:** The tools `browser_lane_open`, `browser_lane_close` and `browser_lanes`.
+- **launcher:** The script `run.sh` of the tool folder. It prepares the files that the server needs, then it starts the server.
+- **local site:** The test double of the web sites: an HTTP server of the tests on `127.0.0.1`.
+- **login flow:** The pages after a login click or a submit of the server.
+- **login link:** An element of a page that opens the login of the site.
+- **mark:** A sign that the server sets on an element that the form fill or a call of the agent touches. A page script can read it.
+- **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
+- **match-strategy:** A plugin category. A match-strategy gives the key of a field from its hint.
+- **node:** An entry of a tree of hosts: a root domain or a subdomain, with its settings and its subdomains.
+- **output folder:** The folder of the working folder that holds the output files of the server, e.g. snapshots and screenshots.
+- **page script:** Code that runs in a page, in the browser.
+- **plugin:** One implementation in `plugins/<category>/<plugin>/` of the tool folder.
+- **plugin instance:** One entry of a plugin in `server.json`, with its config.
+- **render mode:** How the browser shows its window: `HEADED` (a window), `HEADED_INVISIBLE` (on Xvfb) or `HEADLESS` (no window).
+- **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
+- **runtime:** The files that the server needs to run, in the tool folder: Node.js, the npm packages, Chromium, and on Linux the missing libraries, the fonts and Xvfb.
+- **scrub:** The replacement of each masked value with MASK in a result or in a text file.
+- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
+- **storage state:** The cookies, the localStorage and the IndexedDB that the lanes of one working folder save in one file: the saved logins.
+- **submit method:** How the server submits a form: a click of an element, Enter in a field, or `requestSubmit()` of the form.
+- **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
+- **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
+- **upstream:** Playwright MCP.
+- **user:** The person who configures the server and answers its dialogs.
+- **vault:** A store of secrets of the credential store of maya-creds.
+- **vault file:** The file of the plugin `vault` in the config folder. It gives the vault system of each host.
+- **vault system:** An entry of the vault with a name and its secrets.
+- **vault tool:** The command `creds` of maya-creds.
+- **working folder:** The folder in which the client starts the server.
+
+## Test environment
+
+The tests use the test runner of Node.js. A test name has the form `<file>::<group> / <test>`, or
+`<file>::<test>` without a group.
+
+### Test doubles and fakes
+
+| Test double | Stands for | Used by |
+| --- | --- | --- |
+| Fake vault tool: `tests/fixtures/fake-vault/` | The vault tool. It gives the output of `get-system` and `get-secret` of the command `creds`, from the systems of `vault.json` in its folder. The variable `BROWSER_AUTOMATION_X_MCP_VAULT_TOOL` gives it to the plugin `vault`. With `FAKE_VAULT_LOG`, it writes the arguments of each call into a file. | Unit tests, functional tests |
+| Stub key-value-source, stub approval plugin | A key-value-source with fixed values, and an approval plugin with a fixed answer. | Unit tests of the plugin host |
+| Fake lane | A lane without a Chromium. A context with fixed answers stands for the browser context, and a process stands for the Chromium of the lane. | Unit tests of the lanes |
+| Local HTTPS service | The approval service. It has a new certificate that `openssl` makes for the test. | Unit tests of `approve-https` |
+| Local site | The web sites. An HTTP server on `127.0.0.1` with a free port gives the pages of `tests/fixtures/pages/`. It keeps the form data of each submit, so that a test reads the real values. It also gives a redirect, a page with a link, and the login page again after a submit. The name `localhost` reaches the same server as an other host. | Functional tests |
+| Test client | The client and the user. It starts the server as the client does, opens a lane at the first call and gives the lane in each call. It can answer the dialogs of the server. | Functional tests, online tests |
+
+The functional tests and the online tests run the real Playwright MCP and the real Chromium of the tool folder.
+
+### Conditions of the tests
+
+The tests have no marks. A test does not run when its condition does not apply:
+
+| Tests | Condition |
+| --- | --- |
+| The Xvfb tests of the functional phase | Linux, and Xvfb in the tool folder (`run.sh install`) |
+| The tests of `approve-https` with the local HTTPS service | The command `openssl` |
+| The vault tool contract | The command `creds` of maya-creds on PATH |
+| The online tests | The public site of the test is reachable, and `BROWSER_AUTOMATION_X_MCP_OFFLINE` is not `1` |
+| `tmpDirForChromium / gives the tool folder first if it can hold the socket` | The path of the tool folder is short enough for the socket of Chromium |
+
+### Test data
+
+| Data | Source | Licence |
+| --- | --- | --- |
+| The pages of `tests/fixtures/pages/` | Written for the tests of this tool | The licence of the repository |
+| The systems and secrets of `tests/fixtures/fake-vault/vault.json` | Written for the tests of this tool; no real secret | The licence of the repository |
+| The pages of example.com, httpbin.org and wikipedia.org | Read from the public sites during the online tests; no copy in the repository | Not applicable |
+| The certificate of the local HTTPS service | Made by `openssl` during the test, in `.local_assets/` | Not applicable |
+
+### Isolation
+
+- The tests write only into `.local_assets/` of the tool folder.
+- Each functional test group starts its own server process, with a new config folder in
+  `.local_assets/test-config/`, an own log folder in `.local_assets/test-logs/` and an own
+  storage-state file in `.local_assets/test-state/`. The config of the repository stays unchanged.
+- The browser of the functional tests is headless (`RENDER_MODE` `HEADLESS`), except in the Xvfb tests.
+- The unit tests and the functional tests use only the local site and the local HTTPS service on
+  `127.0.0.1`. Only the online tests use the internet.
+- No test reads a real vault. The vault tool contract runs only the help of the command `creds`.
+- The test files run one after the other.
+
+### Run
+
+`./run.sh test` runs all phases: static, unit, functional and online. `./run.sh test <phase>...` runs the given
+phases. The run writes the line coverage report into `.local_assets/coverage/`. The Node.js of the tool folder also runs
+a test file directly: `node --test <file>`.
 
 ## 1. Unit tests
 
@@ -197,37 +297,37 @@ None.
 | `tests/functional/policy.test.ts::host check after an auto-submit / a redirect to a denied host after a submit stops the chain before the next fill` | Opens a page that sends the username to a denied host. Expects the navigation error, no fill on the denied host, one submit, and `about:blank`. | REQ-030, REQ-041 |
 | `tests/functional/policy.test.ts::login link / a visible login link of a host with keys gets one click; the login page gets the fill; then the server opens the start URL again` | Opens a shop page with a learned sign-in link. Expects one submission with the vault values, the shop page in the result, the events `login_clicked`, `auto_login` and `login_return`, and no second click on the next visit. | REQ-030a |
 | `tests/functional/policy.test.ts::login link / no click when the link text shows the login, or when no source has keys for the host` | Opens the shop page with a link text after the login, then without vault keys for the host. Expects the shop page and no click for each. | REQ-030a |
-| `tests/online/online.test.ts::public pages / example.com: reads the page and follows the link` | Opens example.com, reads the snapshot and clicks the first link. Expects the title, the text and another host. Skipped when the site is not reachable or `BROWSER_AUTOMATION_X_MCP_OFFLINE` is `1`. | REQ-001 |
-| `tests/online/online.test.ts::public pages / httpbin.org: fills and submits the order form` | Fills the order form of httpbin.org and submits it. Expects each value in the answer of the site. Skipped as above. | REQ-001 |
-| `tests/online/online.test.ts::public pages / wikipedia.org: searches with a typed query` | Types a query into the search field of Wikipedia with submit. Expects the article title. Skipped as above. | REQ-001 |
 | STP-OI-02 | Runs the launcher in a tool folder without a runtime, then with a wrong checksum of Node.js, then as a host without fonts. Expects Node.js NODE_VERSION and only Chromium in the tool folder, an error and no archive for the wrong checksum, and the fonts FONT_PACKAGES with a fontconfig file. | REQ-010, REQ-011, REQ-013 |
 
 ## 4. Integration tests
 
-| Test | Description | Requirement or QAS |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | `tests/unit/policy.test.ts::vault tool contract / the vault tool has the options and commands of the vault provider` | Runs the help of the command `creds` of maya-creds on PATH. Expects the option `--vault NAME`, the commands `get-system` and `get-secret` with their arguments, and no `list` command. Skipped when `creds` is not on PATH. | REQ-034 |
+| `tests/online/online.test.ts::public pages / example.com: reads the page and follows the link` | Opens example.com, reads the snapshot and clicks the first link. Expects the title, the text and another host. Skipped when the site is not reachable or `BROWSER_AUTOMATION_X_MCP_OFFLINE` is `1`. | REQ-001 |
+| `tests/online/online.test.ts::public pages / httpbin.org: fills and submits the order form` | Fills the order form of httpbin.org and submits it. Expects each value in the answer of the site. Skipped as above. | REQ-001 |
+| `tests/online/online.test.ts::public pages / wikipedia.org: searches with a typed query` | Types a query into the search field of Wikipedia with submit. Expects the article title. Skipped as above. | REQ-001 |
 
 ## 5. QAS tests
 
-| Test | Description | QAS |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | STP-OI-01 | Runs `run.sh test` in each container. Expects no OS install and no failure. | QAS-001 |
 | `tests/functional/policy.test.ts::form fill / the server fills and submits; the client sees the page after the submit and *** for masked values` | Opens a page with a learned form of four fields. Expects one submission with the vault and the plain values, the page after the submit, MASK for the vault values in the page, no vault value in the result, the snapshot and the log, no hidden word, a click of the `heuristic` classifier, and `fill_no_field` after FLOW_WAIT (3000 ms). | QAS-002 |
 
 ## 6. Manual tests
 
-| Test | Description | Requirement or QAS |
+| Test | Description | Verifies |
 | --- | --- | --- |
 | M-01 | Preconditions: `run.sh install` is done. An MCP config file has the server as section 9.2 of DESIGN says. 1. Run `claude -p` with `--mcp-config <file>` and the prompt "Open https://example.com and give the title." Expected: the answer gives the title "Example Domain". 2. Read the newest `.log` file of the client. Expected: an entry `client_ready` and an entry `tool_call` for `browser_navigate`. | REQ-001, REQ-050 |
 | M-02 | Preconditions: Linux, `RENDER_MODE` `HEADED_INVISIBLE`, a lane open. 1. Open a page with a login form on `http://127.0.0.1` and submit it. Expected: no bubble of the password manager. 2. Fill an address form on the same host. Expected: no address bubble. 3. Open `https://amazon.pl` and take a screenshot. Expected: no translate bubble covers the page. | REQ-016 |
 
 ## 7. Other tests
 
-| Test | Description |
-| --- | --- |
-| `tests/static/types.test.ts::tsc --noEmit finds no type error` | Runs the TypeScript compiler in strict mode without output on the tool folder. Expects exit code 0. |
-| `tests/static/lint.test.ts::eslint finds no problem` | Runs ESLint on the tool folder with a maximum of 0 warnings. Expects exit code 0. |
+| Test | Description | Verifies |
+| --- | --- | --- |
+| `tests/static/types.test.ts::tsc --noEmit finds no type error` | Runs the TypeScript compiler in strict mode without output on the tool folder. Expects exit code 0. | `none` |
+| `tests/static/lint.test.ts::eslint finds no problem` | Runs ESLint on the tool folder with a maximum of 0 warnings. Expects exit code 0. | `none` |
 
 ## 8. Open issues
 

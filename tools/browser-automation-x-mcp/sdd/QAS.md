@@ -2,6 +2,25 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **access:** The setting of a host in the host list: `allow` or `deny`.
+- **agent:** The AI agent of the client. It calls the browser tools.
+- **classified field:** A field of a page that a dom-classifier gives for the fill.
+- **client:** The MCP client, e.g. Claude Code.
+- **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
+- **dom-classifier:** A plugin category. A dom-classifier runs in the page. It finds the fields to fill, the ways to submit them and the links to the login.
+- **form fill:** The fill and the submit of form fields by the server, without the agent.
+- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
+- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
+- **key-value-source:** A plugin category. A key-value-source gives the keys that it has for a page, and the values of these keys.
+- **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
+- **plugin:** One implementation in `plugins/<category>/<plugin>/` of the tool folder.
+- **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
+- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
+- **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
+- **user:** The person who configures the server and answers its dialogs.
+
 ---
 
 ## QAS-001 — Portable start on Ubuntu
