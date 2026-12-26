@@ -2,11 +2,51 @@
 
 **SDD template version:** 2
 
-The required behaviour of the system. The system is "the server". "Upstream" is Playwright MCP.
-"The client" is the MCP client, e.g. Claude Code. "A lane" is one browser context for one agent
-(section 7).
-
 **Requirement format:** Structured
+
+## Terms
+
+- **access:** The setting of a host in the host list: `allow` or `deny`.
+- **approval plugin:** A plugin category. An approval plugin approves or refuses the fill of the keys of one key-value-source instance.
+- **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
+- **classified field:** A field of a page that a dom-classifier gives for the fill.
+- **client:** The MCP client, e.g. Claude Code.
+- **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
+- **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
+- **dom-classifier:** A plugin category. A dom-classifier runs in the page. It finds the fields to fill, the ways to submit them and the links to the login.
+- **form fill:** The fill and the submit of form fields by the server, without the agent.
+- **hint:** A short text that a dom-classifier gives for a field, e.g. `password`, `username`, `email`. A hint is not a key.
+- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
+- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
+- **key-value-source:** A plugin category. A key-value-source gives the keys that it has for a page, and the values of these keys.
+- **lane:** One browser context for one agent.
+- **lane profile:** The Chromium profile of one lane.
+- **lane tools:** The tools `browser_lane_open`, `browser_lane_close` and `browser_lanes`.
+- **launcher:** The script `run.sh` of the tool folder. It prepares the files that the server needs, then it starts the server.
+- **login flow:** The pages after a login click or a submit of the server.
+- **login link:** An element of a page that opens the login of the site.
+- **mark:** A sign that the server sets on an element that the form fill or a call of the agent touches. A page script can read it.
+- **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
+- **match-strategy:** A plugin category. A match-strategy gives the key of a field from its hint.
+- **node:** An entry of a tree of hosts: a root domain or a subdomain, with its settings and its subdomains.
+- **output folder:** The folder of the working folder that holds the output files of the server, e.g. snapshots and screenshots.
+- **page script:** Code that runs in a page, in the browser.
+- **page-script:** A plugin category. A page-script plugin has a page script in each frame of each lane, and Node code beside it.
+- **plugin:** One implementation in `plugins/<category>/<plugin>/` of the tool folder.
+- **plugin instance:** One entry of a plugin in `server.json`, with its config.
+- **render mode:** How the browser shows its window: `HEADED` (a window), `HEADED_INVISIBLE` (on Xvfb) or `HEADLESS` (no window).
+- **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
+- **runtime:** The files that the server needs to run, in the tool folder: Node.js, the npm packages, Chromium, and on Linux the missing libraries, the fonts and Xvfb.
+- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
+- **storage state:** The cookies, the localStorage and the IndexedDB that the lanes of one working folder save in one file: the saved logins.
+- **submit method:** How the server submits a form: a click of an element, Enter in a field, or `requestSubmit()` of the form.
+- **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
+- **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
+- **upstream:** Playwright MCP.
+- **vault:** A store of secrets of the credential store of maya-creds.
+- **vault system:** An entry of the vault with a name and its secrets.
+- **vault tool:** The command `creds` of maya-creds.
+- **working folder:** The folder in which the client starts the server.
 
 ---
 
@@ -43,8 +83,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
 - **Trigger:** The client closes the connection, or the server gets SIGINT, SIGTERM or SIGHUP.
 - **Basic Flow:** The server shall close each open lane as REQ-063 says.
 - **Exception Flow:** A lane is not closed SHUTDOWN_TIMEOUT (1500 ms) after the trigger → the server
-  shall stop each Chromium and Xvfb, log `shutdown_timeout` with the level `warning` and stop with
-  the exit code 1. It does not save the storage state of that lane.
+  shall stop each Chromium and Xvfb, and stop with the exit code 1. It does not save the storage state of that lane.
 - **Post-condition:** The storage-state file has the logins of each lane (REQ-064).
 
 #### REQ-005 — Texts for the client
@@ -68,8 +107,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   1. The server shall take only the argument `--config-dir` (REQ-019).
   2. It shall run upstream in its own process, with one connection for each lane (REQ-061). It
      shall open no network port.
-- **Alternative Flow:** A variable `PLAYWRIGHT_MCP_*` is set → the server ignores it and logs
-  `ignored`.
+- **Alternative Flow:** A variable `PLAYWRIGHT_MCP_*` is set → the server ignores it.
 - **Exception Flow:** The server gets an other argument → it stops with exit code 1 and an error
   that names the argument.
 
@@ -135,7 +173,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   - The user gives `PLAYWRIGHT_BROWSERS_PATH` → the server keeps it.
   - The tool folder cannot hold the Unix socket of Chromium → the server uses `.local_assets/tmp/`
     of the first folder with `.git` above the tool folder (in a submodule: the submodule, e.g.
-    `maya/`). If that fails too, it uses the temp folder of the OS. It logs `tmp_dir_fallback`.
+    `maya/`). If that fails too, it uses the temp folder of the OS.
 
 #### REQ-014a — File names of the agent
 
@@ -179,8 +217,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   2. The server shall take one more snapshot, into the same file.
   3. The server shall replace the sections `### Page` and `### Snapshot` of the result.
   4. The server shall do the host check of the page again if its URL changed (REQ-041).
-- **Post-condition:** The log has `snapshot_again`. A snapshot that stays empty has the size
-  `0 lines, 0 characters`.
+- **Post-condition:** A snapshot that stays empty has the size `0 lines, 0 characters`.
 
 #### REQ-015 — Render mode of the browser
 
@@ -217,8 +254,8 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
 - **Alternative Flow:**
   - A display has a socket or a lock file, or Xvfb does not start on it → the server tries the
     next display, a maximum of XVFB_DISPLAY_TRIES (20) displays.
-  - `setpriv` is not installed → the server starts Xvfb without the parent-death signal, and
-    logs it. Step 7 stops a leftover Xvfb.
+  - `setpriv` is not installed → the server starts Xvfb without the parent-death signal.
+    Step 7 stops a leftover Xvfb.
 - **Exception Flow:**
   - Xvfb is not installed → the server stops with an error that gives `run.sh install`.
   - Xvfb is not ready in XVFB_START_TIMEOUT (10000 ms) → the server tries the next display.
@@ -259,7 +296,7 @@ The required behaviour of the system. The system is "the server". "Upstream" is 
   `server.json` for each tool that the file does not list. The default is `false` for the tools
   in DANGEROUS_TOOLS and `true` for the others. The other keys of the file shall stay.
 - **Alternative Flow:**
-  - `enabled` is not `true` or `false` → the server treats the tool as disabled and logs it.
+  - `enabled` is not `true` or `false` → the server treats the tool as disabled.
   - The user changes the file → the server uses the new values at the next call, and tells the
     client that the tool list changed (REQ-002).
 - **Post-condition:** `tools` lists each tool of the server, sorted.
@@ -310,12 +347,11 @@ has no code that finds fields: the plugins do this (REQ-031).
     does not submit (REQ-038).
   - No field is classified, no field has a key, or no key has a value → the server does nothing.
     The client gets the result of upstream.
-  - No field is classified in a login flow → the server logs `fill_no_field` with the URL and the
-    wait. The flow ends.
+  - No field is classified in a login flow → the flow ends.
   - The host of the page after a submit is blocked → the server stops the fill. It opens
     `about:blank` and gives the error of REQ-041.
-- **Exception Flow:** A plugin or the page code fails → the server logs the error and does
-  nothing. The client gets the result of upstream. The error is not visible to the client.
+- **Exception Flow:** A plugin or the page code fails → the server does nothing. The client gets
+  the result of upstream. The error is not visible to the client.
 
 #### REQ-031 — Plugins
 
@@ -472,7 +508,7 @@ has no code that finds fields: the plugins do this (REQ-031).
      `initialize`. It has no value and no URL.
   2. When the plugin approves, the server shall get the values of the keys from the instance.
 - **Exception Flow:** The plugin refuses → error; the server does not fill. No later instance gives
-  the keys. The server logs `fill_error`. The result of the call gets the note "The user did not
+  the keys. The result of the call gets the note "The user did not
   approve an action on this page." The note does not name the form fill (REQ-005).
 - **Note:** The mask of the key-value-source instance applies (REQ-032).
 
@@ -498,10 +534,9 @@ has no code that finds fields: the plugins do this (REQ-031).
 - **Basic Flow:**
   1. Before the fill of REQ-030, the server shall click the first visible login link.
   2. It shall wait SUBMIT_WAIT (10000 ms) for the next page, then check its host (REQ-041).
-  3. It shall log `login_clicked`, and continue with REQ-030 on the next page. The click is not a
-     round of FILL_ROUNDS.
+  3. It shall continue with REQ-030 on the next page. The click is not a round of FILL_ROUNDS.
   4. At the end of the fill, the server shall open again the URL where it clicked, also after a
-     failed login. It shall check its host (REQ-041) and log `page_opened` with `login_return`.
+     failed login. It shall check its host (REQ-041).
 - **Alternative Flow:**
   - No login link is visible → the server does not click.
   - The server clicked a login link of the host in this lane before → it does not click again.
@@ -519,8 +554,7 @@ has no code that finds fields: the plugins do this (REQ-031).
 - **Alternative Flow:**
   - No dom-classifier gives a submit method for the filled fields → the server fills and does not
     submit.
-  - The same fill comes again, e.g. after a wrong password → the server does not fill. It logs
-    `fill_failed`.
+  - The same fill comes again, e.g. after a wrong password → the server does not fill.
 - **Post-condition:** The guard is reset on a page without a classified field.
 
 #### REQ-039 — Page-script `discovery`: record
@@ -731,11 +765,9 @@ has no code that finds fields: the plugins do this (REQ-031).
      profile and the output folder of the lane (REQ-014b).
   4. It shall stop Xvfb when no lane is open (REQ-065).
 - **Exception Flow:** The steps 1 and 2 do not end in LANE_CLOSE_TIMEOUT (5000 ms), e.g. a page of
-  the lane hangs → the server shall log `lane_close_timeout` with the level `warning` and stop the
-  Chromium of the lane without the save. STATE_FILE keeps its content. The server shall then do the
+  the lane hangs → the server shall stop the Chromium of the lane without the save. STATE_FILE keeps its content. The server shall then do the
   steps 3 and 4. The result of `browser_lane_close` or `browser_close` is no error: it tells the
   agent that the logins of the lane after its last page load are not saved.
-- **Post-condition:** The log has `lane_closed` with the reason.
 
 #### REQ-064 — Storage state
 
@@ -753,7 +785,8 @@ has no code that finds fields: the plugins do this (REQ-031).
   - `fresh` → the merge starts from an empty state: the lane adds or changes entries, but removes
     no entry of the file.
   - `isolated` → the server does not save the state of the lane.
-- **Exception Flow:** The save fails → the server logs `state_save_failed`.
+- **Exception Flow:** The save fails → STATE_FILE keeps its content. The server continues: the
+  client gets no error.
 - **Post-condition:** STATE_FILE never goes into a result, a log or OUTPUT_DIR.
 
 #### REQ-065 — Browser of the lanes

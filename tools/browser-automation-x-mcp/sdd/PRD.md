@@ -2,6 +2,27 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **access:** The setting of a host in the host list: `allow` or `deny`.
+- **client:** The MCP client, e.g. Claude Code.
+- **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
+- **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
+- **discovery recorder:** A plugin. It writes the fields that the user fills into its file, with the keys of the values.
+- **form fill:** The fill and the submit of form fields by the server, without the agent.
+- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
+- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
+- **key-value-source:** A plugin category. A key-value-source gives the keys that it has for a page, and the values of these keys.
+- **lane:** One browser context for one agent.
+- **launcher:** The script `run.sh` of the tool folder. It prepares the files that the server needs, then it starts the server.
+- **output folder:** The folder of the working folder that holds the output files of the server, e.g. snapshots and screenshots.
+- **plugin:** One implementation in `plugins/<category>/<plugin>/` of the tool folder.
+- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
+- **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
+- **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
+- **vault:** A store of secrets of the credential store of maya-creds.
+- **working folder:** The folder in which the client starts the server.
+
 ## 1. Goal and context
 
 - **Problem:** AI agents use Playwright MCP for browser automation. Playwright MCP needs system
@@ -92,10 +113,10 @@ As a user, I run several agents and sessions that use the browser in parallel, e
 
 ## 7. Constraints
 
-- **C-01** — The product runs without root and without installs of OS packages.
+- **C-01** — The product runs without root and without installs of OS packages, except with `CI=true`.
 - **C-02** — The implementation uses only Playwright MCP and Chromium.
 - **C-03** — Secrets come only from the credential store of maya-creds.
-- **C-04** — The tool is a part of maya-agent-kit. It writes files only into its tool folder, the config folder and the output folder of the working folder.
+- **C-04** — The tool is a part of maya-agent-kit. It writes files only into its tool folder, the config folder and the output folder of the working folder. If the tool folder cannot hold the socket of Chromium, it also writes temp files into a temp folder outside the tool folder.
 - **C-05** — The product supports only Linux and macOS.
 
 ## 8. Open issues
