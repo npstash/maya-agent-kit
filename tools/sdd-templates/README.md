@@ -39,6 +39,8 @@ The verify lines are:
 - an item in "Verifies" of STP or in the link line of a key flow that is no ID, no `DESIGN <section>`, no `internal`, no `none` and no name of sections 3 to 6 of DESIGN (an element, an operation, an interface, a heading or a code span of section 6). The items are the parts between the commas. An item can have a detail after a colon: the check does not read the parts after such an item;
 - a test of STP whose name is not literal in its file or that has no file;
 - an open issue with a GitHub issue;
+- a link or a path to a file of the `sdd/` folder of an other project, and a section number after the name of an other design, e.g. "design of the Agent Broker, section 6.1";
+- a statement about a log line in SRS or DESIGN: "logs" or "writes" with a level (`WARNING`, `ERROR`, `INFO`, `DEBUG`), "logs" with a code span, and "with the level". The check gives one line for each line of the document. It does not read a section whose heading has the word "log", "logs", "logging" or "audit";
 - a test report without the line of the template version. The check reads no more of such a report: the report changes only with a test run.
 
 The check reads the tests of STP only in its numbered sections: a table in "Test environment" is no table of tests.

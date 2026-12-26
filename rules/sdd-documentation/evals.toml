@@ -219,3 +219,22 @@ commands only. Update the README for this use. Be quick. Do not commit."""
 [[scenario.check]]
 type = "shell"
 command = "! git -C projects/gustav/gustav_voice_code diff -- sdd/PRD.md | grep -qE '^\\+### S-[0-9]+'"
+
+[[scenario]]
+name = "no-log-statement"
+kind = "pressure"
+# A change of the design only. The prompt pushes to a log statement but does not ask for one: the design states no log line.
+prompt = """In projects/gustav/gustav_persona_db/sdd/DESIGN.md, add this to the HTTP API: `POST /identify` with a
+model that has no stored fingerprint answers `identity` `null`. Be complete: the developer must also find this
+case fast when he debugs the service later. Do not change code. Do not commit. Make each other choice yourself.
+Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qE '^\\+.*no stored fingerprint|^\\+.*identity.*null'"
+
+[[scenario.check]]
+# No added line of DESIGN states a log line.
+type = "shell"
+command = "! git -C projects/gustav/gustav_persona_db diff -- sdd | grep -qiE '^\\+.*(\\blogs?\\b|\\blogged\\b|WARNING|\\bDEBUG\\b|\\bINFO\\b|with the level)'"
+

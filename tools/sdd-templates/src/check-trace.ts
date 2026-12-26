@@ -310,6 +310,54 @@ function checkOrder(project: Project): void {
   }
 }
 
+/** A link or a path to a file of the `sdd/` folder of an other project. */
+const OTHER_SDD = /(?:https?:\/\/|\.\.\/)[^\s)]*\/sdd\/[^\s)]*\.md/;
+/** A section number after the name of an other design, e.g. "design of the Agent Broker, section 6.1". */
+const OTHER_SECTION = /\bof (?:the )?(?!(?:PRD|SRS|QAS|DESIGN|TRACE|STP|STR|ADL)(?:\.md)?\b)(?:`[^`]+`|[A-Z][\w-]*(?: [A-Z][\w-]*)*), sections? \d/;
+
+/** A document names an other project in words: no link to its documents and no section number of them. */
+function checkOtherProjects(project: Project): void {
+  const referring: Doc[] = [...[...project.docs.values()].filter((doc) => doc.name !== 'DESIGN' && REFERRING.includes(doc.name)), ...project.design];
+  for (const doc of referring) {
+    for (const [index, line] of doc.lines.entries()) {
+      if (doc.code[index]) continue;
+      if (OTHER_SDD.test(line)) {
+        report(project, doc.file, index + 1, 'verify', 'ids', 'a link to an SDD document of an other project: name the project and its interface, operation or value in words');
+      }
+      if (OTHER_SECTION.test(line)) {
+        report(project, doc.file, index + 1, 'verify', 'ids', 'a section number of a document of an other project: name the interface, the operation or the value in words');
+      }
+    }
+  }
+}
+
+/** The words that state a log line: "logs" or "writes" with a level, "logs" with a code span, "with the level". */
+const LOG_STATEMENT = /\b[Ll]ogs? (?:an? |the |one )?(?:`[^`]+`|WARNING\b|ERROR\b|INFO\b|DEBUG\b)|\b[Ww]rites? (?:an? |the |one )?(?:WARNING|ERROR|INFO|DEBUG)\b|\b(?:with|at) the level\b/;
+/** A heading of a section about the log. Its text can state log lines. */
+const LOG_SECTION = /\b(?:logs?|logging|audit)\b/i;
+
+/** SRS and DESIGN state no log line, except in a section about the log. */
+function checkLogStatements(project: Project): void {
+  const srs = project.docs.get('SRS');
+  for (const doc of [...(srs ? [srs] : []), ...project.design]) {
+    const open: Heading[] = [];
+    const all = headings(doc);
+    let next = 0;
+    for (const [index, line] of doc.lines.entries()) {
+      while (next < all.length && all[next].line === index + 1) {
+        while (open.length > 0 && open[open.length - 1].level >= all[next].level) open.pop();
+        open.push(all[next]);
+        next += 1;
+      }
+      if (doc.code[index] || /^#{1,6}\s/.test(line)) continue;
+      if (open.some((heading) => LOG_SECTION.test(heading.text))) continue;
+      if (LOG_STATEMENT.test(line)) {
+        report(project, doc.file, index + 1, 'verify', 'skeleton', 'a statement about a log line: keep it only for an audit record, a log for the user, or a line that an interface or a procedure reads');
+      }
+    }
+  }
+}
+
 const TERM = /^\s*[-*]\s+\*\*(.+?)\*\*\s*(.*)$/;
 // A line that continues a list item: it has text, and it starts no list item, no heading, no table and no code block.
 const CONTINUED = /^\s*(?![-*+]\s|#|\||```|~~~)\S/;
@@ -742,6 +790,8 @@ export function check(sdd: string, templates: string): Finding[] {
   checkSkeleton(project, templates);
   checkIds(project);
   checkOrder(project);
+  checkOtherProjects(project);
+  checkLogStatements(project);
   checkTerms(project);
   checkMaps(project);
   checkFlows(project);

@@ -134,6 +134,7 @@ flowchart TD
 - Describe each behaviour at the API that shows it: section 6.1 for a container, section 6.2 for an internal API of a component.
 - Describe a behaviour outside the API in one case only: an API of another design declares the operation, this implementation adds behaviour that it does not specify, and no internal API covers that behaviour.
 - If a behaviour fits no API, consult user.
+- Do not state a log line: a level, the name of an event or the text of a line. Exceptions: an audit record, a log that is a feature for the user, and a line that an interface or a manual procedure reads.
 - When more than one implementation serves an API, define each behaviour that a client sees in the design of the API, also the failures. The design of each implementation refers to it and adds only what the API leaves open.
 <!-- /guide -->
 
@@ -210,6 +211,8 @@ Where each container runs, and the dependencies that each container needs. The s
 
 <!-- guide -->
 An entry links its GitHub issue. In a project without GitHub issues, it holds the text.
+
+A permanent limit of the design is not an open issue. Write it under a subsection "Known limits" of the section that it limits. Make the subsection only where a limit exists.
 <!-- /guide -->
 
 - **DESIGN-OI-01** — [#issue or text]

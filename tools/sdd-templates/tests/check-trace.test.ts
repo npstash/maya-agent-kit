@@ -934,3 +934,48 @@ test('the forms of an item of a row of STP that DESIGN names give no verify line
   const real = findings('service-integration', { ...service_, 'tests/test_orders.py': 'def test_save(): ...\ndef test_list(): ...\ndef test_fast(): ...\ndef test_real(): ...\n' });
   assert.deepEqual(real.filter((finding) => finding.kind === 'error' || finding.text.includes('names "')), []);
 });
+
+test('a statement about a log line in SRS or DESIGN gives a verify line, but not in a section about the log', () => {
+  const files = changed('sdd/SRS.md', (text) =>
+    text.replace('the system shall save it.', 'the system shall save it and logs a WARNING.\n\nThe system writes an ERROR for a bad order. It logs `order_saved`.'),
+  );
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace(
+    '## 6. Interfaces\n',
+    '## 6. Interfaces\n\nThe API refuses the order with the level `warning`.\n\n```text\nthe API logs a WARNING\n```\n\n#### Audit log\n\nThe API logs an INFO line for each order.\n',
+  );
+  const found = findings('log-statements', files);
+  assert.deepEqual(errors(found), []);
+  const lines = found.filter((finding) => finding.text.startsWith('a statement about a log line'));
+  assert.deepEqual(
+    lines.map((finding) => finding.file.split('/').at(-1)),
+    ['DESIGN.md', 'SRS.md', 'SRS.md'],
+  );
+});
+
+test('a word about an error or a log that states no log line gives no verify line', () => {
+  const found = findings(
+    'log-words',
+    changed('sdd/SRS.md', (text) => text.replace('the system shall save it.', 'the system shall save it. An error of the store gives the answer 500. The user reads the log of the orders. The menu writes `local.yaml`.')),
+  );
+  assert.ok(!verify(found).some((text) => text.startsWith('a statement about a log line')));
+});
+
+test('a link to an SDD document of an other project and a section number of it give verify lines', () => {
+  const found = findings(
+    'other-design',
+    changed('sdd/DESIGN.md', (text) =>
+      text.replace(
+        '## 6. Interfaces\n',
+        '## 6. Interfaces\n\nThe API uses the store (design of the Order Store, section 6.1.2). See [the design](https://github.com/example/order_store/blob/main/sdd/DESIGN.md) and ../order_store/sdd/DESIGN.md.\n\nThe value is in section 8 and in the agent API of order_store. See [the decisions](ADL.md).\n',
+      ),
+    ),
+  );
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(
+    verify(found).filter((text) => text.includes('other project')),
+    [
+      'a link to an SDD document of an other project: name the project and its interface, operation or value in words',
+      'a section number of a document of an other project: name the interface, the operation or the value in words',
+    ],
+  );
+});
