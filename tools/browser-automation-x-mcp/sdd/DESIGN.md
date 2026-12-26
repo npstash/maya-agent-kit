@@ -14,10 +14,14 @@
 - **DC-01** — The MCP client starts the server as a child process. The connection is stdio.
 - **DC-02** — A target host can have no display. The browser is headed also on such a host: some sites block a headless browser.
 
-### 1.2 Constraint map
+### 1.2 PRD map
 
-| Constraint | DESIGN items |
+| Entry | DESIGN items |
 | --- | --- |
+| D-01 | AC-02 |
+| D-02 | AC-03, 5.1 |
+| D-03 | AC-01, 5.2 |
+| D-04 | 5.1, 6.1 |
 | C-01 | AC-01, 5.2, 9.1 |
 | C-02 | 4, 9.5 |
 | C-03 | 6.1 |
