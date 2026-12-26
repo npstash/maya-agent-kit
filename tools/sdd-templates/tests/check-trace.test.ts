@@ -830,12 +830,20 @@ test('ids: a term with a definition in two documents is an error that names the 
   assert.deepEqual(aboutTerms(verify(found)), []);
 });
 
-test('ids: an entry with two names defines the two names', () => {
-  const files = changed('sdd/SRS.md', (text) => text.replace('## Terms\n\nNone.', '## Terms\n\n- **Basket / Cart:** The products before the order.\n- **Client, Buyer:** The user.').replace('shall save it', 'shall save the basket of the client'));
+test('ids: an entry with two names defines the two names, and one use of one name is a use of the entry', () => {
+  const files = changed('sdd/SRS.md', (text) => text.replace('## Terms\n\nNone.', '## Terms\n\n- **Basket / Cart:** The products before the order.\n- **Client / Buyer:** The user.').replace('shall save it', 'shall save the basket'));
   files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## Terms\n\nNone.', '## Terms\n\n- **Cart:** The products.\n- **buyer**: The user.').replace('One process', 'One process for each cart of a buyer');
   const found = findings('terms-names', files);
   assert.deepEqual(aboutTerms(errors(found, 'ids')), ['the term "cart" has its definition in SRS.md', 'the term "buyer" has its definition in SRS.md']);
-  assert.deepEqual(aboutTerms(verify(found)), ['the term "cart" is not in the text of this document', 'the term "buyer" is not in the text of this document']);
+  assert.deepEqual(aboutTerms(verify(found)), ['the term "client / buyer" is not in the text of this document']);
+});
+
+test('ids: a comma in the name of a term makes no second name', () => {
+  const files = changed('sdd/SRS.md', (text) => text.replace('## Terms\n\nNone.', '## Terms\n\n- **Mail, chat and files:** The sources of the shop.').replace('shall save it', 'shall save it for mail, chat and files'));
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## Terms\n\nNone.', '## Terms\n\n- **Mail:** A message.').replace('One process', 'One process for each mail');
+  const found = findings('terms-comma', files);
+  assert.deepEqual(aboutTerms(errors(found, 'ids')), []);
+  assert.deepEqual(aboutTerms(verify(found)), []);
 });
 
 test('ids: a term that its document does not use is a verify line', () => {

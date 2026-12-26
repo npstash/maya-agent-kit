@@ -20,7 +20,7 @@ Identify an automatic test by its path and its name, e.g. `components/api/tests/
 <!-- guide -->
 A term is a name that the project gives to a thing, a role, a state or a concept. It is a term only if a reader does not know it from general language. An item that a section of this document defines is not a term, e.g. a test double or a mark.
 
-Define each term one time only: in the first document of the project that uses it. The order is PRD, SRS, QAS, DESIGN, TRACE, STP. Do not define here what an earlier document defines.
+Define each term one time only: in the first document of the project that uses it. For the terms, the order of the documents is PRD, SRS, QAS, DESIGN, TRACE, STP. Do not define here what an earlier document defines.
 <!-- /guide -->
 
 - **[term]:** [definition]

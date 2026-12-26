@@ -397,7 +397,7 @@ const TERM_ORDER: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP'];
 
 interface TermEntry {
   line: number;
-  /** The names that the entry defines, in lowercase. `A / B` and `A, B` are two names. */
+  /** The names that the entry defines, in lowercase. `A / B` is two names. */
   names: string[];
   /** The lines of the entry, from its first line to the line before the next entry. */
   text: string;
@@ -419,7 +419,7 @@ function termEntries(doc: Doc, lines: Range): TermEntry[] {
       continue;
     }
     if (/^\[.*\]:?$/.test(item[1])) continue;
-    const names = plain(item[1]).replace(/[:.]$/, '').split(/\s+\/\s+|,\s+/).map((name) => words(name)).filter((name) => name !== '');
+    const names = plain(item[1]).replace(/[:.]$/, '').split(/\s+\/\s+/).map((name) => words(name)).filter((name) => name !== '');
     entries.push({ line, names, text: doc.lines[line - 1] });
   }
   return entries;
@@ -431,7 +431,7 @@ function uses(text: string, name: string): boolean {
   return new RegExp(`(?<![a-z0-9])${literal}(?:e?s)?(?![a-z0-9])`).test(text);
 }
 
-/** One document defines a term: the first document that uses it. A document uses each term that it defines. */
+/** One document defines a term: the first document that uses it. A document uses one name of each entry that it has. */
 function checkTerms(project: Project): void {
   const first = new Map<string, Doc>();
   for (const name of TERM_ORDER) {
@@ -447,8 +447,9 @@ function checkTerms(project: Project): void {
         const known = first.get(term);
         if (known === undefined) first.set(term, doc);
         else if (known !== doc) report(project, doc.file, entry.line, 'error', 'ids', `the term "${term}" has its definition in ${known.name}.md`);
-        if (!uses(outside, term) && !uses(others, term)) report(project, doc.file, entry.line, 'verify', 'ids', `the term "${term}" is not in the text of this document`);
       }
+      if (entry.names.some((term) => uses(outside, term) || uses(others, term))) continue;
+      report(project, doc.file, entry.line, 'verify', 'ids', `the term "${entry.names.join(' / ')}" is not in the text of this document`);
     }
   }
 }

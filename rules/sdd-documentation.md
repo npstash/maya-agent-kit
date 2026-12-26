@@ -44,7 +44,7 @@ Make each update in the same task and in the same commit as the change. Do not p
 | Place of an implementation | TRACE 1 |
 | Test | STP (its row) |
 | Default value | Each occurrence of its name |
-| First use of a term in an earlier document | Move its definition to that document |
+| Use of a term in a document before the document that defines it | Move the definition to the first document that uses the term |
 | Diagram | Run `run.sh check-diagrams <file>` of [sdd-templates](../tools/sdd-templates/README.md) |
 | Open issue, when solved | Its entry and each reference to its ID |
 

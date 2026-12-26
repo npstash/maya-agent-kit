@@ -15,7 +15,7 @@ In the service variant, write only "Terms" and sections 1, 4, 6, 7 and 8. Delete
 <!-- guide -->
 A term is a name that the project gives to a thing, a role, a state or a concept. It is a term only if a reader does not know it from general language. An item that a section of this document defines is not a term, e.g. a story or a driver.
 
-Define each term one time only: in the first document of the project that uses it. The order is PRD, SRS, QAS, DESIGN, TRACE, STP.
+Define each term one time only: in the first document of the project that uses it. For the terms, the order of the documents is PRD, SRS, QAS, DESIGN, TRACE, STP.
 <!-- /guide -->
 
 - **[term]:** [definition]
