@@ -919,9 +919,10 @@ test('an open issue of DESIGN about a missing implementation gives a verify line
   const line = (id: string): string => `check that ${id} is no missing implementation: an open issue of DESIGN is a part with no design, or a design that needs an update`;
   const entries = [
     '- **DESIGN-OI-02** — The export is not implemented.',
-    '- **DESIGN-OI-03** — The repository has no code. No key flow is implemented.',
+    '- **DESIGN-OI-03** — The repository has no code.',
     '- **DESIGN-OI-04** — The retry of the export is not designed.',
     '- **DESIGN-OI-05** — Not known: the provider that implements the export. No test is written.',
+    '- **DESIGN-OI-06** — No key flow of the export is implemented.',
   ];
   const found = findings(
     'design-open-issue-implementation',
@@ -931,7 +932,7 @@ test('an open issue of DESIGN about a missing implementation gives a verify line
     ),
   );
   assert.deepEqual(errors(found), []);
-  assert.deepEqual(verify(found).filter((text) => text.includes('missing implementation')), [line('DESIGN-OI-02'), line('DESIGN-OI-03')]);
+  assert.deepEqual(verify(found).filter((text) => text.includes('missing implementation')), [line('DESIGN-OI-02'), line('DESIGN-OI-03'), line('DESIGN-OI-06')]);
 });
 
 test('a key flow without a sequence diagram or a state diagram gives a verify line', () => {
