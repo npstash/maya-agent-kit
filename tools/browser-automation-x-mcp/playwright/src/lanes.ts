@@ -180,15 +180,18 @@ async function browserPid(context: BrowserContext): Promise<number | undefined> 
     if (!session) return undefined;
     const { processInfo } = await session.send('SystemInfo.getProcessInfo');
     await session.detach();
-    return processInfo.find((info) => info.type === 'browser')?.id;
+    const pid = processInfo.find((info) => info.type === 'browser')?.id;
+    // Only the ID of an other process: a signal to 0, to 1 or to the server stops other processes.
+    return pid !== undefined && Number.isInteger(pid) && pid > 1 && pid !== process.pid ? pid : undefined;
   } catch {
     return undefined;
   }
 }
 
 // Stop the Chromium of a lane at once, with its child processes: Chromium leads its process group.
+// A Chromium without a connection stopped already: an other process can have its process ID now.
 function killBrowser(lane: Lane): void {
-  if (lane.browserPid === undefined) return;
+  if (lane.browserPid === undefined || !lane.context?.browser()?.isConnected()) return;
   for (const pid of process.platform === 'win32' ? [lane.browserPid] : [-lane.browserPid, lane.browserPid]) {
     try {
       process.kill(pid, 'SIGKILL');
@@ -224,8 +227,8 @@ export class Lanes implements LaneManager {
   private readonly launchEnv: Readonly<Record<string, string>>;
   private xvfb: XvfbDisplay | undefined = undefined;
   private xvfbStart: Promise<XvfbDisplay> | undefined = undefined;
-  // The number of lanes that close now. Their Chromium still uses Xvfb.
-  private closing: number = 0;
+  // The closes that run. Their Chromium still uses Xvfb.
+  private readonly closes: Set<Promise<LaneClose>> = new Set();
 
   constructor({ mode, logger, outputDir, stateFile, state, keepIndexedDb = (): boolean => false, roots = async (): Promise<ListRootsResult> => ({ roots: [] }), afterOpen, beforeClose, display, launchEnv = {}, maxLanes = MAX_LANES, maxTabs = MAX_TABS_PER_LANE, idle = LANE_IDLE, closeTimeout = LANE_CLOSE_TIMEOUT }: LanesOptions) {
     this.mode = mode;
@@ -269,7 +272,7 @@ export class Lanes implements LaneManager {
 
   // Stop Xvfb after the last lane: no lane is open and no lane closes.
   private stopXvfbIfUnused(): void {
-    if (!this.lanes.size && !this.closing) this.stopXvfb();
+    if (!this.lanes.size && !this.closes.size) this.stopXvfb();
   }
 
   get size(): number { return this.lanes.size; }
@@ -367,25 +370,30 @@ export class Lanes implements LaneManager {
     if (!lane) return undefined;
     this.lanes.delete(lane.id);
     lane.closing = true;
-    this.closing++;
-    let end: LaneClose = 'closed';
+    const closing = this.closeLane(lane, reason);
+    this.closes.add(closing);
     try {
-      if (!await inTime(this.saveAtClose(lane), this.closeTimeout)) {
-        end = 'stopped';
-        lane.stopped = true;
-        this.logger.warning('lane_close_timeout', { lane: lane.id, reason, ms: this.closeTimeout });
-        killBrowser(lane);
-      }
-      const closed = this.closeBrowser(lane);
-      if (end === 'stopped') await inTime(closed, this.closeTimeout);
-      else await closed;
-      this.removeFolders(lane);
-      this.logger.info('lane_closed', { lane: lane.id, reason, open: this.lanes.size, ...(end === 'stopped' ? { stopped: true } : {}) });
-      this.logger.info('browser_stopped', { lane: lane.id });
+      return await closing;
     } finally {
-      this.closing--;
+      this.closes.delete(closing);
+      this.stopXvfbIfUnused();
     }
-    this.stopXvfbIfUnused();
+  }
+
+  private async closeLane(lane: Lane, reason: string): Promise<LaneClose> {
+    let end: LaneClose = 'closed';
+    if (!await inTime(this.saveAtClose(lane), this.closeTimeout)) {
+      end = 'stopped';
+      lane.stopped = true;
+      this.logger.warning('lane_close_timeout', { lane: lane.id, reason, ms: this.closeTimeout });
+      killBrowser(lane);
+    }
+    const closed = this.closeBrowser(lane);
+    if (end === 'stopped') await inTime(closed, this.closeTimeout);
+    else await closed;
+    this.removeFolders(lane);
+    this.logger.info('lane_closed', { lane: lane.id, reason, open: this.lanes.size, ...(end === 'stopped' ? { stopped: true } : {}) });
+    this.logger.info('browser_stopped', { lane: lane.id });
     return end;
   }
 
@@ -446,9 +454,10 @@ export class Lanes implements LaneManager {
     return lines.join('\n');
   }
 
+  // Close each lane. Wait also for each close that runs already, e.g. a close call of the client.
   async closeAll(reason: string): Promise<void> {
     clearInterval(this.timer);
-    await Promise.allSettled([...this.lanes.keys()].map((id) => this.close(id, reason)));
+    await Promise.allSettled([...this.closes, ...[...this.lanes.keys()].map((id) => this.close(id, reason))]);
     this.stopXvfb();
   }
 }

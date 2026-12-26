@@ -304,6 +304,43 @@ describe('shutdown', () => {
     }
   });
 
+  test('a signal waits for a lane that closes already: the lane keeps its logins', async () => {
+    // The page is busy from BUSY_DELAY after the call, for BUSY: the close of the lane waits for it.
+    const BUSY_DELAY: number = 2500;
+    const BUSY: number = 1000;
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'sigterm-closing' });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      await evaluate(mcp.client, `() => {
+        document.cookie = 'closing=kept; max-age=3600';
+        setTimeout(() => { const end = performance.now() + ${BUSY}; while (performance.now() < end); }, ${BUSY_DELAY});
+        return true;
+      }`);
+      await new Promise((resolve) => setTimeout(resolve, BUSY_DELAY + 100));
+      const pid = serverPid(mcp);
+      const lane = mcp.client.lane;
+
+      // The close call runs when the signal comes. The server stops before the call has its result.
+      const closing = callText(mcp.client.raw, 'browser_lane_close', { lane }).catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      process.kill(pid, 'SIGTERM');
+      assert.ok(await waitUntil(() => !running(pid)), 'the server stops');
+      await closing;
+      assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
+      assert.deepEqual((JSON.parse(fs.readFileSync(mcp.stateFile, 'utf8')) as StateFile).cookies.map((cookie) => cookie.name), ['closing']);
+      assert.ok(!fs.existsSync(path.join(LANES_DIR, `${pid}-${lane}`)), 'the profile folder is gone');
+      const log = readLog(mcp.logFile);
+      const atShutdown = log.slice(log.findIndex((entry) => entry.event === 'shutdown'));
+      assert.equal(atShutdown[0]?.reason, 'SIGTERM');
+      assert.ok(atShutdown.some((entry) => entry.event === 'lane_closed' && entry.lane === lane && entry.reason === 'tool'));
+      for (const event of ['state_save_failed', 'shutdown_timeout']) assert.ok(!log.some((entry) => entry.event === event), event);
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
+
   test('a closed input stream stops the server and Chromium when a lane does not close', async () => {
     const site = await startSite();
     const mcp = await startServerClient({ name: 'stdin-hang' });

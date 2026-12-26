@@ -5,6 +5,8 @@
 ### Bug fixes
 - The server saves the logins of the open lanes and stops when it gets SIGHUP (REQ-003).
 - The close of a lane with a page that hangs ends: the server stops the browser of that lane (REQ-063).
+- A signal to the process group of the server keeps the logins of the lanes on Xvfb (REQ-003).
+- The shutdown waits for a lane that closes already: that lane keeps its logins (REQ-003).
 
 ## 0.1.3 — 2026-12-25 — 40c10b2e1ca8
 

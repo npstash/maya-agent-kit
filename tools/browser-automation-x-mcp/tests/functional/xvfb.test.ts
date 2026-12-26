@@ -126,6 +126,34 @@ describe('xvfb', { skip }, () => {
     }
   });
 
+  for (const signal of ['SIGHUP', 'SIGTERM', 'SIGINT'] as const) {
+    test(`${signal} to the process group of the server saves the storage state of the lane and stops Xvfb`, async () => {
+      const site = await startSite();
+      const mcp = await startServerClient({ name: `xvfb-group-${signal.toLowerCase()}`, ownGroup: true, env: { RENDER_MODE: 'HEADED_INVISIBLE', DISPLAY: '', WAYLAND_DISPLAY: '' } });
+      try {
+        // The cookie comes after the page load: only the close of the lane saves it.
+        await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+        await evaluate(mcp.client, `() => { document.cookie = 'group=kept; max-age=3600'; return true; }`);
+        const logFile = mcp.logFile;
+        const pid = Number(path.basename(logFile).match(/_(\d+)\.log\.json$/)?.[1]);
+        const xvfb = Number(readLog(logFile).find((entry: LogLine) => entry.event === 'xvfb_started')?.pid);
+        assert.ok(pid > 0 && running(pid) && xvfb > 0 && running(xvfb));
+
+        // The signal goes to each process of the group, as from a terminal that closes.
+        process.kill(-pid, signal);
+        assert.ok(await waitUntilStopped(pid), 'the server stops');
+        assert.ok(await waitUntilStopped(xvfb), 'Xvfb stops');
+        assert.match(fs.readFileSync(mcp.stateFile, 'utf8'), /"name":"group","value":"kept"/);
+        const log = readLog(logFile);
+        assert.ok(log.some((entry: LogLine) => entry.event === 'lane_closed' && entry.reason === signal));
+        assert.ok(!log.some((entry: LogLine) => entry.event === 'state_save_failed' || entry.event === 'shutdown_timeout'));
+      } finally {
+        await mcp.close().catch(() => {});
+        await site.close();
+      }
+    });
+  }
+
   test('keeps Xvfb until each lane is closed: a lane that closes after an other lane keeps its logins', async () => {
     // The page of the first lane is busy from BUSY_DELAY after the call, for BUSY: its lane closes last.
     const BUSY_DELAY: number = 2500;

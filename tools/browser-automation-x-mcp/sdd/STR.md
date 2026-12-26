@@ -6,15 +6,15 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | b77b46f6073c2e1356360301a6e7a2bb12a16d7b + changes |
+| Commit | 09c7a0b01fe6d0db177218edf03db07f602a2771 + changes |
 | Version of browser-automation-x-mcp | 0.1.4 |
-| Date of the test run | 2026-12-25 |
+| Date of the test run | 2026-12-26 |
 
 ## 2. Results
 
 | Test framework | Tests passed |
 | --- | --- |
-| Node.js test runner | 176 |
+| Node.js test runner | 182 |
 
 ### 2.1 Failed tests
 
@@ -34,12 +34,12 @@ None.
 
 | Scope | Line coverage |
 | --- | --- |
-| Project | 85.81 % |
-| `playwright/src/` | 89.63 % |
+| Project | 85.88 % |
+| `playwright/src/` | 89.75 % |
 | `playwright/src/autofill.ts` | 93.83 % |
 | `playwright/src/chrome-prefs.ts` | 100.00 % |
 | `playwright/src/config.ts` | 87.43 % |
-| `playwright/src/lanes.ts` | 97.35 % |
+| `playwright/src/lanes.ts` | 97.84 % |
 | `playwright/src/mcp-server.ts` | 96.78 % |
 | `playwright/src/page-code.ts` | 37.91 % |
 | `playwright/src/page-scripts.ts` | 96.00 % |
@@ -48,7 +48,7 @@ None.
 | `playwright/src/server.ts` | 93.33 % |
 | `playwright/src/session.ts` | 100.00 % |
 | `playwright/src/storage-state.ts` | 100.00 % |
-| `playwright/src/xvfb.ts` | 93.41 % |
+| `playwright/src/xvfb.ts` | 93.49 % |
 | `playwright/src/setup/` | 41.25 % |
 | `playwright/src/setup/syslibs.ts` | 41.25 % |
 | `plugins/approval-plugin/approve-dialog/` | 100.00 % |
