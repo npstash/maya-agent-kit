@@ -7,13 +7,11 @@
 ## Terms
 
 - **access:** The setting of a host in the host list: `allow` or `deny`.
-- **agent:** The AI agent of the client. It calls the browser tools.
 - **approval plugin:** A plugin category. An approval plugin approves or refuses the fill of the keys of one key-value-source instance.
 - **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
 - **classified field:** A field of a page that a dom-classifier gives for the fill.
 - **client:** The MCP client, e.g. Claude Code.
 - **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
-- **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
 - **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
 - **dom-classifier:** A plugin category. A dom-classifier runs in the page. It finds the fields to fill, the ways to submit them and the links to the login.
 - **form fill:** The fill and the submit of form fields by the server, without the agent.
@@ -45,7 +43,6 @@
 - **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
 - **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
 - **upstream:** Playwright MCP.
-- **user:** The person who configures the server and answers its dialogs.
 - **vault:** A store of secrets of the credential store of maya-creds.
 - **vault system:** An entry of the vault with a name and its secrets.
 - **vault tool:** The command `creds` of maya-creds.
@@ -788,6 +785,8 @@ has no code that finds fields: the plugins do this (REQ-031).
   - `fresh` → the merge starts from an empty state: the lane adds or changes entries, but removes
     no entry of the file.
   - `isolated` → the server does not save the state of the lane.
+- **Exception Flow:** The save fails → STATE_FILE keeps its content. The server continues: the
+  client gets no error.
 - **Post-condition:** STATE_FILE never goes into a result, a log or OUTPUT_DIR.
 
 #### REQ-065 — Browser of the lanes

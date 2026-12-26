@@ -5,7 +5,6 @@
 ## Terms
 
 - **access:** The setting of a host in the host list: `allow` or `deny`.
-- **agent:** The AI agent of the client. It calls the browser tools.
 - **classified field:** A field of a page that a dom-classifier gives for the fill.
 - **client:** The MCP client, e.g. Claude Code.
 - **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
@@ -19,7 +18,6 @@
 - **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
 - **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
 - **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
-- **user:** The person who configures the server and answers its dialogs.
 
 ---
 

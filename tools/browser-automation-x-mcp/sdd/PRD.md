@@ -5,7 +5,6 @@
 ## Terms
 
 - **access:** The setting of a host in the host list: `allow` or `deny`.
-- **agent:** The AI agent of the client. It calls the browser tools.
 - **client:** The MCP client, e.g. Claude Code.
 - **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
 - **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
@@ -21,7 +20,6 @@
 - **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
 - **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
 - **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
-- **user:** The person who configures the server and answers its dialogs.
 - **vault:** A store of secrets of the credential store of maya-creds.
 - **working folder:** The folder in which the client starts the server.
 

@@ -5,51 +5,31 @@
 ## Terms
 
 - **access:** The setting of a host in the host list: `allow` or `deny`.
-- **agent:** The AI agent of the client. It calls the browser tools.
-- **approval plugin:** A plugin category. An approval plugin approves or refuses the fill of the keys of one key-value-source instance.
 - **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
 - **classified field:** A field of a page that a dom-classifier gives for the fill.
-- **client:** The MCP client, e.g. Claude Code.
-- **config folder:** The folder that the argument `--config-dir` gives. It holds the config files of the server and of the plugins.
 - **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
 - **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
 - **discovery recorder:** A plugin. It writes the fields that the user fills into its file, with the keys of the values.
-- **dom-classifier:** A plugin category. A dom-classifier runs in the page. It finds the fields to fill, the ways to submit them and the links to the login.
-- **form fill:** The fill and the submit of form fields by the server, without the agent.
 - **hint:** A short text that a dom-classifier gives for a field, e.g. `password`, `username`, `email`. A hint is not a key.
 - **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
 - **key:** The name of a value in a key-value-source, e.g. the name of a secret.
-- **key-value-source:** A plugin category. A key-value-source gives the keys that it has for a page, and the values of these keys.
 - **lane:** One browser context for one agent.
 - **lane profile:** The Chromium profile of one lane.
 - **lane tools:** The tools `browser_lane_open`, `browser_lane_close` and `browser_lanes`.
-- **launcher:** The script `run.sh` of the tool folder. It prepares the files that the server needs, then it starts the server.
 - **login flow:** The pages after a login click or a submit of the server.
 - **login link:** An element of a page that opens the login of the site.
-- **mark:** A sign that the server sets on an element that the form fill or a call of the agent touches. A page script can read it.
 - **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
-- **match-strategy:** A plugin category. A match-strategy gives the key of a field from its hint.
 - **node:** An entry of a tree of hosts: a root domain or a subdomain, with its settings and its subdomains.
-- **output folder:** The folder of the working folder that holds the output files of the server, e.g. snapshots and screenshots.
 - **page script:** Code that runs in a page, in the browser.
-- **page-script:** A plugin category. A page-script plugin has a page script in each frame of each lane, and Node code beside it.
-- **plugin:** One implementation in `plugins/<category>/<plugin>/` of the tool folder.
 - **plugin instance:** One entry of a plugin in `server.json`, with its config.
-- **render mode:** How the browser shows its window: `HEADED` (a window), `HEADED_INVISIBLE` (on Xvfb) or `HEADLESS` (no window).
 - **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
-- **runtime:** The files that the server needs to run, in the tool folder: Node.js, the npm packages, Chromium, and on Linux the missing libraries, the fonts and Xvfb.
 - **scrub:** The replacement of each masked value with MASK in a result or in a text file.
 - **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
-- **storage state:** The cookies, the localStorage and the IndexedDB that the lanes of one working folder save in one file: the saved logins.
 - **submit method:** How the server submits a form: a click of an element, Enter in a field, or `requestSubmit()` of the form.
-- **tool folder:** The folder of the tool in the repository: `tools/browser-automation-x-mcp/`.
-- **tool switch:** The setting `enabled` of a tool in `server.json`. It turns the tool on or off.
 - **upstream:** Playwright MCP.
-- **user:** The person who configures the server and answers its dialogs.
 - **vault:** A store of secrets of the credential store of maya-creds.
 - **vault file:** The file of the plugin `vault` in the config folder. It gives the vault system of each host.
 - **vault system:** An entry of the vault with a name and its secrets.
-- **vault tool:** The command `creds` of maya-creds.
 - **working folder:** The folder in which the client starts the server.
 
 ## 1. Constraints
@@ -239,10 +219,12 @@ flowchart TD
         P --> MK[Marks<br/><i>elements of agent calls</i>]
         H --> HT[Hosts<br/><i>src/hosts.ts</i>]
         AF --> PH[Plugin host<br/><i>src/plugins/</i>]
+        P --> PH
         AF --> DC[dom-classifier<br/>discovery, heuristic]
         AF --> MS[match-strategy<br/>propagate]
         AF --> PC[Page code<br/><i>playwright/src/page-code.ts</i>]
         MK --> PC
+        P --> PC
         PC --> CL
         PH --> KV[key-value-source<br/>vault, values]
         PH --> AP[approval-plugin<br/>approve-dialog, approve-https]
@@ -317,17 +299,17 @@ the objects. No mutable state is at module level. The state of one lane for the 
   for each lane and host, if a key-value-source has keys for the page (REQ-030a). After the fill,
   it opens again the URL of the click. It marks the elements that it touches (REQ-031e). A blocked
   page after a submit stops the fill (REQ-030). It has no code that finds fields.
-- **Page code:** `playwright/src/page-code.ts`: the classification, the fill, the submit and the
-  marks. Its functions run in the page of a lane through `browser_run_code_unsafe` of upstream. The
+- **Page code:** `playwright/src/page-code.ts`: the classification, the fill, the submit, the
+  marks and the wait until a page settles (REQ-014d). Its functions run with the page of a lane, through `browser_run_code_unsafe` of upstream. The
   tool switch of the agent does not apply to these calls. Their results never go to the agent. The
   classification merges the results of the dom-classifiers of all frames (REQ-031b): a field that
-  two dom-classifiers give belongs to the first one in their order, and a field, a click target or a
-  login link that is not visible is dropped. It keeps a reference of each classified element in the
+  two dom-classifiers give belongs to the first one in their order, and a field, a target of a click
+  or of Enter, or a login link that is not visible is dropped. It keeps a reference of each classified element in the
   page; the server gets no element object.
 - **Plugin host:** `src/plugins/`. It has the interface of each plugin category and the types of
   its data. It loads the instances of `server.json` that are on from `plugins/<category>/<plugin>/`,
   and gives each one its config and a logger (REQ-031). It holds the lists of the key-value-sources,
-  the dom-classifiers, the match-strategies and the page scripts, in the order of `server.json`.
+  the dom-classifiers, the match-strategies and the page-script plugins, in the order of `server.json`.
   For a key-value-source with `approval`, it attaches the approval plugin. It gives the keys of a
   page, and the values of the keys of one fill, with one approval for each approval plugin
   (REQ-031a, REQ-036c). The approval plugin gets the MCP elicitation of the client with the request.
@@ -407,7 +389,7 @@ the objects. No mutable state is at module level. The state of one lane for the 
 | Server config | Gives the plugin instances of each category | Plugin host |
 | Form fill | Fills and submits the classified fields of the page of a lane | Call pipeline |
 | Marks | Marks the element of a call with a `ref` | Call pipeline |
-| Page code | Runs the classification, the fill, the submit and the marks in the page of a lane through upstream; merges the results of the dom-classifiers | Form fill, marks |
+| Page code | Runs the classification, the fill, the submit, the marks and the wait until a page settles, with the page of a lane through upstream; merges the results of the dom-classifiers | Form fill, marks, call pipeline |
 | Lane session | Holds the state of one lane for the call steps: page URL, fill state, notes | Call pipeline, form fill |
 | Plugin host | Loads the plugins and holds the instances of each category; gives the keys of a page, the values of keys with their approvals, and the keys of a value; runs the page scripts and their channel; scrubs masked values | Form fill, lanes, call pipeline |
 | key-value-source | Gives the keys of a page, the values of keys, and the keys of a value | Plugin host |
@@ -713,7 +695,7 @@ measurement does not see the page code: the code that runs in the browser.
 | Static analysis: `tsc --noEmit`, lint | `tests/static/` |
 | Unit | `tests/unit/` |
 | Functional | `tests/functional/` |
-| Online and QAS | `tests/online/` |
+| Online | `tests/online/` |
 
 ### 9.7 Update of Playwright MCP
 
@@ -733,8 +715,6 @@ measurement does not see the page code: the code that runs in the browser.
 - **DESIGN-OI-06** — [#14](https://github.com/npstash/maya-agent-kit/issues/14): In `claude -p` (no UI), Claude Code cancels each dialog of the approval plugin `approve-dialog`.
   The server does not fill the form.
 - **DESIGN-OI-07** — [#15](https://github.com/npstash/maya-agent-kit/issues/15): `browser_evaluate` can read a value that stays in a field after a failed submit.
-- **DESIGN-OI-09** — The bubble tests of REQ-016 ran on Xvfb: the password and address bubbles on `http://127.0.0.1`,
-  the translate bubble on amazon.pl. They are manual tests.
 - **DESIGN-OI-11** — [#16](https://github.com/npstash/maya-agent-kit/issues/16): A dom-classifier with an agent, which gives richer hints, is not made.
 - **DESIGN-OI-12** — [#17](https://github.com/npstash/maya-agent-kit/issues/17): The fill scope without the discovery file: the `heuristic` classifier with `"fields": true` cannot
   tell a login from a form that asks for the password to confirm an action (e.g. a deletion). It
