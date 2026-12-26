@@ -6,7 +6,7 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | c832c7104cb4d858e8ae6612a8e25b32cb802f22 + changes |
+| Commit | e04e7b18d436a8b5c25661946e18d78473e1da3e |
 | Version of browser-automation-x-mcp | 0.1.4 |
 | Date of the test run | 2026-12-26 |
 
@@ -35,7 +35,7 @@ None.
 | Scope | Line coverage |
 | --- | --- |
 | Project | 85.88 % |
-| `playwright/src/` | 89.75 % |
+| `playwright/src/` | 89.74 % |
 | `playwright/src/autofill.ts` | 93.83 % |
 | `playwright/src/chrome-prefs.ts` | 100.00 % |
 | `playwright/src/config.ts` | 87.43 % |
@@ -53,15 +53,15 @@ None.
 | `playwright/src/setup/syslibs.ts` | 41.25 % |
 | `plugins/approval-plugin/approve-dialog/` | 100.00 % |
 | `plugins/approval-plugin/approve-dialog/index.ts` | 100.00 % |
-| `plugins/approval-plugin/approve-https/` | 98.15 % |
+| `plugins/approval-plugin/approve-https/` | 98.14 % |
 | `plugins/approval-plugin/approve-https/index.ts` | 98.14 % |
-| `plugins/common/discovery/` | 98.50 % |
+| `plugins/common/discovery/` | 98.49 % |
 | `plugins/common/discovery/index.ts` | 98.49 % |
 | `plugins/common/files/` | 100.00 % |
 | `plugins/common/files/index.ts` | 100.00 % |
 | `plugins/dom-classifier/discovery/` | 38.82 % |
 | `plugins/dom-classifier/discovery/index.ts` | 38.82 % |
-| `plugins/dom-classifier/heuristic/` | 46.84 % |
+| `plugins/dom-classifier/heuristic/` | 46.83 % |
 | `plugins/dom-classifier/heuristic/index.ts` | 46.83 % |
 | `plugins/key-value-source/values/` | 100.00 % |
 | `plugins/key-value-source/values/index.ts` | 100.00 % |
@@ -69,10 +69,10 @@ None.
 | `plugins/key-value-source/vault/index.ts` | 100.00 % |
 | `plugins/match-strategy/propagate/` | 100.00 % |
 | `plugins/match-strategy/propagate/index.ts` | 100.00 % |
-| `plugins/page-script/discovery/` | 68.97 % |
+| `plugins/page-script/discovery/` | 68.96 % |
 | `plugins/page-script/discovery/index.ts` | 99.06 % |
 | `plugins/page-script/discovery/page.ts` | 29.01 % |
-| `src/` | 97.85 % |
+| `src/` | 97.84 % |
 | `src/hosts.ts` | 100.00 % |
 | `src/json.ts` | 91.80 % |
 | `src/logger.ts` | 95.57 % |
@@ -81,7 +81,7 @@ None.
 | `src/hosts/` | 100.00 % |
 | `src/hosts/host-policy.ts` | 100.00 % |
 | `src/hosts/patterns.ts` | 100.00 % |
-| `src/plugins/` | 77.08 % |
+| `src/plugins/` | 77.07 % |
 | `src/plugins/approval-plugin.ts` | 100.00 % |
 | `src/plugins/dom-classifier.ts` | 0.00 % |
 | `src/plugins/host.ts` | 95.68 % |
