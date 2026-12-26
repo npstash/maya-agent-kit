@@ -3,8 +3,7 @@
 ## 0.1.5 — 2026-12-26 — 694296c49402
 
 ### Functional changes
-- REQ-050: the log gives the level `warning` to each abnormal event that the server handled. These events had the level `error`: `tools_config_invalid`, `source_error`, `approval_error`, `classifier_error`, `match_error`, `page_script_error`, `state_save_failed`. These events had the level `info`: `fill_failed`, `snapshot_again`, `ignored`, `tmp_dir_fallback`, `xvfb_no_setpriv`. With LOG_LEVEL `error`, the log does not have these events.
-- REQ-050: the requirement gives the meaning of each level, and the events that LOG_LEVEL selects.
+- REQ-050: the log gives the level `warning` to each abnormal event that the server handled. The requirement gives the meaning of each level, and the events that LOG_LEVEL selects. These seven events had the level `error`: `tools_config_invalid`, `source_error`, `approval_error`, `classifier_error`, `match_error`, `page_script_error`, `state_save_failed`. With LOG_LEVEL `error`, the log does not have them now. These five events had the level `info`: `fill_failed`, `snapshot_again`, `ignored`, `tmp_dir_fallback`, `xvfb_no_setpriv`. With LOG_LEVEL `warning`, the log has them now. With the default LOG_LEVEL `info`, the log has the same events and the same fields as before.
 - REQ-003: the requirement names no log event. The behaviour did not change.
 - REQ-004: the requirement names no log event. The behaviour did not change.
 - REQ-014: the requirement names no log event. The behaviour did not change.
