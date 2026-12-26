@@ -215,3 +215,4 @@
 - 20261226-02 Fable-5.2 e43eea44580c The shutdown waits also for a lane close that runs already, e.g. a close call of the client; SHUTDOWN_TIMEOUT applies to it
 - 20261226-03 Nestor 0f01cee37a55 Each log event that is a warning by nature has the level warning, not only lane_close_timeout and shutdown_timeout
 - 20261226-04 Fable-5.2 0f01cee37a55 The level error is for a failed operation that the client or the user asked for, and for a server that cannot continue; the level warning is for an abnormal event that the server handled, after which the operation continues; the warnings are also tools_config_invalid, source_error, approval_error, classifier_error, match_error, page_script_error, state_save_failed, fill_failed, snapshot_again, ignored, tmp_dir_fallback and xvfb_no_setpriv
+- 20261226-05 Nestor f41e76509a83 The user, not the agent, controls the tool and its configuration
