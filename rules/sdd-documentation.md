@@ -44,7 +44,7 @@ Make each update in the same task and in the same commit as the change. Do not p
 | Place of an implementation | TRACE 1 |
 | Test | STP (its row) |
 | Default value | Each occurrence of its name |
-| Definition of a term | Each document that defines the term |
+| Use of a term in a document before the document that defines it | Move the definition to the first document that uses the term |
 | Diagram | Run `run.sh check-diagrams <file>` of [sdd-templates](../tools/sdd-templates/README.md) |
 | Open issue, when solved | Its entry and each reference to its ID |
 
@@ -94,10 +94,6 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
   3. The commit increases a version. This condition applies only to a project with versioned deliverables.
 - Do not run the tests only to update `sdd/STR.md`.
 - Do not let CI write `sdd/STR.md`.
-
-## Terms
-
-- Give a term the same definition in each document.
 
 ## Values
 

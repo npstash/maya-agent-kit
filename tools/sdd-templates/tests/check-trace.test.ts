@@ -58,7 +58,7 @@ ${VERSION}
 
 ## Terms
 
-- **Order:** A request of a user for a product.
+None.
 
 ## 1. Orders
 
@@ -93,7 +93,7 @@ ${VERSION}
 
 ## Terms
 
-- **Order:** A request of a user for a product.
+None.
 
 ## QAS-001 — Fast list
 
@@ -124,7 +124,7 @@ ${VERSION}
 
 ## Terms
 
-- **Order:** A request of a user for a product.
+None.
 
 ## 1. Constraints
 
@@ -206,7 +206,7 @@ ${VERSION}
 
 ## Terms
 
-- **Order:** A request of a user for a product.
+None.
 
 ## 1. Requirements
 
@@ -224,7 +224,7 @@ ${VERSION}
 
 ## Terms
 
-- **Order:** A request of a user for a product.
+None.
 
 ## Test environment
 
@@ -813,15 +813,51 @@ function verify(found: Finding[]): string[] {
 }
 
 test('skeleton: a document without the section of the terms is an error', () => {
-  const found = findings('terms-missing', changed('sdd/SRS.md', (text) => text.replace('## Terms\n\n- **Order:** A request of a user for a product.\n\n', '')));
+  const found = findings('terms-missing', changed('sdd/SRS.md', (text) => text.replace('## Terms\n\nNone.\n\n', '')));
   assert.deepEqual(errors(found, 'skeleton'), ['the section "Terms" of the template is missing']);
 });
 
-test('ids: a term with two different definitions is a verify line', () => {
-  const found = findings('terms-differ', changed('sdd/QAS.md', (text) => text.replace('- **Order:** A request of a user for a product.', '- **Order:** A list of products.\n- **Basket** — The products before the order.')));
+function aboutTerms(texts: string[]): string[] {
+  return texts.filter((text) => text.includes('the term'));
+}
+
+test('ids: a term with a definition in two documents is an error that names the first document', () => {
+  const again = '* **order** — A list of products.\n- **Basket:** The products before the order.';
+  const files = changed('sdd/QAS.md', (text) => text.replace('## Terms\n\nNone.', `## Terms\n\n${again}`).replace('Performance', 'Performance of the basket'));
+  files['sdd/STP.md'] = files['sdd/STP.md'].replace('## Terms\n\nNone.', '## Terms\n\n- **Basket:** The products.').replace('Saves an order.', 'Saves the basket.');
+  const found = findings('terms-twice', files);
+  assert.deepEqual(aboutTerms(errors(found, 'ids')), ['the term "order" has its definition in PRD.md', 'the term "basket" has its definition in QAS.md']);
+  assert.deepEqual(aboutTerms(verify(found)), []);
+});
+
+test('ids: an entry with two names defines the two names, and one use of one name is a use of the entry', () => {
+  const files = changed('sdd/SRS.md', (text) => text.replace('## Terms\n\nNone.', '## Terms\n\n- **Basket / Cart:** The products before the order.\n- **Client / Buyer:** The user.').replace('shall save it', 'shall save the basket'));
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## Terms\n\nNone.', '## Terms\n\n- **Cart:** The products.\n- **buyer**: The user.').replace('One process', 'One process for each cart of a buyer');
+  const found = findings('terms-names', files);
+  assert.deepEqual(aboutTerms(errors(found, 'ids')), ['the term "cart" has its definition in SRS.md', 'the term "buyer" has its definition in SRS.md']);
+  assert.deepEqual(aboutTerms(verify(found)), ['the term "client / buyer" is not in the text of this document']);
+});
+
+test('ids: a comma in the name of a term makes no second name', () => {
+  const files = changed('sdd/SRS.md', (text) => text.replace('## Terms\n\nNone.', '## Terms\n\n- **Mail, chat and files:** The sources of the shop.').replace('shall save it', 'shall save it for mail, chat and files'));
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## Terms\n\nNone.', '## Terms\n\n- **Mail:** A message.').replace('One process', 'One process for each mail');
+  const found = findings('terms-comma', files);
+  assert.deepEqual(aboutTerms(errors(found, 'ids')), []);
+  assert.deepEqual(aboutTerms(verify(found)), []);
+});
+
+test('ids: a term that its document does not use is a verify line', () => {
+  const list = '- **Basket:** The products before the order.\n- **Voucher:** A code that\n  lowers the price of a basket.\n- **Depot** — The place of the products.';
+  const found = findings('terms-unused', changed('sdd/QAS.md', (text) => text.replace('## Terms\n\nNone.', `## Terms\n\n${list}`).replace('Performance |', 'Performance with two `Vouchers` |')));
   assert.deepEqual(errors(found), []);
-  assert.ok(verify(found).includes('the term "order" has an other definition in PRD.md'));
-  assert.ok(!verify(found).some((text) => text.includes('basket')));
+  assert.deepEqual(aboutTerms(verify(found)), ['the term "depot" is not in the text of this document']);
+});
+
+test('ids: a use of a term in a file of the design folder is a use in DESIGN', () => {
+  const files = changed('sdd/DESIGN.md', (text) => text.replace('## Terms\n\nNone.', '## Terms\n\n- **Basket:** The products before the order.'));
+  assert.deepEqual(aboutTerms(verify(findings('terms-design-unused', files))), ['the term "basket" is not in the text of this document']);
+  files['sdd/design/api.md'] = '# API\n\nThe API keeps one basket for each user.\n';
+  assert.deepEqual(aboutTerms(verify(findings('terms-design-folder', files))), []);
 });
 
 test('a table in the section of the test environment is no table of tests', () => {
@@ -910,18 +946,6 @@ test('ids: an ID of an other project is not read next to an own ID, in a code sp
   assert.deepEqual(errors(found), []);
   const own = findings('foreign-id-own', changed('sdd/SRS.md', (text) => text.replace('| no story | REQ-002 |', '| no story | REQ-002, other-shop:REQ-777, REQ-778 |')));
   assert.deepEqual(errors(own, 'ids'), ['REQ-778 is not defined in SRS.md']);
-});
-
-test('ids: a term with the same definition in an other form gives no verify line', () => {
-  const files = shop();
-  files['sdd/SRS.md'] = files['sdd/SRS.md'].replace('- **Order:** A request of a user for a product.', '- **Order:** A request of a user\n  for a product');
-  files['sdd/QAS.md'] = files['sdd/QAS.md'].replace('- **Order:** A request of a user for a product.', '- **Order** — A request of a user\nfor a product;');
-  files['sdd/STP.md'] = files['sdd/STP.md'].replace('- **Order:** A request of a user for a product.', '* **order**: a request of a  user for a product.\n- **Basket:** The products before the order.');
-  const found = findings('terms-forms', files);
-  assert.deepEqual(errors(found), []);
-  assert.deepEqual(verify(found).filter((text) => text.includes('the term')), []);
-  const next = findings('terms-next-item', changed('sdd/TRACE.md', (text) => text.replace('- **Order:** A request of a user for a product.', '- **Order:** A request of a user for a product.\n- **Basket:** The products.\n\nA line after the list.')));
-  assert.deepEqual(verify(next).filter((text) => text.includes('the term')), []);
 });
 
 test('the forms of an item of a row of STP that DESIGN names give no verify line', () => {

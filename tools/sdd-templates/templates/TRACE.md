@@ -16,7 +16,9 @@ The place of each requirement in the design and in the code. The only purpose of
 ## Terms
 
 <!-- guide -->
-Each term that this document uses, with its definition. Define the term here also if another document defines it.
+A term is a name that the project gives to a thing, a role, a state or a concept. It is a term only if a reader does not know it from general language. An item that a section of this document defines is not a term, e.g. an open issue.
+
+Define each term one time only: in the first document of the project that uses it. For the terms, the order of the documents is PRD, SRS, QAS, DESIGN, TRACE, STP. Do not define here what an earlier document defines.
 <!-- /guide -->
 
 - **[term]:** [definition]
