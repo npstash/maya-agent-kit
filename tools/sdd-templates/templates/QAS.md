@@ -7,7 +7,7 @@ The explicit non-functional requirements of the system, as quality attribute sce
 
 Add a scenario only with the explicit consent of the user.
 
-- When you propose a scenario, propose the story, the driver or the constraint of PRD that it relates to.
+- When you propose a scenario, propose the driver or the constraint of PRD that it relates to. If only a story implies the quality, propose a driver for it.
 - Propose a scenario only if it needs an architecture choice, and a different choice breaks its measure.
 - Do not write a scenario that each design meets with no effort, e.g. the time of a simple action in normal conditions.
 - Do not write a scenario that only coding discipline, a library or a deployment setting meets.
@@ -68,14 +68,13 @@ Define each term one time only: in the first document of the project that uses i
 ## PRD map
 
 <!-- guide -->
-List each story, each driver and each constraint of PRD with the scenarios that relate to it. Write only IDs. An entry without a scenario gets "none". Each scenario is in a minimum of one row.
+List each driver and each constraint of PRD with the scenarios that relate to it. Write only IDs. An entry without a scenario gets "none". Each scenario is in a minimum of one row.
 <!-- /guide -->
 
 | PRD entry | Scenarios |
 | --- | --- |
-| S-01 | QAS-001 |
-| D-01 | none |
-| C-01 | QAS-001 |
+| D-01 | QAS-001 |
+| C-01 | none |
 
 ## Open issues
 

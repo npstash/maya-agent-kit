@@ -7,7 +7,7 @@ What the product is and why. This document does not refer to another SDD documen
 
 Give each story, driver and constraint an ID. Add one only with the explicit consent of the user.
 
-In the service variant, write only "Terms" and sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
+In a service SDD, write the version `2/Service`. Write only "Terms" and sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
 <!-- /guide -->
 
 ## Terms
@@ -61,7 +61,7 @@ As [role], I [action], so that [benefit].
 ## 6. Drivers
 
 <!-- guide -->
-The reasons that shape the product, e.g. a business goal, a cost limit or a date.
+The reasons that shape the product, e.g. a business goal, a cost limit or a date. Do not classify a driver, e.g. as a behaviour or as a quality.
 <!-- /guide -->
 
 - **D-01** — [driver]

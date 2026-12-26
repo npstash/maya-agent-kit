@@ -43,15 +43,16 @@ A constraint that the design or the target environment causes, and that PRD does
 - **DC-01** — [constraint]
 - **DC-02** — [constraint]
 
-### 1.2 Constraint map
+### 1.2 PRD map
 
 <!-- guide -->
-List each constraint of PRD and each design constraint with the items of this document that obey it. Give an item by its ID or its section number. A constraint with no effect on the design gets "none".
+List each driver and each constraint of PRD, and each design constraint. Give the items of this document that the entry shapes, by ID or by section number. An entry with no effect on the design gets "none".
 <!-- /guide -->
 
-| Constraint | DESIGN items |
+| Entry | DESIGN items |
 | --- | --- |
-| C-01 | AC-01, 6.1 |
+| D-01 | AC-01 |
+| C-01 | 6.1 |
 | DC-01 | 9 |
 | DC-02 | none |
 

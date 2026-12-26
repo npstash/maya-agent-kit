@@ -105,16 +105,17 @@ Describe each view of the user interface. A view is a screen, a window, a chat c
 
 ---
 
-## Story map
+## PRD map
 
 <!-- guide -->
-List each story of PRD with the requirements and the UI entries that give its behaviour. Write only IDs. A story without a requirement gets "none". The row "no story" holds each requirement and each UI entry that belongs to no story. Each requirement and each UI entry is in a minimum of one row.
+List each story and each driver of PRD with the requirements and the UI entries that give its behaviour. Write only IDs. An entry without a requirement gets "none". The row "no PRD entry" holds each requirement and each UI entry that belongs to no story and no driver. Each requirement and each UI entry is in a minimum of one row.
 <!-- /guide -->
 
-| Story | Requirements |
+| PRD entry | Requirements |
 | --- | --- |
 | S-01 | REQ-001, REQ-002, UI-01 |
-| no story | REQ-003 |
+| D-01 | none |
+| no PRD entry | REQ-003 |
 
 ---
 
