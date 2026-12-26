@@ -12,7 +12,7 @@ The place of each traced item in the design and in the code. The only purpose of
 - Stop at the highest level that holds the full implementation. Write "—" in each lower level.
 - Write a module as a path in the repository: a file, or a folder if the implementation is the full folder.
 - If the implementation is in more than one place, write one row for each place.
-- For an item that is designed and not implemented, write the ID of its entry in "Open issues" as the module.
+- For an item that is designed and not implemented, write the ID of its entry in "Open issues" of this document as the module, e.g. `TRACE-OI-01`.
 <!-- /guide -->
 
 ## Terms
