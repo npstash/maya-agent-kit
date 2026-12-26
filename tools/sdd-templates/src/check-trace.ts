@@ -392,26 +392,63 @@ function checkLogStatements(project: Project): void {
 }
 
 const TERM = /^\s*[-*]\s+\*\*(.+?)\*\*\s*(.*)$/;
-// A line that continues a list item: it has text, and it starts no list item, no heading, no table and no code block.
-const CONTINUED = /^\s*(?![-*+]\s|#|\||```|~~~)\S/;
+/** The order of the documents for the terms: the first document that uses a term defines it. */
+const TERM_ORDER: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP'];
 
-/** A document defines each term that it uses. A term has the same definition in each document. */
+interface TermEntry {
+  line: number;
+  /** The names that the entry defines, in lowercase. `A / B` and `A, B` are two names. */
+  names: string[];
+  /** The lines of the entry, from its first line to the line before the next entry. */
+  text: string;
+}
+
+/** The text without Markdown marks, with one space between the words, in lowercase. */
+function words(text: string): string {
+  return plain(text).replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The entries of the section "Terms" of the document. A placeholder of the template is no entry. */
+function termEntries(doc: Doc, lines: Range): TermEntry[] {
+  const entries: TermEntry[] = [];
+  for (let line = lines.from; line <= lines.to; line += 1) {
+    const item = doc.code[line - 1] ? null : TERM.exec(doc.lines[line - 1]);
+    const last = entries.at(-1);
+    if (!item) {
+      if (last) last.text += ` ${doc.lines[line - 1]}`;
+      continue;
+    }
+    if (/^\[.*\]:?$/.test(item[1])) continue;
+    const names = plain(item[1]).replace(/[:.]$/, '').split(/\s+\/\s+|,\s+/).map((name) => words(name)).filter((name) => name !== '');
+    entries.push({ line, names, text: doc.lines[line - 1] });
+  }
+  return entries;
+}
+
+/** True if the text has the name as a word or as words. The name can have a plural ending. */
+function uses(text: string, name: string): boolean {
+  const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![a-z0-9])${literal}(?:e?s)?(?![a-z0-9])`).test(text);
+}
+
+/** One document defines a term: the first document that uses it. A document uses each term that it defines. */
 function checkTerms(project: Project): void {
-  const first = new Map<string, { doc: Doc; text: string }>();
-  const text = (definition: string): string => definition.replace(/^[\s:—–-]+/, '').replace(/\s+/g, ' ').replace(/[\s.;]+$/, '').toLowerCase();
-  for (const name of REFERRING) {
+  const first = new Map<string, Doc>();
+  for (const name of TERM_ORDER) {
     const doc = project.docs.get(name);
     const lines = doc ? range(doc, (heading) => heading.level === 2 && heading.text === 'Terms') : null;
     if (!doc || !lines) continue;
-    for (let line = lines.from; line <= lines.to; line += 1) {
-      const item = doc.code[line - 1] ? null : TERM.exec(doc.lines[line - 1]);
-      if (!item) continue;
-      let definition = item[2];
-      for (let next = line + 1; next <= lines.to && CONTINUED.test(doc.lines[next - 1]); next += 1) definition += ` ${doc.lines[next - 1].trim()}`;
-      const term = plain(item[1]).replace(/[:.]$/, '').trim().toLowerCase();
-      const known = first.get(term);
-      if (known === undefined) first.set(term, { doc, text: text(definition) });
-      else if (known.text !== text(definition)) report(project, doc.file, line, 'verify', 'ids', `the term "${term}" has an other definition in ${known.doc.name}.md`);
+    const files = name === 'DESIGN' ? project.design : [doc];
+    const outside = words(files.flatMap((file) => (file === doc ? file.lines.filter((_, index) => index + 1 < lines.from || index + 1 > lines.to) : file.lines)).join(' '));
+    const entries = termEntries(doc, lines);
+    for (const entry of entries) {
+      const others = words(entries.filter((other) => other !== entry).map((other) => other.text).join(' '));
+      for (const term of entry.names) {
+        const known = first.get(term);
+        if (known === undefined) first.set(term, doc);
+        else if (known !== doc) report(project, doc.file, entry.line, 'error', 'ids', `the term "${term}" has its definition in ${known.name}.md`);
+        if (!uses(outside, term) && !uses(others, term)) report(project, doc.file, entry.line, 'verify', 'ids', `the term "${term}" is not in the text of this document`);
+      }
     }
   }
 }

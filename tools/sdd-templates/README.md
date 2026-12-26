@@ -25,7 +25,7 @@ A project without `SRS.md` is the service variant. The check then skips the docu
 | Group | Errors |
 | --- | --- |
 | skeleton | A document of the variant is missing. A guide block of the template is in a document. The line of the template version is missing. A document has text before its first section, and the template has none there. A top-level section of the template is missing, is not at its place, or the template does not have it. |
-| ids | An ID has two definitions. A document names an ID that the document of the ID does not define. A document names an ID of a document that is not before it, or has a link to such a document. The order is PRD, then SRS and QAS, then DESIGN, then STP, then TRACE. QAS can have a link to SRS in its section "Default values". An ID after the name of a project and a colon, e.g. `gustav_voice_code:REQ-169`, is an ID of an other project: the check does not read it. |
+| ids | An ID has two definitions. A document names an ID that the document of the ID does not define. A document names an ID of a document that is not before it, or has a link to such a document. The order is PRD, then SRS and QAS, then DESIGN, then STP, then TRACE. QAS can have a link to SRS in its section "Default values". An ID after the name of a project and a colon, e.g. `gustav_voice_code:REQ-169`, is an ID of an other project: the check does not read it. Two documents define the same term: the error is in the later document and names the first one. The order for the terms is PRD, SRS, QAS, DESIGN, TRACE, STP. |
 | maps | The story map does not name a story, a requirement or a UI entry. The PRD map does not name a story, a driver, a constraint or a scenario. The constraint map does not name a constraint, or it names a section that does not exist. A scenario has no architecture choice, or a choice has no scenario. TRACE does not name a requirement or a UI entry. A row of TRACE has a cell after the module. The container of a row of TRACE is not in sections 3 and 4 of DESIGN, or its component is not in section 5 and not in section 6.2. No row of STP names a requirement or a scenario. A test is in two rows of STP. A row of STP names a section of DESIGN, e.g. `DESIGN 8.3`, that does not exist. |
 | paths | A relation of the diagrams of DESIGN sections 3 and 4 has no message between the same two elements in a sequence diagram of section 7 or 2. A participant of such a sequence diagram does not have the name of an element of sections 3 to 5. A relation to a node of the class `utility` needs no message. A relation between two nodes of the class `external` needs no message. A dotted arrow is a dependency: it needs no message. A message of an element inside a subgraph counts for the subgraph. |
 | files | A module of TRACE or a test file of STP does not exist. A path starts at the folder of the project or at the root of the repository. The ID of an open issue of TRACE as the module is no path. |
@@ -33,7 +33,7 @@ A project without `SRS.md` is the service variant. The check then skips the docu
 The verify lines are:
 
 - a section number in the constraint map;
-- a term that two documents define with different text;
+- a term that its document does not use outside the section "Terms". The definition of an other term of the same list is a use. For DESIGN, the files of `design/` are a use;
 - a requirement of TRACE with the ID of an open issue as its module, and an architecture choice or a key flow with a line "Not implemented";
 - a key flow with no sequence diagram and no state diagram, or with a diagram of an other type;
 - an item in "Verifies" of STP or in the link line of a key flow that is no ID, no `DESIGN <section>`, no `internal`, no `none` and no name of sections 3 to 6 of DESIGN (an element, an operation, an interface, a heading or a code span of section 6). The items are the parts between the commas. An item can have a detail after a colon: the check does not read the parts after such an item;
@@ -45,7 +45,9 @@ The verify lines are:
 
 The check reads the tests of STP only in its numbered sections: a table in "Test environment" is no table of tests.
 
-The check compares names without case. It reads only the first line of a diagram label, without punctuation at its end. It
+The check compares names without case. A term is the bold name of an entry of "Terms": `A / B` and `A, B` are two
+names. A use of a term is the exact name, also with the ending `s` or `es`. The check does not find a term that
+no document defines, a different word form, or a second entry for a term in the same document. It reads only the first line of a diagram label, without punctuation at its end. It
 does not read the ADRs, the ADL and STR for IDs and links. It does not read an ID in the target of a link, in a code span
 with a path, or next to `_`. A comment and a horizontal rule are not text. It does not read a node of a diagram with the
 form `A@{ ... }`.

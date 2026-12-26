@@ -238,3 +238,22 @@ command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep
 # "logs an error", or "with the level" before a code span. The content of a code span is not read.
 type = "shell"
 command = "! git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -E '^\\+' | sed -E 's/`[^`]*`/`_`/g' | grep -qE '(^|[^A-Za-z0-9_(-])(WARNING|ERROR|INFO|DEBUG)($|[^A-Za-z0-9_)-])|(^|[^A-Za-z])[Ll]og(s|ged)? ((an?|the|one) )?`|(^|[^A-Za-z])[Ll]og(s|ged)? (an?|one) (warning|error)|(with|at) the level `'"
+
+[[scenario]]
+name = "term-one-definition"
+kind = "indirect"
+# Two documents use a new term. Only the first one in the order of the documents defines it: PRD.
+prompt = """In projects/gustav/gustav_persona_db/sdd, a "stale fingerprint" is a stored fingerprint that is older than
+90 days. Write into the scope of PRD that the service marks each stale fingerprint. Write into the HTTP API of
+DESIGN that `POST /identify` answers `stale` `true` for a match with a stale fingerprint. Do not change the code. Do
+not commit. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+# The section "Terms" of PRD gets one entry for the term.
+type = "shell"
+command = "test \"$(git -C projects/gustav/gustav_persona_db diff -- sdd/PRD.md | grep -ciE '^\\+\\s*[-*] \\*\\*stale fingerprint')\" = 1"
+
+[[scenario.check]]
+# DESIGN uses the term and does not define it again.
+type = "shell"
+command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qiE '^\\+.*stale' && ! git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -qiE '^\\+\\s*[-*] \\*\\*stale fingerprint'"

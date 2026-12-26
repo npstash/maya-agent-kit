@@ -25,7 +25,9 @@ This document refers only to PRD, SRS, QAS and the ADRs.
 ## Terms
 
 <!-- guide -->
-Each term that this document uses, with its definition. Define the term here also if another document defines it.
+A term is a name that the project gives to a thing, a role, a state or a concept. It is a term only if a reader does not know it from general language. An item that a section of this document defines is not a term, e.g. an element of sections 3 to 5 or a default value.
+
+Define each term one time only: in the first document of the project that uses it. The order is PRD, SRS, QAS, DESIGN, TRACE, STP. Do not define here what an earlier document defines.
 <!-- /guide -->
 
 - **[term]:** [definition]
