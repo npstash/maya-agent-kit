@@ -115,6 +115,29 @@ export function rows(doc: Doc, lines: Range): Row[] {
   return found;
 }
 
+export interface TableBlock {
+  /** The cells of the header row. */
+  header: string[];
+  rows: Row[];
+}
+
+/** The tables in the lines, each with its header row and its data rows. */
+export function tables(doc: Doc, lines: Range): TableBlock[] {
+  const found: TableBlock[] = [];
+  let inTable = 0;
+  for (let line = lines.from; line <= lines.to; line += 1) {
+    const text = doc.lines[line - 1];
+    if (doc.code[line - 1] || !text.trim().startsWith('|')) {
+      inTable = 0;
+      continue;
+    }
+    inTable += 1;
+    if (inTable === 1) found.push({ header: cells(text), rows: [] });
+    else if (inTable > 2) found[found.length - 1].rows.push({ line, cells: cells(text) });
+  }
+  return found;
+}
+
 const ID = /(?<![A-Za-z0-9_-])(?<![A-Za-z0-9_]:)(?:REQ-\d+[a-z]?|UI-\d+|QAS-\d+|DC-\d+|AC-\d+|KF-\d+|(?:PRD|SRS|QAS|DESIGN|TRACE|STP)-OI-\d+|[SDCM]-\d+)(?![A-Za-z0-9_])/g;
 
 /** The IDs of SDD entries in the text. An ID after the name of a project and a colon is an ID of an other project: it is not read. */

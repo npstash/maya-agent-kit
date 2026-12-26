@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { elementName, flowchart, sequence, typeLine } from './sdd-diagrams.ts';
 import type { Doc, Heading, Range, Row } from './sdd-text.ts';
-import { headings, idsIn, owner, parse, plain, range, read, referredIds, rows, sectionOf } from './sdd-text.ts';
+import { headings, idsIn, owner, parse, plain, range, read, referredIds, rows, sectionOf, tables } from './sdd-text.ts';
 
 export type Group = 'skeleton' | 'ids' | 'maps' | 'paths' | 'files';
 const GROUPS: Group[] = ['skeleton', 'ids', 'maps', 'paths', 'files'];
@@ -31,7 +31,7 @@ interface Project {
   /** `DESIGN.md` and the files of `design/`. */
   design: Doc[];
   adrs: Doc[];
-  /** The project has no `SRS.md`. */
+  /** The SDD is a service SDD: the line of the template version of PRD says so. */
   service: boolean;
   defined: Map<string, Definition>;
   found: Finding[];
@@ -39,10 +39,12 @@ interface Project {
 
 const DOCUMENTS: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP', 'STR', 'ADL'];
 const REQUIRED_FULL: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP', 'ADL'];
-const REQUIRED_SERVICE: string[] = ['PRD', 'DESIGN', 'STP', 'ADL'];
+const REQUIRED_SERVICE: string[] = ['PRD', 'DESIGN', 'TRACE', 'STP', 'ADL'];
+/** The end of the template version in a document that has a text for the service SDD. */
+const SERVICE_MARK = '/Service';
 /** The documents whose references to IDs the check reads. The logs and the report name entries of the past. */
 const REFERRING: string[] = ['PRD', 'SRS', 'QAS', 'DESIGN', 'TRACE', 'STP'];
-/** The sections of PRD that the service variant omits. */
+/** The sections of PRD that a service SDD omits. */
 const SERVICE_PRD_OMITTED = /^(2|3|5)\. /;
 
 function folderDocs(folder: string, name: string): Doc[] {
@@ -51,6 +53,15 @@ function folderDocs(folder: string, name: string): Doc[] {
     .filter((file) => file.endsWith('.md'))
     .sort()
     .map((file) => parse(name, join(folder, file), readFileSync(join(folder, file), 'utf-8')));
+}
+
+/** The template version that the document gives, e.g. `2/Service`. `null` if it has no such line. */
+function versionOf(doc: Doc | undefined): string | null {
+  for (const line of doc?.lines ?? []) {
+    const version = /^\*\*SDD template version:\*\*\s*(\S+)\s*$/.exec(line.trim());
+    if (version) return version[1];
+  }
+  return null;
 }
 
 function load(sdd: string): Project {
@@ -65,7 +76,7 @@ function load(sdd: string): Project {
     docs,
     design: [...(main ? [main] : []), ...folderDocs(join(sdd, 'design'), 'DESIGN')],
     adrs: folderDocs(join(sdd, 'adr'), 'ADR'),
-    service: !docs.has('SRS'),
+    service: (versionOf(docs.get('PRD')) ?? versionOf(docs.get('TRACE')) ?? '').endsWith(SERVICE_MARK),
     defined: new Map<string, Definition>(),
     found: [],
   };
@@ -139,7 +150,9 @@ function checkSections(project: Project, doc: Doc, slots: Slot[]): void {
 
 /** False if the document is a test report of an older form: the check then reads no more of it. */
 function checkMarksAndVersion(project: Project, doc: Doc, template: Doc): boolean {
-  const version = template.lines.find((line) => line.includes('SDD template version:'))?.trim();
+  const line = template.lines.find((text) => text.includes('SDD template version:'))?.trim();
+  // A template with a text for the service SDD gives the version with the mark in such an SDD.
+  const version = line !== undefined && project.service && template.lines.some((text) => text.includes(SERVICE_MARK)) ? `${line}${SERVICE_MARK}` : line;
   const missing = version !== undefined && !doc.lines.some((line) => line.trim() === version);
   if (missing && doc.name === 'STR') {
     // The report changes only with a test run, so its older form is no defect.
@@ -225,6 +238,8 @@ function checkSkeleton(project: Project, templates: string): void {
     checkPreamble(project, doc, template);
     checkSections(project, doc, templateSlots(template));
   }
+  const srs = project.docs.get('SRS');
+  if (project.service && srs) report(project, srs.file, 1, 'error', 'skeleton', 'a service SDD has no SRS.md');
   const template = read(templates, 'ADR');
   if (template) for (const adr of project.adrs) checkMarksAndVersion(project, adr, template);
 }
@@ -240,11 +255,6 @@ function definedId(doc: Doc, line: string): string | null {
   return ids.length === 1 && ids[0] === name && owner(name) === doc.name ? name : null;
 }
 
-/** The rows of the tables of tests: the rows in the numbered sections of STP. The terms and the test environment have no test. */
-function testRows(stp: Doc): Row[] {
-  return rows(stp, { from: 1, to: stp.lines.length }).filter((row) => sectionOf(stp, row.line) !== '');
-}
-
 function checkIds(project: Project): void {
   const define = (id: string, doc: Doc, line: number): void => {
     if (project.defined.has(id)) report(project, doc.file, line, 'error', 'ids', `${id} is defined two times`);
@@ -256,13 +266,6 @@ function checkIds(project: Project): void {
       if (doc.code[index]) continue;
       const id = definedId(doc, line);
       if (id !== null) define(id, doc, index + 1);
-    }
-  }
-  const stp = project.docs.get('STP');
-  if (stp) {
-    for (const row of testRows(stp)) {
-      const id = plain(row.cells[0] ?? '');
-      if (/^M-\d+$/.test(id)) define(id, stp, row.line);
     }
   }
   const referring: Doc[] = [...owners.filter((doc) => REFERRING.includes(doc.name)), ...project.design];
@@ -481,14 +484,41 @@ function checkMap(project: Project, doc: Doc, map: Table, prefixes: string[], fi
   }
 }
 
-function checkConstraintTargets(project: Project, design: Doc, map: Table): void {
-  const numbers = project.design.flatMap((doc) => headings(doc).map((heading) => /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? ''));
+/** The section numbers of the headings of DESIGN, e.g. `6.1.1`. */
+function sectionNumbers(project: Project): string[] {
+  return project.design.flatMap((doc) => headings(doc).map((heading) => /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? ''));
+}
+
+function checkMapTargets(project: Project, design: Doc, map: Table): void {
+  const numbers = sectionNumbers(project);
   for (const row of map.rows) {
-    const constraint = plain(row.cells[0] ?? '');
+    const entry = plain(row.cells[0] ?? '');
     for (const target of (row.cells[1] ?? '').split(',').map(plain)) {
       if (!/^\d+(\.\d+)*$/.test(target)) continue;
-      if (numbers.includes(target)) report(project, design.file, row.line, 'verify', 'maps', `check that section ${target} obeys ${constraint}`);
-      else report(project, design.file, row.line, 'error', 'maps', `the constraint map names section ${target}; DESIGN.md has no such section`);
+      if (numbers.includes(target)) report(project, design.file, row.line, 'verify', 'maps', `check the effect of ${entry} on section ${target}`);
+      else report(project, design.file, row.line, 'error', 'maps', `the PRD map names section ${target}; DESIGN.md has no such section`);
+    }
+  }
+}
+
+/** True if the right side of a row of a map names an item: an ID or a section number. */
+function hasEffect(row: Row): boolean {
+  const right = row.cells.slice(1).join(', ');
+  return idsIn(right).length > 0 || right.split(',').some((part) => /^\d+(\.\d+)*$/.test(plain(part)));
+}
+
+/** A driver has an effect in a minimum of one map. A constraint with no effect is an item to check. */
+function checkEffects(project: Project, drivers: Table[], constraints: Table[], design: Table[]): void {
+  const none = (id: string, maps: Table[]): boolean => {
+    const listed = maps.flatMap((map) => map.rows.filter((row) => idsIn(row.cells[0] ?? '').includes(id)));
+    return listed.length > 0 && !listed.some(hasEffect);
+  };
+  const text = 'each map that lists it gives "none"';
+  for (const [id, definition] of definedWith(project, ['D-', 'C-', 'DC-'])) {
+    if (id.startsWith('D-')) {
+      if (none(id, drivers)) report(project, definition.doc.file, definition.line, 'error', 'maps', `${id} has no effect: ${text}`);
+    } else if (none(id, id.startsWith('C-') ? constraints : design)) {
+      report(project, definition.doc.file, definition.line, 'verify', 'maps', `check ${id}: ${text}`);
     }
   }
 }
@@ -515,45 +545,43 @@ function checkMaps(project: Project): void {
   const design = project.docs.get('DESIGN');
   const trace = project.docs.get('TRACE');
   const stp = project.docs.get('STP');
-  const stories = srs ? table(srs, (heading) => heading.text === 'Story map') : null;
-  if (srs && stories) {
-    checkMap(project, srs, stories, ['S-'], true, 'story map');
-    checkMap(project, srs, stories, ['REQ-', 'UI-'], false, 'story map');
+  const srsMap = srs ? table(srs, (heading) => heading.text === 'PRD map') : null;
+  if (srs && srsMap) {
+    checkMap(project, srs, srsMap, ['S-', 'D-'], true, 'PRD map of SRS.md');
+    checkMap(project, srs, srsMap, ['REQ-', 'UI-'], false, 'PRD map');
   }
-  const prdMap = qas ? table(qas, (heading) => heading.text === 'PRD map') : null;
-  if (qas && prdMap) {
-    checkMap(project, qas, prdMap, ['S-', 'D-', 'C-'], true, 'PRD map');
-    const scenarios = new Set<string>(prdMap.rows.flatMap((row) => idsIn(row.cells.slice(1).join(' '))));
+  const qasMap = qas ? table(qas, (heading) => heading.text === 'PRD map') : null;
+  if (qas && qasMap) {
+    checkMap(project, qas, qasMap, ['D-', 'C-'], true, 'PRD map of QAS.md');
+    for (const row of qasMap.rows) {
+      for (const story of idsIn(row.cells[0] ?? '').filter((id) => id.startsWith('S-'))) {
+        report(project, qas.file, row.line, 'error', 'maps', `the PRD map of QAS.md has a row for ${story}: a scenario relates to a driver or a constraint`);
+      }
+    }
+    const scenarios = new Set<string>(qasMap.rows.flatMap((row) => idsIn(row.cells.slice(1).join(' '))));
     for (const [id, definition] of definedWith(project, ['QAS-'])) {
       if (!id.startsWith('QAS-OI-') && !scenarios.has(id)) {
-        report(project, definition.doc.file, definition.line, 'error', 'maps', `${id} is in no row of the PRD map`);
+        report(project, definition.doc.file, definition.line, 'error', 'maps', `${id} is in no row of the PRD map of QAS.md`);
       }
     }
   }
+  const designMap = design ? table(design, (heading) => /^1\.2\.? PRD map$/.test(heading.text)) : null;
   if (design) {
-    const constraints = table(design, (heading) => /Constraint map$/.test(heading.text));
-    if (constraints) {
-      checkMap(project, design, constraints, ['C-', 'DC-'], true, 'constraint map');
-      checkConstraintTargets(project, design, constraints);
+    if (designMap) {
+      checkMap(project, design, designMap, ['D-', 'C-', 'DC-'], true, 'PRD map of DESIGN.md');
+      checkMapTargets(project, design, designMap);
     }
     checkChoices(project, design);
   }
-  if (srs && trace) {
-    const requirements = table(trace, (heading) => /Requirements$/.test(heading.text));
-    if (requirements) {
-      checkMap(project, trace, requirements, ['REQ-', 'UI-'], true, 'table of TRACE.md');
-      checkTracePlaces(project, trace, requirements);
-    }
+  const present = (maps: (Table | null)[]): Table[] => maps.filter((map) => map !== null);
+  checkEffects(project, present([srsMap, qasMap, designMap]), present([qasMap, designMap]), present([designMap]));
+  const places = trace ? table(trace, (heading) => /Requirements$/.test(heading.text)) : null;
+  if (trace && places) {
+    if (project.service) checkServiceTrace(project, trace, places);
+    else checkMap(project, trace, places, ['REQ-', 'UI-'], true, 'table of TRACE.md');
+    checkTracePlaces(project, trace, places);
   }
-  if (stp) {
-    const verified = new Set<string>(testRows(stp).flatMap((row) => (row.cells.length >= 3 ? idsIn(row.cells[row.cells.length - 1]) : [])));
-    for (const [id, definition] of definedWith(project, ['REQ-', 'QAS-'])) {
-      if (!id.startsWith('QAS-OI-') && !verified.has(id)) {
-        report(project, definition.doc.file, definition.line, 'error', 'maps', `no row of STP.md names ${id}`);
-      }
-    }
-    checkTestRows(project, stp);
-  }
+  if (stp) checkTestRows(project, stp);
 }
 
 /** The names that the lines give: each node of a flowchart, each bold start of a list item, each first cell of a table row. */
@@ -599,25 +627,129 @@ function checkTracePlaces(project: Project, trace: Doc, requirements: Table): vo
   }
 }
 
-/** A test is in one row. A row can name a section of DESIGN: the section must exist. */
-function checkTestRows(project: Project, stp: Doc): void {
-  const numbers = project.design.flatMap((doc) => headings(doc).map((heading) => /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? ''));
-  const seen = new Set<string>();
-  for (const row of testRows(stp)) {
-    const first = row.cells[0] ?? '';
-    const test = named(first);
-    // A placeholder of the template, an ID of an open issue and an empty cell name no test.
-    if (test !== '' && !/^\[.*\]$/.test(first.trim()) && !idsIn(test).some((id) => id === test && !/^M-\d+$/.test(id))) {
-      if (seen.has(test)) report(project, stp.file, row.line, 'error', 'maps', `the test ${test} is in two rows`);
-      seen.add(test);
-    }
-    if (row.cells.length < 3) continue;
-    for (const section of row.cells[row.cells.length - 1].matchAll(/\bDESIGN\s+(\d+(?:\.\d+)*)/g)) {
-      if (!numbers.includes(section[1])) {
-        report(project, stp.file, row.line, 'error', 'maps', `a row names section ${section[1]} of DESIGN.md; DESIGN.md has no such section`);
-      }
+/** The text of a cell without the marks of a code span and of bold text. The brackets of a placeholder stay. */
+function unmarked(cell: string): string {
+  return cell.replace(/[`*]/g, '').trim();
+}
+
+interface ItemRow {
+  line: number;
+  /** The first cell without the marks of a code span and of bold text. */
+  item: string;
+  /** The cell of the tests, or an empty text. */
+  tests: string;
+}
+
+/** The rows of the tables of items of STP: the tables with the column "Item" in the numbered sections. */
+function itemRows(stp: Doc): ItemRow[] {
+  return tables(stp, { from: 1, to: stp.lines.length })
+    .filter((block) => plain(block.header[0] ?? '').toLowerCase() === 'item')
+    .flatMap((block) => block.rows)
+    .filter((row) => sectionOf(stp, row.line) !== '')
+    .map((row) => ({ line: row.line, item: unmarked(row.cells[0] ?? ''), tests: row.cells[1] ?? '' }));
+}
+
+interface DesignItem {
+  section: string;
+  /** The named topic in the section. `null` for the section itself. */
+  topic: string | null;
+}
+
+/** The item of DESIGN that the text names: `DESIGN 6.1.1` or `DESIGN 6.1.1: topic`. `null` for an other text. */
+function designItem(text: string): DesignItem | null {
+  const item = /^DESIGN\s+(\d+(?:\.\d+)*)(?:\s*:\s*(.+))?$/.exec(text);
+  return item ? { section: item[1], topic: item[2] ?? null } : null;
+}
+
+/** The names that the section of DESIGN gives to its topics: a heading with no number, and the bold start of a paragraph or of a list item. */
+function topicNames(project: Project, section: string): Set<string> {
+  const names = new Set<string>();
+  for (const doc of project.design) {
+    const lines = sectionRange(doc, section);
+    for (let line = lines?.from ?? 1; lines && line <= lines.to; line += 1) {
+      if (doc.code[line - 1]) continue;
+      const text = doc.lines[line - 1];
+      const name = /^#{1,6}\s+(?!\d+(?:\.\d+)*\.?\s)(.+?)\s*$/.exec(text)?.[1] ?? /^\s*(?:[-*]\s+)?\*\*([^*]+)\*\*/.exec(text)?.[1];
+      if (name !== undefined) names.add(elementName(plain(name)));
     }
   }
+  return names;
+}
+
+/** The section of the item exists. Its topic is a name that the section gives. */
+function checkDesignItem(project: Project, doc: Doc, line: number, item: DesignItem, numbers: string[]): void {
+  if (!numbers.includes(item.section)) {
+    report(project, doc.file, line, 'error', 'maps', `a row names section ${item.section} of DESIGN.md; DESIGN.md has no such section`);
+    return;
+  }
+  if (item.topic === null || PLACEHOLDER.test(item.topic)) return;
+  if (!topicNames(project, item.section).has(elementName(item.topic))) {
+    report(project, doc.file, line, 'verify', 'maps', `check the topic "${item.topic}" of the row: section ${item.section} of DESIGN.md gives no such name`);
+  }
+}
+
+/** Each numbered subsection of the sections of DESIGN is in a row: the subsection, a part of it, or a section that holds it. */
+function checkSubsections(project: Project, design: Doc, parents: string[], named: string[], document: string): void {
+  for (const heading of headings(design)) {
+    const number = /^(\d+(?:\.\d+)+)\.?\s/.exec(heading.text)?.[1];
+    if (number === undefined || !parents.some((parent) => number.startsWith(`${parent}.`))) continue;
+    if (named.some((section) => section === number || section.startsWith(`${number}.`) || number.startsWith(`${section}.`))) continue;
+    report(project, design.file, heading.line, 'verify', 'maps', `no row of ${document} names section ${number}`);
+  }
+}
+
+/** The tests that a cell names: each code span, and each ID outside a code span. */
+function testsOf(cell: string): string[] {
+  const spans = [...cell.matchAll(/`([^`]+)`/g)].map((span) => span[1].trim());
+  return [...spans, ...idsIn(cell.replace(/`[^`]*`/g, ''))];
+}
+
+/** Each row of STP names an item and its tests. Each requirement, UI entry and scenario is in a row. */
+function checkTestRows(project: Project, stp: Doc): void {
+  const numbers = sectionNumbers(project);
+  const named = new Set<string>();
+  const sections: string[] = [];
+  for (const row of itemRows(stp)) {
+    if (row.item === '' || /^\[.*\]$/.test(row.item)) continue;
+    const item = designItem(row.item);
+    const id = idsIn(row.item).find((found) => found === row.item && /^(REQ|UI|QAS)-\d/.test(found));
+    if (id === undefined && (item === null || !/^[689](\.|$)/.test(item.section))) {
+      report(project, stp.file, row.line, 'error', 'maps', `the item "${row.item}" is no requirement, no UI entry, no scenario and no item of section 6, 8 or 9 of DESIGN.md`);
+      continue;
+    }
+    if (id !== undefined) named.add(id);
+    else if (item !== null) {
+      sections.push(item.section);
+      checkDesignItem(project, stp, row.line, item, numbers);
+    }
+    if (testsOf(row.tests).length === 0) report(project, stp.file, row.line, 'error', 'maps', `the row of ${row.item} names no test and no open issue`);
+  }
+  for (const [id, definition] of definedWith(project, ['REQ-', 'UI-', 'QAS-'])) {
+    if (!id.startsWith('QAS-OI-') && !named.has(id)) {
+      report(project, definition.doc.file, definition.line, 'error', 'maps', `no row of STP.md names ${id}`);
+    }
+  }
+  const design = project.docs.get('DESIGN');
+  if (design) checkSubsections(project, design, ['6.1', '6.2', '8', '9'], sections, 'STP.md');
+}
+
+/** TRACE of a service SDD names the items of sections 6 and 8 of DESIGN. */
+function checkServiceTrace(project: Project, trace: Doc, places: Table): void {
+  const numbers = sectionNumbers(project);
+  const sections: string[] = [];
+  for (const row of places.rows) {
+    const text = unmarked(row.cells[0] ?? '');
+    if (text === '' || /^\[.*\]$/.test(text)) continue;
+    const item = designItem(text);
+    if (item === null || !/^[68](\.|$)/.test(item.section)) {
+      report(project, trace.file, row.line, 'error', 'maps', `the item "${text}" of TRACE.md is no item of section 6 or 8 of DESIGN.md`);
+      continue;
+    }
+    sections.push(item.section);
+    checkDesignItem(project, trace, row.line, item, numbers);
+  }
+  const design = project.docs.get('DESIGN');
+  if (design) checkSubsections(project, design, ['6.1', '6.2', '8'], sections, 'TRACE.md');
 }
 
 /** A key flow is a sequence diagram or a state diagram. A choice or a flow can have a part that is not implemented. */
@@ -673,10 +805,10 @@ function designNames(project: Project, design: Doc): Set<string> {
   return names;
 }
 
-/** True if the item is an ID, a section of DESIGN, `internal`, `none` or a name of sections 3 to 6 of DESIGN. */
+/** True if the item is an ID, a section of DESIGN, `none` or a name of sections 3 to 6 of DESIGN. */
 function knownItem(item: string, names: Set<string>): boolean {
   const text = plain(item);
-  if (EMPTY_CELL.test(text) || idsIn(item).length > 0 || /\bDESIGN\s+\d/.test(item) || /^(internal|none)$/i.test(text)) return true;
+  if (EMPTY_CELL.test(text) || idsIn(item).length > 0 || /\bDESIGN\s+\d/.test(item) || /^none$/i.test(text)) return true;
   if (/[A-Za-z0-9_-]+:[A-Z]+-\d+/.test(item)) return true;
   const spans = [...item.matchAll(/`([^`]+)`/g)].map((span) => span[1].trim().toLowerCase());
   const parts = [text, text.split(':')[0], text.split('(')[0]].map(elementName);
@@ -686,7 +818,7 @@ function knownItem(item: string, names: Set<string>): boolean {
 const PLACEHOLDER = /\[[^\]]+\](?!\()/;
 const FLOW_LINK = /\*\*Story(?:, requirements or operations| or requirements):\*\*\s*(.*)$/;
 
-/** Each item that a row of STP verifies and that a key flow names is an ID, a section or a name of DESIGN. */
+/** Each item that a key flow names is an ID, a section or a name of DESIGN. */
 function checkItems(project: Project): void {
   const design = project.docs.get('DESIGN');
   if (!design) return;
@@ -703,16 +835,6 @@ function checkItems(project: Project): void {
     return found;
   };
   const ending = 'it is no ID, no section and no name of sections 3 to 6 of DESIGN.md';
-  const stp = project.docs.get('STP');
-  const reported = new Set<string>();
-  for (const row of stp ? testRows(stp) : []) {
-    if (row.cells.length < 3 || !stp) continue;
-    for (const item of unknown(row.cells[row.cells.length - 1])) {
-      if (reported.has(item)) continue;
-      reported.add(item);
-      report(project, stp.file, row.line, 'verify', 'maps', `a row names "${item}": ${ending}`);
-    }
-  }
   for (const [id, definition] of definedWith(project, ['KF-'])) {
     const lines = range(definition.doc, (heading) => heading.line === definition.line);
     const link = lines ? definition.doc.lines.slice(lines.from - 1, lines.to).map((line) => FLOW_LINK.exec(line)?.[1]).find((text) => text !== undefined) : undefined;
@@ -810,32 +932,29 @@ function checkTraceFiles(project: Project, folders: string[]): void {
   }
 }
 
+/** Each path of a test of STP exists. The name of a test function is literal in its file. */
 function checkTestFiles(project: Project, folders: string[]): void {
   const stp = project.docs.get('STP');
   if (!stp) return;
-  for (const row of testRows(stp)) {
-    const test = plain(row.cells[0] ?? '');
-    if (test === '' || /^M-\d+$/.test(test) || idsIn(test).some((id) => id === test)) continue;
-    const [path, ...names] = named(row.cells[0] ?? '').split('::');
-    if (names.length === 0) {
-      if (path.includes('/') && /\.[A-Za-z0-9]+$/.test(path)) {
-        if (!path.includes('*') && locate(folders, path) === null) report(project, stp.file, row.line, 'error', 'files', `the test file ${path} does not exist`);
-      } else if (sectionOf(stp, row.line) !== '7') {
-        report(project, stp.file, row.line, 'verify', 'files', `the row gives no file for the test ${test}`);
+  const seen = new Set<string>();
+  for (const row of itemRows(stp)) {
+    for (const test of testsOf(row.tests)) {
+      if (seen.has(test) || idsIn(test).some((id) => id === test)) continue;
+      seen.add(test);
+      const [path, ...names] = test.split('::');
+      if (path.includes('*')) continue;
+      const file = locate(folders, path);
+      if (file === null) {
+        report(project, stp.file, row.line, 'error', 'files', `the test path ${path} does not exist`);
+        continue;
       }
-      continue;
-    }
-    if (path.includes('*')) continue;
-    const file = locate(folders, path);
-    if (file === null) {
-      report(project, stp.file, row.line, 'error', 'files', `the test file ${path} does not exist`);
-      continue;
-    }
-    const name = names[names.length - 1].replace(/[[(].*$/, '').trim();
-    const parts = name.split(/\s+[/>]\s+/).filter((part) => part !== '');
-    const text = statSync(file).isFile() ? readFileSync(file, 'utf-8') : null;
-    if (text !== null && parts.some((part) => !text.includes(part))) {
-      report(project, stp.file, row.line, 'verify', 'files', `the name of the test ${name} is not literal in ${path}`);
+      if (names.length === 0 || !statSync(file).isFile()) continue;
+      const name = names[names.length - 1].replace(/[[(].*$/, '').trim();
+      const parts = name.split(/\s+[/>]\s+/).filter((part) => part !== '');
+      const text = readFileSync(file, 'utf-8');
+      if (parts.some((part) => !text.includes(part))) {
+        report(project, stp.file, row.line, 'verify', 'files', `the name of the test ${name} is not literal in ${path}`);
+      }
     }
   }
 }
