@@ -901,13 +901,37 @@ test('a requirement that is not implemented has the ID of an open issue as its m
   assert.ok(verify(found).includes('REQ-002 is not implemented: TRACE-OI-01'));
 });
 
-test('a key flow with a part that is not implemented gives a verify line', () => {
+test('a line "Not implemented" in DESIGN is an error', () => {
   const found = findings(
-    'flow-not-implemented',
+    'design-not-implemented-line',
     changed('sdd/DESIGN.md', (text) => text.replace('- **Story, requirements or operations:** S-01\n', '- **Story, requirements or operations:** S-01\n- **Not implemented:** DESIGN-OI-01\n')),
   );
+  assert.deepEqual(errors(found), ['DESIGN does not state what is implemented: remove the line "Not implemented"']);
+  assert.deepEqual(verify(found).filter((text) => text.includes('not implemented')), []);
+  const block = findings(
+    'design-not-implemented-code',
+    changed('sdd/DESIGN.md', (text) => text.replace('## 8. Data model\n', '## 8. Data model\n\n```text\n- **Not implemented:** DESIGN-OI-01\n```\n')),
+  );
+  assert.deepEqual(errors(block), []);
+});
+
+test('an open issue of DESIGN about a missing implementation gives a verify line', () => {
+  const line = (id: string): string => `check that ${id} is no missing implementation: an open issue of DESIGN is a part with no design, or a design that needs an update`;
+  const entries = [
+    '- **DESIGN-OI-02** — The export is not implemented.',
+    '- **DESIGN-OI-03** — The repository has no code. No key flow is implemented.',
+    '- **DESIGN-OI-04** — The retry of the export is not designed.',
+    '- **DESIGN-OI-05** — Not known: the provider that implements the export. No test is written.',
+  ];
+  const found = findings(
+    'design-open-issue-implementation',
+    Object.assign(
+      changed('sdd/DESIGN.md', (text) => text.replace('- **DESIGN-OI-01** — #12\n', `- **DESIGN-OI-01** — #12\n${entries.join('\n')}\n`)),
+      { 'sdd/TRACE.md': shop()['sdd/TRACE.md'].replace('## 2. Open issues\n', '## 2. Open issues\n\n- **TRACE-OI-01** — The export is not implemented.\n') },
+    ),
+  );
   assert.deepEqual(errors(found), []);
-  assert.ok(verify(found).includes('KF-01 has a part that is not implemented: DESIGN-OI-01'));
+  assert.deepEqual(verify(found).filter((text) => text.includes('missing implementation')), [line('DESIGN-OI-02'), line('DESIGN-OI-03')]);
 });
 
 test('a key flow without a sequence diagram or a state diagram gives a verify line', () => {

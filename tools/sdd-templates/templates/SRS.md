@@ -3,7 +3,7 @@
 **SDD template version:** 2
 
 <!-- guide -->
-The required behaviour of the system: how the system behaves, not how it is built. Write one requirement for each behaviour that the user asks for. Keep each requirement short. This document refers only to PRD.
+The required behaviour of the system: how the system behaves, not how it is built. Write one requirement for each behaviour that the user asks for. A requirement states the behaviour, not if the code has it. Keep each requirement short. This document refers only to PRD.
 <!-- /guide -->
 
 **Requirement format:** [EARS | Structured]

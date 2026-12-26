@@ -15,7 +15,7 @@ Give each item a row in the section of the procedure that runs its tests. If two
 - a test file or a folder, in a code span, when all its tests verify the item;
 - a manual test by its ID M-[NN], with no code span.
 
-A test can be in more than one row. For an item with no test, write the ID of its entry in "Open issues" in the column "Tests". Put this row in the section of the procedure of the planned test. Do not list a test that verifies no item, e.g. an internal test, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
+A test can be in more than one row. For an item with no test, also an item with no code, write the ID of its entry in "Open issues" in the column "Tests". Put this row in the section of the procedure of the planned test. Do not list a test that verifies no item, e.g. an internal test, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
 <!-- /guide -->
 
 ## Terms

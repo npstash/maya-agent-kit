@@ -751,6 +751,27 @@ function checkTestRows(project: Project, stp: Doc): void {
   if (design) checkCoverage(project, design, ['6.1', '6.2', '8', '9'], sections, 'STP.md');
 }
 
+/** A bold label "Not implemented", with the colon inside or outside the bold text. */
+const NOT_IMPLEMENTED_LABEL = /\*\*Not implemented:?\*\*/i;
+/** A statement that a part has no code: "not implemented", "no … is implemented" in one sentence, "has no code". */
+const NO_CODE = /\bnot (?:yet )?implemented\b|\bno\b[^.;:]*\bis implemented\b|\b(?:has|have) no code\b/i;
+
+/** DESIGN has no line with the label "Not implemented", and no open issue whose subject is code that is missing. */
+function checkDesignState(project: Project): void {
+  for (const doc of project.design) {
+    for (const [index, line] of doc.lines.entries()) {
+      if (!doc.code[index] && NOT_IMPLEMENTED_LABEL.test(line)) {
+        report(project, doc.file, index + 1, 'error', 'skeleton', 'DESIGN does not state what is implemented: remove the line "Not implemented"');
+      }
+    }
+  }
+  for (const [id, definition] of definedWith(project, ['DESIGN-OI-'])) {
+    if (NO_CODE.test(definition.doc.lines[definition.line - 1])) {
+      report(project, definition.doc.file, definition.line, 'verify', 'skeleton', `check that ${id} is no missing implementation: an open issue of DESIGN is a part with no design, or a design that needs an update`);
+    }
+  }
+}
+
 /** TRACE of a service SDD names the items of sections 6 and 8 of DESIGN. */
 function checkServiceTrace(project: Project, trace: Doc, places: Table): void {
   const numbers = sectionNumbers(project);
@@ -770,15 +791,12 @@ function checkServiceTrace(project: Project, trace: Doc, places: Table): void {
   if (design) checkCoverage(project, design, ['6.1', '6.2', '8'], sections, 'TRACE.md');
 }
 
-/** A key flow is a sequence diagram or a state diagram. A choice or a flow can have a part that is not implemented. */
+/** A key flow is a sequence diagram or a state diagram. */
 function checkFlows(project: Project): void {
-  for (const [id, definition] of definedWith(project, ['AC-', 'KF-'])) {
+  for (const [id, definition] of definedWith(project, ['KF-'])) {
     const doc = definition.doc;
     const lines = range(doc, (heading) => heading.line === definition.line);
     if (!lines) continue;
-    const open = doc.lines.slice(lines.from - 1, lines.to).filter((line) => /\*\*Not implemented:\*\*/.test(line)).flatMap(idsIn);
-    if (open.length > 0) report(project, doc.file, definition.line, 'verify', 'maps', `${id} has a part that is not implemented: ${open.join(', ')}`);
-    if (!id.startsWith('KF-')) continue;
     const types = doc.blocks.filter((block) => block.language === 'mermaid' && block.line >= lines.from && block.line <= lines.to).map((block) => typeLine(block.lines));
     const flow = (type: string): boolean => /^(sequenceDiagram|stateDiagram)/.test(type);
     if (!types.some(flow)) report(project, doc.file, definition.line, 'verify', 'paths', `${id} has no sequence diagram and no state diagram`);
@@ -1000,6 +1018,7 @@ export function check(sdd: string, templates: string): Finding[] {
   checkOrder(project);
   checkOtherProjects(project);
   checkLogStatements(project);
+  checkDesignState(project);
   checkTerms(project);
   checkMaps(project);
   checkFlows(project);
