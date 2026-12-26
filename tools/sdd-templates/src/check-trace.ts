@@ -312,11 +312,32 @@ function checkOrder(project: Project): void {
 
 /** A link or a path to a file of the `sdd/` folder of an other project. */
 const OTHER_SDD = /(?:https?:\/\/|\.\.\/)[^\s)]*\/sdd\/[^\s)]*\.md/;
-/** A section number after the name of an other design, e.g. "design of the Agent Broker, section 6.1". */
-const OTHER_SECTION = /\bof (?:the )?(?!(?:PRD|SRS|QAS|DESIGN|TRACE|STP|STR|ADL)(?:\.md)?\b)(?:`[^`]+`|[A-Z][\w-]*(?: [A-Z][\w-]*)*), sections? \d/;
+/** A section number after a name, e.g. "design of the Agent Broker, section 6.1". The name is not the name of a document. */
+const NAMED_SECTION = /\bof (?:the )?(?!(?:PRD|SRS|QAS|DESIGN|TRACE|STP|STR|ADL)(?:\.md)?\b)(`[^`]+`|[A-Z][\w-]*(?: [A-Z][\w-]*)*), sections? \d/g;
+
+/** The names of the project itself: its terms, its containers and its components. An element of the system context is not one of them. */
+function ownNames(project: Project): Set<string> {
+  const names = new Set<string>();
+  for (const doc of project.docs.values()) {
+    const terms = range(doc, (heading) => heading.level === 2 && heading.text === 'Terms');
+    for (let line = terms?.from ?? 1; terms && line <= terms.to; line += 1) {
+      const item = doc.code[line - 1] ? null : TERM.exec(doc.lines[line - 1]);
+      if (item) names.add(elementName(plain(item[1])));
+    }
+  }
+  const design = project.docs.get('DESIGN');
+  if (!design) return names;
+  for (const number of ['4', '5']) for (const name of namesIn(design, sectionRange(design, number))) names.add(name);
+  for (const doc of project.design) {
+    if (doc !== design) for (const name of namesIn(doc, { from: 1, to: doc.lines.length })) names.add(name);
+  }
+  for (const name of namesIn(design, sectionRange(design, '3'))) names.delete(name);
+  return names;
+}
 
 /** A document names an other project in words: no link to its documents and no section number of them. */
 function checkOtherProjects(project: Project): void {
+  const own = ownNames(project);
   const referring: Doc[] = [...[...project.docs.values()].filter((doc) => doc.name !== 'DESIGN' && REFERRING.includes(doc.name)), ...project.design];
   for (const doc of referring) {
     for (const [index, line] of doc.lines.entries()) {
@@ -324,17 +345,29 @@ function checkOtherProjects(project: Project): void {
       if (OTHER_SDD.test(line)) {
         report(project, doc.file, index + 1, 'verify', 'ids', 'a link to an SDD document of an other project: name the project and its interface, operation or value in words');
       }
-      if (OTHER_SECTION.test(line)) {
+      if ([...line.matchAll(NAMED_SECTION)].some((match) => !own.has(elementName(match[1])))) {
         report(project, doc.file, index + 1, 'verify', 'ids', 'a section number of a document of an other project: name the interface, the operation or the value in words');
       }
     }
   }
 }
 
-/** The words that state a log line: "logs" or "writes" with a level, "logs" with a code span, "with the level". */
-const LOG_STATEMENT = /\b[Ll]ogs? (?:an? |the |one )?(?:`[^`]+`|WARNING\b|ERROR\b|INFO\b|DEBUG\b)|\b[Ww]rites? (?:an? |the |one )?(?:WARNING|ERROR|INFO|DEBUG)\b|\b(?:with|at) the level\b/;
-/** A heading of a section about the log. Its text can state log lines. */
-const LOG_SECTION = /\b(?:logs?|logging|audit)\b/i;
+/** A level in capital letters. A level in parentheses is the default of a value. */
+const LOG_LEVEL = /(?<![\w(-])(?:WARNING|ERROR|INFO|DEBUG)(?![\w)-])/;
+/** "logs" as a verb with a code span, with "a warning" or with "an error". After a word such as "the", "log" is a thing. */
+const LOG_VERB = /(?<!\b(?:the|a|an|each|its|this|that|one|no|of) )\blog(?:s|ged)? (?:(?:an?|the|one) )?(?:`|(?<=(?:an?|one) )(?:warning|error)\b)/i;
+/** A level as a code span, e.g. "with the level `warning`". */
+const LOG_LEVEL_SPAN = /\b(?:with|at) the level `/;
+/** A cell of a table that holds only a level: the value of a configuration key. */
+const LEVEL_CELL = /\|\s*(?:WARNING|ERROR|INFO|DEBUG)\s*(?=\|)/g;
+/** A heading of a section about the log. Its text can state log lines. "Log in" is no such heading. */
+const LOG_SECTION = /\b(?:logs?(?! in\b)|logging|audit)\b/i;
+
+/** True if the line states a log line: a level, or "logs" with the name of an event. The content of a code span is not read. */
+function statesLogLine(line: string): boolean {
+  const text = line.replace(/`[^`]*`/g, '`_`').replace(LEVEL_CELL, '|');
+  return LOG_LEVEL.test(text) || LOG_VERB.test(text) || LOG_LEVEL_SPAN.test(text);
+}
 
 /** SRS and DESIGN state no log line, except in a section about the log. */
 function checkLogStatements(project: Project): void {
@@ -351,7 +384,7 @@ function checkLogStatements(project: Project): void {
       }
       if (doc.code[index] || /^#{1,6}\s/.test(line)) continue;
       if (open.some((heading) => LOG_SECTION.test(heading.text))) continue;
-      if (LOG_STATEMENT.test(line)) {
+      if (statesLogLine(line)) {
         report(project, doc.file, index + 1, 'verify', 'skeleton', 'a statement about a log line: keep it only for an audit record, a log for the user, or a line that an interface or a procedure reads');
       }
     }

@@ -979,3 +979,52 @@ test('a link to an SDD document of an other project and a section number of it g
     ],
   );
 });
+
+function logLines(found: Finding[]): number[] {
+  return found.filter((finding) => finding.text.startsWith('a statement about a log line')).map((finding) => finding.line);
+}
+
+test('a level in a sentence without the word "logs" gives a verify line', () => {
+  const text: string[] = [
+    'A bad order gives a WARNING.',
+    'The system logs a warning for a bad order.',
+    'The system drops the order and logs it at INFO.',
+    'The system drops the order with a DEBUG line.',
+    'The system saves the order and logs an error.',
+  ];
+  const files = changed('sdd/SRS.md', (srs) => srs.replace('the system shall save it.', `the system shall save it.\n\n${text.join('\n\n')}`));
+  assert.equal(logLines(findings('log-levels', files)).length, text.length);
+});
+
+test('a log as a thing, a configuration value and a level of an other kind give no verify line', () => {
+  const text: string[] = [
+    'The provider detects no link at the level of the workspace.',
+    'The log `orders.log` holds each order. A log `audit` is in the folder of the logs `store`.',
+    'The user logs in with `name`. The key `log_level` selects the lines.',
+    'The catalog `main` lists the products. The values are `ERROR`, `WARNING`, `INFO` and `DEBUG`.',
+    'The level of the log is LOG_LEVEL (INFO).',
+    'The system shows the error of the store and a warning to the user.',
+    '| Name | Default |\n| --- | --- |\n| LOG_LEVEL | INFO |',
+  ];
+  const files = changed('sdd/SRS.md', (srs) => srs.replace('the system shall save it.', `the system shall save it.\n\n${text.join('\n\n')}`));
+  assert.deepEqual(logLines(findings('log-things', files)), []);
+});
+
+test('a section about a login is no section about the log', () => {
+  const files = changed('sdd/DESIGN.md', (design) => design.replace('## 7. Key flows\n', '#### Log in\n\nThe API logs a WARNING for a bad password.\n\n## 7. Key flows\n'));
+  assert.equal(logLines(findings('log-in-section', files)).length, 1);
+});
+
+test('a section number after a name of the project itself gives no verify line', () => {
+  const found = findings(
+    'own-sections',
+    changed('sdd/DESIGN.md', (design) =>
+      design.replace(
+        '## 6. Interfaces\n',
+        '## 6. Interfaces\n\nSee the operations of the API, section 6.1, and the state of the Order, section 8. See section 6.1 of this document, DESIGN 8.3 and sections 3 and 4.\n\nThe store is the Order Store (API of the Order Store, sections 6.1 and 6.2).\n',
+      ),
+    ),
+  );
+  assert.deepEqual(errors(found), []);
+  assert.equal(found.filter((finding) => finding.text.startsWith('a section number of a document of an other project')).length, 1);
+});
