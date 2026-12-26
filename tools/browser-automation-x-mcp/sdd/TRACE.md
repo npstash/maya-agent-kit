@@ -91,6 +91,7 @@
 | REQ-061 | Server process | Lane session | `playwright/src/session.ts` | `LaneSession` |
 | REQ-061 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | REQ-062 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
+| REQ-063 | Server process | Call pipeline | `playwright/src/mcp-server.ts` | `CallPipeline` |
 | REQ-063 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |
 | REQ-064 | Server process | Storage state | `playwright/src/storage-state.ts` | — |
 | REQ-064 | Server process | Lanes | `playwright/src/lanes.ts` | `Lanes` |

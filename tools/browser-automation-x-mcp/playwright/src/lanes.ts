@@ -63,9 +63,17 @@ export interface Lane {
   readonly outputDir: string | undefined;
   closing: boolean;
   saving: Promise<void> | undefined;
+  // The process ID of the Chromium of the lane, if the browser gave it.
+  browserPid: number | undefined;
+  // The server stopped the Chromium of the lane: no save of its state follows.
+  stopped: boolean;
   // The state of the lane for the call steps (see mcp-server.ts).
   session: LaneSession | undefined;
 }
+
+// The end of a lane. "stopped": the lane did not save its state in time, and the server stopped
+// its Chromium without the save.
+export type LaneClose = 'closed' | 'stopped';
 
 // The lanes of one server.
 export interface LaneManager {
@@ -74,8 +82,8 @@ export interface LaneManager {
   readonly maxTabs: number;
   // Open a lane. Give undefined if all lanes are in use.
   open(browserSession?: BrowserSession): Promise<Lane | undefined>;
-  // Close a lane. Give false if it is not open. reason: for the log.
-  close(id: string | undefined, reason: string): Promise<boolean>;
+  // Close a lane. Give undefined if it is not open. reason: for the log.
+  close(id: string | undefined, reason: string): Promise<LaneClose | undefined>;
   get(id: string | undefined): Lane | undefined;
   tabCount(lane: Lane): number;
   // The status for the agent.
@@ -101,6 +109,7 @@ export interface LanesOptions {
   readonly maxLanes?: number;
   readonly maxTabs?: number;
   readonly idle?: number;
+  readonly closeTimeout?: number;
 }
 
 // The maximum number of open lanes of one server.
@@ -109,6 +118,8 @@ export const MAX_LANES: number = 3;
 export const MAX_TABS_PER_LANE: number = 5;
 // A lane without a call for this time closes.
 export const LANE_IDLE: number = 10 * 60 * 1000;
+// The maximum time in ms until a lane that closes has saved its storage state.
+export const LANE_CLOSE_TIMEOUT: number = 5000;
 // The interval of the idle check.
 export const IDLE_CHECK: number = 30 * 1000;
 // The profile folders of the lanes.
@@ -151,6 +162,46 @@ function running(pid: number): boolean {
   }
 }
 
+// Wait for the work, a maximum of ms. Give false if the time ended first.
+async function inTime(work: Promise<unknown>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), ms); });
+  try {
+    return await Promise.race([work.then(() => true), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The process ID of the Chromium of a context, or undefined if the browser does not give it.
+async function browserPid(context: BrowserContext): Promise<number | undefined> {
+  try {
+    const session = await context.browser()?.newBrowserCDPSession();
+    if (!session) return undefined;
+    const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+    await session.detach();
+    const pid = processInfo.find((info) => info.type === 'browser')?.id;
+    // Only the ID of an other process: a signal to 0, to 1 or to the server stops other processes.
+    return pid !== undefined && Number.isInteger(pid) && pid > 1 && pid !== process.pid ? pid : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Stop the Chromium of a lane at once, with its child processes: Chromium leads its process group.
+// A Chromium without a connection stopped already: an other process can have its process ID now.
+function killBrowser(lane: Lane): void {
+  if (lane.browserPid === undefined || !lane.context?.browser()?.isConnected()) return;
+  for (const pid of process.platform === 'win32' ? [lane.browserPid] : [-lane.browserPid, lane.browserPid]) {
+    try {
+      process.kill(pid, 'SIGKILL');
+      return;
+    } catch {
+      // The process stopped already, or it leads no group.
+    }
+  }
+}
+
 // Chromium shows no permission prompt: it denies the request.
 const CHROMIUM_ARGS: readonly string[] = ['--deny-permission-prompts'];
 
@@ -160,6 +211,7 @@ export class Lanes implements LaneManager {
   readonly maxLanes: number;
   readonly maxTabs: number;
   readonly idle: number;
+  readonly closeTimeout: number;
   // The open lanes by ID.
   readonly lanes: Map<string, Lane> = new Map();
   // The timer of the idle check.
@@ -175,10 +227,10 @@ export class Lanes implements LaneManager {
   private readonly launchEnv: Readonly<Record<string, string>>;
   private xvfb: XvfbDisplay | undefined = undefined;
   private xvfbStart: Promise<XvfbDisplay> | undefined = undefined;
-  // The number of lanes that close now. Their Chromium still uses Xvfb.
-  private closing: number = 0;
+  // The closes that run. Their Chromium still uses Xvfb.
+  private readonly closes: Set<Promise<LaneClose>> = new Set();
 
-  constructor({ mode, logger, outputDir, stateFile, state, keepIndexedDb = (): boolean => false, roots = async (): Promise<ListRootsResult> => ({ roots: [] }), afterOpen, beforeClose, display, launchEnv = {}, maxLanes = MAX_LANES, maxTabs = MAX_TABS_PER_LANE, idle = LANE_IDLE }: LanesOptions) {
+  constructor({ mode, logger, outputDir, stateFile, state, keepIndexedDb = (): boolean => false, roots = async (): Promise<ListRootsResult> => ({ roots: [] }), afterOpen, beforeClose, display, launchEnv = {}, maxLanes = MAX_LANES, maxTabs = MAX_TABS_PER_LANE, idle = LANE_IDLE, closeTimeout = LANE_CLOSE_TIMEOUT }: LanesOptions) {
     this.mode = mode;
     this.logger = logger;
     this.outputDir = outputDir;
@@ -192,6 +244,7 @@ export class Lanes implements LaneManager {
     this.maxLanes = maxLanes;
     this.maxTabs = maxTabs;
     this.idle = idle;
+    this.closeTimeout = closeTimeout;
     this.timer = setInterval(() => { void this.closeIdle(); }, IDLE_CHECK);
     this.timer.unref();
   }
@@ -219,7 +272,7 @@ export class Lanes implements LaneManager {
 
   // Stop Xvfb after the last lane: no lane is open and no lane closes.
   private stopXvfbIfUnused(): void {
-    if (!this.lanes.size && !this.closing) this.stopXvfb();
+    if (!this.lanes.size && !this.closes.size) this.stopXvfb();
   }
 
   get size(): number { return this.lanes.size; }
@@ -240,7 +293,7 @@ export class Lanes implements LaneManager {
       id, browserSession, opened: Date.now(), lastUsed: Date.now(), busy: 0, context: undefined, client: undefined, notes: [], base: undefined,
       dir: path.join(LANES_DIR, `${process.pid}-${id}`),
       outputDir: this.outputDir === undefined ? undefined : path.join(laneOutputRoot(this.outputDir), `${process.pid}-${id}`),
-      closing: false, saving: undefined, session: undefined,
+      closing: false, saving: undefined, browserPid: undefined, stopped: false, session: undefined,
     };
     this.lanes.set(id, lane);
     try {
@@ -252,12 +305,14 @@ export class Lanes implements LaneManager {
         // The server closes the lane at a signal: it saves the state before Chromium stops.
         handleSIGINT: false,
         handleSIGTERM: false,
+        handleSIGHUP: false,
         chromiumSandbox: process.platform !== 'linux',
         args: [...CHROMIUM_ARGS],
         env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined)),
         viewport: this.headless ? { width: 1280, height: 720 } : null,
       });
       lane.context = context;
+      lane.browserPid = await browserPid(context);
       // A fresh or isolated lane starts with an empty base: its save removes no entry of the file.
       lane.base = browserSession === 'normal' ? this.state.load() : emptyState();
       await context.setStorageState(lane.base);
@@ -309,26 +364,49 @@ export class Lanes implements LaneManager {
   }
 
   // Close a lane: save its storage state, then close its context. reason: for the log.
-  async close(id: string | undefined, reason: string): Promise<boolean> {
+  // A lane that does not save its state in time, e.g. with a page that hangs, loses its Chromium.
+  async close(id: string | undefined, reason: string): Promise<LaneClose | undefined> {
     const lane = this.get(id);
-    if (!lane) return false;
+    if (!lane) return undefined;
     this.lanes.delete(lane.id);
     lane.closing = true;
-    this.closing++;
+    const closing = this.closeLane(lane, reason);
+    this.closes.add(closing);
     try {
-      await this.beforeClose?.(lane);
-      await lane.saving;
-      await this.saveState(lane);
-      await lane.client?.close().catch(() => {});
-      await lane.context?.close().catch(() => {});
-      this.removeFolders(lane);
-      this.logger.info('lane_closed', { lane: lane.id, reason, open: this.lanes.size });
-      this.logger.info('browser_stopped', { lane: lane.id });
+      return await closing;
     } finally {
-      this.closing--;
+      this.closes.delete(closing);
+      this.stopXvfbIfUnused();
     }
-    this.stopXvfbIfUnused();
-    return true;
+  }
+
+  private async closeLane(lane: Lane, reason: string): Promise<LaneClose> {
+    let end: LaneClose = 'closed';
+    if (!await inTime(this.saveAtClose(lane), this.closeTimeout)) {
+      end = 'stopped';
+      lane.stopped = true;
+      this.logger.warning('lane_close_timeout', { lane: lane.id, reason, ms: this.closeTimeout });
+      killBrowser(lane);
+    }
+    const closed = this.closeBrowser(lane);
+    if (end === 'stopped') await inTime(closed, this.closeTimeout);
+    else await closed;
+    this.removeFolders(lane);
+    this.logger.info('lane_closed', { lane: lane.id, reason, open: this.lanes.size, ...(end === 'stopped' ? { stopped: true } : {}) });
+    this.logger.info('browser_stopped', { lane: lane.id });
+    return end;
+  }
+
+  private async closeBrowser(lane: Lane): Promise<void> {
+    await lane.client?.close().catch(() => {});
+    await lane.context?.close().catch(() => {});
+  }
+
+  // The steps of a close before Chromium stops.
+  private async saveAtClose(lane: Lane): Promise<void> {
+    await this.beforeClose?.(lane);
+    await lane.saving;
+    await this.saveState(lane);
   }
 
   private removeFolders(lane: Lane): void {
@@ -348,11 +426,14 @@ export class Lanes implements LaneManager {
     if (!lane.context || lane.browserSession === 'isolated') return;
     try {
       const mine = filterIndexedDb(await lane.context.storageState({ indexedDB: true }) as StorageState, this.keepIndexedDb);
+      if (lane.stopped) return;
       const merged = mergeState(lane.base ?? emptyState(), mine, this.state.load());
       this.state.write(merged);
       lane.base = mine;
       this.logger.info('state_saved', { lane: lane.id, cookies: merged.cookies.length, origins: merged.origins.length });
     } catch (error) {
+      // The server stopped the Chromium of the lane: the log has the reason already.
+      if (lane.stopped) return;
       this.logger.error('state_save_failed', { lane: lane.id, message: errorMessage(error) });
     }
   }
@@ -373,9 +454,10 @@ export class Lanes implements LaneManager {
     return lines.join('\n');
   }
 
+  // Close each lane. Wait also for each close that runs already, e.g. a close call of the client.
   async closeAll(reason: string): Promise<void> {
     clearInterval(this.timer);
-    await Promise.allSettled([...this.lanes.keys()].map((id) => this.close(id, reason)));
+    await Promise.allSettled([...this.closes, ...[...this.lanes.keys()].map((id) => this.close(id, reason))]);
     this.stopXvfb();
   }
 }

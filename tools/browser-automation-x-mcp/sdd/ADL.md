@@ -207,3 +207,11 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261219-02 Nestor 9f99569681ab A fill that ends with an error counts as the one fill of its host and keys on the page; no retry
 - 20261222-01 Nestor a2259323123f The vault provider runs the command creds of the apt package maya-creds from PATH; this changes 20261211-01
 - 20261225-01 Nestor 40c10b2e1ca8 After the client closes the connection, or after SIGINT or SIGTERM, the server stops at the latest after SHUTDOWN_TIMEOUT, also when a lane does not close; it then stops Chromium and Xvfb without a save of the storage state of that lane, and stops with the exit code 1
+- 20261225-02 Nestor a70e50f72cbd SIGHUP is a trigger of the shutdown, as SIGINT and SIGTERM: the server saves the storage state of each lane, closes the lanes and stops
+- 20261225-03 Nestor a70e50f72cbd A lane that does not close in a time limit, e.g. with a page that hangs, loses its Chromium: the server stops that Chromium without a save of the storage state and removes the lane
+- 20261225-04 Nestor 860ecc0d2a1f The time limit of a lane close is an own value, LANE_CLOSE_TIMEOUT, and it counts until the lane has saved its storage state; it is longer than SHUTDOWN_TIMEOUT, thus a shutdown with a lane that hangs ends with shutdown_timeout as before
+- 20261225-05 Nestor 860ecc0d2a1f A close call for a lane that the server stopped after the time limit gets a result without an error, with a note that the logins of the lane after its last page load are not saved; the log gets lane_close_timeout, then lane_closed; a later call with the lane ID gets the error of a lane that is not open
+- 20261225-06 Nestor 860ecc0d2a1f The log has the level warning for an event that is no fault of the server; lane_close_timeout has it: a page that hangs is no fault of the server
+- 20261225-07 Fable-5.2 860ecc0d2a1f shutdown_timeout has the level warning, as lane_close_timeout; the save that fails because the server stopped the Chromium of a lane gets no log event
+- 20261226-01 Fable-5.2 e43eea44580c Xvfb runs in its own process group: a signal to the process group of the server does not reach Xvfb, and the server stops Xvfb after the lanes
+- 20261226-02 Fable-5.2 e43eea44580c The shutdown waits also for a lane close that runs already, e.g. a close call of the client; SHUTDOWN_TIMEOUT applies to it

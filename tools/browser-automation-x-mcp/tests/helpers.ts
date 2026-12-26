@@ -229,6 +229,8 @@ export interface ServerClientOptions {
   readonly keepState?: boolean;
   // The server starts with an empty config folder.
   readonly emptyConfig?: boolean;
+  // The server leads its own process group, as a server that a shell starts. Linux only.
+  readonly ownGroup?: boolean;
 }
 
 // A matcher of the discovery file in a test.
@@ -274,16 +276,19 @@ export interface ServerClient {
 // Start the server as a child process and connect an MCP client to it. The browser is headless,
 // except when env gives an other RENDER_MODE. Each test has its own storage-state file.
 // onElicit: answers the dialogs of the server; without it, the client cannot show dialogs.
-export async function startServerClient({ name, args = [], env = {}, config = {}, onElicit, onToolListChanged, keepState = false, emptyConfig = false }: ServerClientOptions): Promise<ServerClient> {
+export async function startServerClient({ name, args = [], env = {}, config = {}, onElicit, onToolListChanged, keepState = false, emptyConfig = false, ownGroup = false }: ServerClientOptions): Promise<ServerClient> {
   const logDir = path.join(TEST_LOG_DIR, name);
   fs.rmSync(logDir, { recursive: true, force: true });
   const testConfig = makeConfig(name, config);
   if (emptyConfig) for (const file of fs.readdirSync(testConfig.configDir)) fs.rmSync(path.join(testConfig.configDir, file));
   const stateFile = path.join(TEST_STATE_DIR, `${name}.json`);
   if (!keepState) fs.rmSync(stateFile, { force: true });
+  const command = [process.execPath, path.join(TOOL_DIR, 'playwright', 'src', 'server.ts'), '--config-dir', testConfig.configDir, ...args];
+  // setsid makes the process group and runs the server in the same process.
+  const [program = '', ...programArgs] = ownGroup ? ['setsid', ...command] : command;
   const transport = new StdioClientTransport({
-    command: process.execPath,
-    args: [path.join(TOOL_DIR, 'playwright', 'src', 'server.ts'), '--config-dir', testConfig.configDir, ...args],
+    command: program,
+    args: programArgs,
     env: { ...process.env as Record<string, string>, RENDER_MODE: 'HEADLESS', BROWSER_AUTOMATION_X_MCP_LOG_DIR: logDir, BROWSER_AUTOMATION_X_MCP_STORAGE_STATE: stateFile, ...testConfig.env, ...env },
     cwd: TOOL_DIR,
     stderr: 'inherit',

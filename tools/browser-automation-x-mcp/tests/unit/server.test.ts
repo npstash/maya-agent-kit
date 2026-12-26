@@ -1,7 +1,7 @@
 // Unit tests: redaction, result summary, the environment, the render mode, the storage state,
 // the masks and the lanes.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
@@ -13,8 +13,8 @@ import { LANE_IDLE, Lanes, MAX_LANES, MAX_TABS_PER_LANE } from '../../playwright
 import { fileInOutput, maskHeaders } from '../../playwright/src/mcp-server.ts';
 import { filterIndexedDb, loadState, mergeState, writeState } from '../../playwright/src/storage-state.ts';
 import { patchXkbBinDir } from '../../playwright/src/xvfb.ts';
-import type { Lane, LanesOptions } from '../../playwright/src/lanes.ts';
-import type { Cookie, OriginState } from '../../playwright/src/storage-state.ts';
+import type { Lane, LaneClose, LanesOptions } from '../../playwright/src/lanes.ts';
+import type { Cookie, OriginState, StateStore, StorageState } from '../../playwright/src/storage-state.ts';
 import type { BrowserContext } from 'playwright-core';
 import { NullLogger } from '../../src/logger.ts';
 import { CHROME_PREFS, writeChromePrefs } from '../../playwright/src/chrome-prefs.ts';
@@ -228,7 +228,7 @@ describe('lanes', () => {
   // A lane without a browser, for the tests of the lane list.
   const fakeLane = (fields: Partial<Lane> & { id: string }): Lane => ({
     browserSession: 'normal', opened: 0, lastUsed: 0, busy: 0, context: undefined, client: undefined, notes: [], base: undefined,
-    dir: '', outputDir: undefined, closing: false, saving: undefined, session: undefined, ...fields,
+    dir: '', outputDir: undefined, closing: false, saving: undefined, browserPid: undefined, stopped: false, session: undefined, ...fields,
   });
   const lanes = (options: Partial<LanesOptions> = {}): Lanes => {
     const value = new Lanes({ mode: 'HEADLESS', logger, stateFile: '/nowhere.json', ...options });
@@ -245,7 +245,7 @@ describe('lanes', () => {
   test('closes a lane without a call for the idle time, but not a busy lane', async () => {
     const value = lanes({ idle: 1000 });
     const closed: [string | undefined, string][] = [];
-    value.close = async (id: string | undefined, reason: string): Promise<boolean> => { closed.push([id, reason]); return value.lanes.delete(id ?? ''); };
+    value.close = async (id: string | undefined, reason: string): Promise<LaneClose | undefined> => { closed.push([id, reason]); return value.lanes.delete(id ?? '') ? 'closed' : undefined; };
     value.lanes.set('lane-1', fakeLane({ id: 'lane-1', lastUsed: 0, busy: 0 }));
     value.lanes.set('lane-2', fakeLane({ id: 'lane-2', lastUsed: 0, busy: 1 }));
     value.lanes.set('lane-3', fakeLane({ id: 'lane-3', lastUsed: 500, busy: 0 }));
@@ -264,6 +264,68 @@ describe('lanes', () => {
     const context = { pages: (): unknown[] => [1, 2] } as unknown as BrowserContext;
     value.lanes.set('lane-1', fakeLane({ id: 'lane-1', browserSession: 'fresh', lastUsed: 0, busy: 1, context }));
     assert.equal(value.status(5000), 'Open lanes: 1 of 3.\n- lane-1: browser session fresh, 2 tabs, idle 5 s, busy');
+  });
+
+  const laneDir = path.join(ASSETS_DIR, 'test-unit', 'lane-close');
+
+  test('closeAll waits for a close that runs, and that lane saves its state', async () => {
+    const writes: StorageState[] = [];
+    const state: StateStore = { file: '', load: (): StorageState => ({ cookies: [], origins: [] }), write: (saved: StorageState): void => { writes.push(saved); } };
+    // The context gives its storage state when the test releases it.
+    let release: (state: StorageState) => void = (): void => {};
+    const context = {
+      storageState: (): Promise<StorageState> => new Promise<StorageState>((resolve) => { release = resolve; }),
+      close: async (): Promise<void> => {},
+    } as unknown as BrowserContext;
+    const value = lanes({ state });
+    value.lanes.set('lane-1', fakeLane({ id: 'lane-1', context, dir: laneDir }));
+
+    const close = value.close('lane-1', 'tool');
+    let all = false;
+    const closeAll = value.closeAll('test').then(() => { all = true; });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.ok(!all, 'closeAll waits for the close');
+    assert.equal(writes.length, 0);
+    release({ cookies: [], origins: [] });
+    await closeAll;
+    assert.equal(await close, 'closed');
+    assert.equal(writes.length, 1);
+  });
+
+  test('a close after the time limit stops only a Chromium that has a connection, and saves no state', async () => {
+    // The processes stand for the Chromium of a lane, and for an other process with the ID of a Chromium that stopped.
+    const start = (): ReturnType<typeof spawn> => spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' });
+    const stopped = (child: ReturnType<typeof spawn>): boolean => child.exitCode !== null || child.signalCode !== null;
+    const writes: StorageState[] = [];
+    const state: StateStore = { file: '', load: (): StorageState => ({ cookies: [], origins: [] }), write: (saved: StorageState): void => { writes.push(saved); } };
+    // The context gives its storage state when the test releases it: after the time limit.
+    const release: ((state: StorageState) => void)[] = [];
+    const hung = (connected: boolean): BrowserContext => ({
+      storageState: (): Promise<StorageState> => new Promise<StorageState>((resolve) => { release.push(resolve); }),
+      close: async (): Promise<void> => {},
+      browser: (): { isConnected(): boolean } => ({ isConnected: (): boolean => connected }),
+    } as unknown as BrowserContext);
+    const chromium = start();
+    const other = start();
+    try {
+      const value = lanes({ closeTimeout: 50, state });
+      value.lanes.set('lane-1', fakeLane({ id: 'lane-1', context: hung(true), dir: laneDir, browserPid: chromium.pid }));
+      value.lanes.set('lane-2', fakeLane({ id: 'lane-2', context: hung(false), dir: laneDir, browserPid: other.pid }));
+      assert.equal(await value.close('lane-1', 'tool'), 'stopped');
+      assert.equal(await value.close('lane-2', 'tool'), 'stopped');
+      for (let i = 0; i < 50 && !stopped(chromium); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal(chromium.signalCode, 'SIGKILL');
+      // A storage state that comes after the time limit does not go into the file.
+      assert.equal(release.length, 2);
+      for (const give of release) give({ cookies: [], origins: [] });
+      // The end of a process comes to the test after a short time.
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      assert.equal(writes.length, 0);
+      assert.ok(!stopped(other), 'the other process runs');
+    } finally {
+      chromium.kill('SIGKILL');
+      other.kill('SIGKILL');
+    }
   });
 });
 

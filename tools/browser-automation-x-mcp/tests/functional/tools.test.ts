@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { SHUTDOWN_TIMEOUT } from '../../playwright/src/config.ts';
+import { LANE_CLOSE_TIMEOUT, LANES_DIR } from '../../playwright/src/lanes.ts';
 import type { LaneClient, ServerClient, TestSite } from '../helpers.ts';
 import { call, callText, evaluate, LANE_TOOL_NAMES, readLog, ref, startServerClient, startSite, takeSnapshot } from '../helpers.ts';
 
@@ -199,49 +200,49 @@ describe('debug log', () => {
   });
 });
 
+function running(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The process ID of the server: the log file has it in its name.
+function serverPid(mcp: ServerClient): number {
+  const pid = Number(path.basename(mcp.logFile).match(/_(\d+)\.log\.json$/)?.[1]);
+  assert.ok(pid > 0, mcp.logFile);
+  return pid;
+}
+
+// The command lines of the Chromium processes of the lanes of a server: each has the lane profile.
+function chromiumOf(pid: number): string[] {
+  return execFileSync('ps', ['-ww', '-eo', 'args='], { encoding: 'utf8' }).split('\n').filter((line) => line.includes(`${path.sep}${pid}-lane-`));
+}
+
+// Wait until check() is true, a maximum of 10 s. Give the last value.
+async function waitUntil(check: () => boolean): Promise<boolean> {
+  for (let i = 0; i < 100 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  return check();
+}
+
+// The page starts an endless loop this time after the call. The call ends before it: a call waits for the page.
+const HANG_DELAY: number = 2500;
+
+// Make the page of the lane hang: the browser gives no storage state of the lane.
+async function hang(client: LaneClient): Promise<void> {
+  await evaluate(client, `() => { setTimeout(() => { for (;;) {} }, ${HANG_DELAY}); return true; }`);
+  await new Promise((resolve) => setTimeout(resolve, HANG_DELAY + 300));
+}
+
+interface StateFile {
+  readonly cookies: readonly { readonly name: string; readonly domain: string }[];
+  readonly origins: readonly { readonly origin: string; readonly localStorage: readonly { readonly name: string; readonly value: string }[] }[];
+}
+
 describe('shutdown', () => {
-  function running(pid: number): boolean {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  // The process ID of the server: the log file has it in its name.
-  function serverPid(mcp: ServerClient): number {
-    const pid = Number(path.basename(mcp.logFile).match(/_(\d+)\.log\.json$/)?.[1]);
-    assert.ok(pid > 0, mcp.logFile);
-    return pid;
-  }
-
-  // The command lines of the Chromium processes of the lanes of a server: each has the lane profile.
-  function chromiumOf(pid: number): string[] {
-    return execFileSync('ps', ['-ww', '-eo', 'args='], { encoding: 'utf8' }).split('\n').filter((line) => line.includes(`${path.sep}${pid}-lane-`));
-  }
-
-  // Wait until check() is true, a maximum of 10 s. Give the last value.
-  async function waitUntil(check: () => boolean): Promise<boolean> {
-    for (let i = 0; i < 100 && !check(); i++) await new Promise((resolve) => setTimeout(resolve, 100));
-    return check();
-  }
-
-  // The page starts an endless loop this time after the call. The call ends before it: a call waits for the page.
-  const HANG_DELAY: number = 2500;
-
-  // Make the page of the lane hang: the browser gives no storage state of the lane.
-  async function hang(client: LaneClient): Promise<void> {
-    await evaluate(client, `() => { setTimeout(() => { for (;;) {} }, ${HANG_DELAY}); return true; }`);
-    await new Promise((resolve) => setTimeout(resolve, HANG_DELAY + 300));
-  }
-
-  interface StateFile {
-    readonly cookies: readonly { readonly name: string; readonly domain: string }[];
-    readonly origins: readonly { readonly origin: string; readonly localStorage: readonly { readonly name: string; readonly value: string }[] }[];
-  }
-
-  for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) {
     test(`${signal} saves the storage state of each open lane and stops each Chromium`, async () => {
       const site = await startSite();
       const mcp = await startServerClient({ name: `state-${signal.toLowerCase()}` });
@@ -295,8 +296,45 @@ describe('shutdown', () => {
       assert.ok(Date.now() - start >= SHUTDOWN_TIMEOUT, 'the server waits for the lane');
       assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
       const log = readLog(mcp.logFile);
-      assert.ok(log.some((entry) => entry.event === 'shutdown_timeout' && entry.reason === 'SIGTERM'));
+      assert.ok(log.some((entry) => entry.event === 'shutdown_timeout' && entry.level === 'warning' && entry.reason === 'SIGTERM'));
       assert.ok(!log.some((entry) => entry.event === 'lane_closed'));
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
+
+  test('a signal waits for a lane that closes already: the lane keeps its logins', async () => {
+    // The page is busy from BUSY_DELAY after the call, for BUSY: the close of the lane waits for it.
+    const BUSY_DELAY: number = 2500;
+    const BUSY: number = 1000;
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'sigterm-closing' });
+    try {
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      await evaluate(mcp.client, `() => {
+        document.cookie = 'closing=kept; max-age=3600';
+        setTimeout(() => { const end = performance.now() + ${BUSY}; while (performance.now() < end); }, ${BUSY_DELAY});
+        return true;
+      }`);
+      await new Promise((resolve) => setTimeout(resolve, BUSY_DELAY + 100));
+      const pid = serverPid(mcp);
+      const lane = mcp.client.lane;
+
+      // The close call runs when the signal comes. The server stops before the call has its result.
+      const closing = callText(mcp.client.raw, 'browser_lane_close', { lane }).catch(() => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      process.kill(pid, 'SIGTERM');
+      assert.ok(await waitUntil(() => !running(pid)), 'the server stops');
+      await closing;
+      assert.ok(await waitUntil(() => chromiumOf(pid).length === 0), chromiumOf(pid).join('\n'));
+      assert.deepEqual((JSON.parse(fs.readFileSync(mcp.stateFile, 'utf8')) as StateFile).cookies.map((cookie) => cookie.name), ['closing']);
+      assert.ok(!fs.existsSync(path.join(LANES_DIR, `${pid}-${lane}`)), 'the profile folder is gone');
+      const log = readLog(mcp.logFile);
+      const atShutdown = log.slice(log.findIndex((entry) => entry.event === 'shutdown'));
+      assert.equal(atShutdown[0]?.reason, 'SIGTERM');
+      assert.ok(atShutdown.some((entry) => entry.event === 'lane_closed' && entry.lane === lane && entry.reason === 'tool'));
+      for (const event of ['state_save_failed', 'shutdown_timeout']) assert.ok(!log.some((entry) => entry.event === event), event);
     } finally {
       await mcp.close().catch(() => {});
       await site.close();
@@ -339,6 +377,62 @@ describe('shutdown', () => {
       const log = readLog(mcp.logFile);
       assert.ok(log.some((entry) => entry.event === 'shutdown' && entry.reason === 'SIGTERM'));
       assert.ok(log.some((entry) => entry.event === 'lane_closed' && entry.reason === 'SIGTERM'));
+    } finally {
+      await mcp.close().catch(() => {});
+      await site.close();
+    }
+  });
+});
+
+describe('lane with a page that hangs', () => {
+  test('browser_lane_close stops the Chromium of the lane and answers; an other lane keeps its logins', async () => {
+    const site = await startSite();
+    const mcp = await startServerClient({ name: 'lane-hang' });
+    const cookies = (): string[] => (JSON.parse(fs.readFileSync(mcp.stateFile, 'utf8')) as StateFile).cookies.map((cookie) => `${cookie.domain} ${cookie.name}`).sort();
+    try {
+      // Two lanes on two hosts. The second page load of each lane saves its first cookie.
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/` });
+      await evaluate(mcp.client, `() => { document.cookie = 'first=saved; max-age=3600'; return true; }`);
+      await call(mcp.client, 'browser_navigate', { url: `${site.url}/form.html` });
+      const hung = mcp.client.lane;
+      assert.ok(hung);
+      const other = (await call(mcp.client.raw, 'browser_lane_open', { browserSession: 'normal' })).match(/Lane: (lane-[0-9a-f]+)/)?.[1];
+      assert.ok(other);
+      await call(mcp.client.raw, 'browser_navigate', { url: `${site.otherUrl}/`, lane: other });
+      await call(mcp.client.raw, 'browser_evaluate', { function: `() => { document.cookie = 'second=saved; max-age=3600'; return true; }`, lane: other });
+      await call(mcp.client.raw, 'browser_navigate', { url: `${site.otherUrl}/form.html`, lane: other });
+      assert.ok(await waitUntil(() => cookies().length === 2), cookies().join());
+      // This cookie comes after the page load: only a close with a save keeps it.
+      await evaluate(mcp.client, `() => { document.cookie = 'late=lost; max-age=3600'; return true; }`);
+      await hang(mcp.client);
+      const pid = serverPid(mcp);
+      const chromiumOfLane = (lane: string): number => chromiumOf(pid).filter((line) => line.includes(`${pid}-${lane}`)).length;
+      assert.ok(chromiumOfLane(hung) > 0 && chromiumOfLane(other) > 0, 'each lane has Chromium processes');
+
+      const start = Date.now();
+      const closed = await callText(mcp.client.raw, 'browser_lane_close', { lane: hung });
+      assert.ok(!closed.isError, closed.text);
+      assert.match(closed.text, new RegExp(`The lane ${hung} is closed\\. Its page did not answer: the browser of the lane was stopped, and the logins of the lane after its last page load are not saved\\.`));
+      assert.ok(Date.now() - start >= LANE_CLOSE_TIMEOUT, 'the server waits for the lane');
+      assert.ok(await waitUntil(() => chromiumOfLane(hung) === 0), chromiumOf(pid).join('\n'));
+      assert.ok(!fs.existsSync(path.join(LANES_DIR, `${pid}-${hung}`)), 'the profile folder is gone');
+      assert.deepEqual(cookies(), ['127.0.0.1 first', 'localhost second']);
+      const log = readLog(mcp.logFile);
+      assert.ok(log.some((entry) => entry.event === 'lane_close_timeout' && entry.level === 'warning' && entry.lane === hung && entry.reason === 'tool'));
+      assert.ok(!log.some((entry) => entry.level === 'error'), 'a page that hangs is no error of the server');
+      assert.ok(log.some((entry) => entry.event === 'lane_closed' && entry.lane === hung && entry.stopped === true));
+
+      // The lane ID is not open any more. The other lane works and has its logins.
+      const again = await callText(mcp.client.raw, 'browser_snapshot', { lane: hung });
+      assert.ok(again.isError);
+      assert.match(again.text, new RegExp(`The lane ${hung} is not open`));
+      assert.match(await call(mcp.client.raw, 'browser_lanes'), /Open lanes: 1 of /);
+      assert.ok(chromiumOfLane(other) > 0, 'the other lane keeps its Chromium');
+      assert.match(await call(mcp.client.raw, 'browser_evaluate', { function: '() => document.cookie', lane: other }), /second=saved/);
+      assert.match(await call(mcp.client.raw, 'browser_navigate', { url: `${site.otherUrl}/`, lane: other }), /Page Title: Fixture home/);
+      const end = await callText(mcp.client.raw, 'browser_lane_close', { lane: other });
+      assert.equal(end.text, `### Result\nThe lane ${other} is closed.`);
+      assert.deepEqual(cookies(), ['127.0.0.1 first', 'localhost second']);
     } finally {
       await mcp.close().catch(() => {});
       await site.close();

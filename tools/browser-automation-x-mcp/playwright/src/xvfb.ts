@@ -178,6 +178,9 @@ async function startOn(number: number, paths: XvfbPaths, logger: Logger, timeout
     cwd: paths.usr,
     env: { ...process.env, LD_LIBRARY_PATH: [paths.libraryPath, process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') },
     stdio: ['ignore', 'ignore', 'pipe', 'pipe'],
+    // Xvfb leads its own process group: a signal to the process group of the server, e.g. from a
+    // terminal that closes, does not stop Xvfb before the lanes have saved their state.
+    detached: true,
   });
   const stderr: string[] = [];
   child.stderr?.setEncoding('utf8').on('data', (text: string) => {

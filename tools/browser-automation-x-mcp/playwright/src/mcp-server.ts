@@ -559,7 +559,9 @@ export class CallPipeline {
     }
     // browser_lane_close, and browser_close of a lane.
     const id = typeof args.lane === 'string' ? args.lane : undefined;
-    if (!await lanes.close(id, 'tool')) return unknownLane(args.lane);
+    const end = await lanes.close(id, 'tool');
+    if (!end) return unknownLane(args.lane);
+    if (end === 'stopped') return textResult(`The lane ${id} is closed. Its page did not answer: the browser of the lane was stopped, and the logins of the lane after its last page load are not saved.`);
     return textResult(`The lane ${id} is closed.`);
   }
 

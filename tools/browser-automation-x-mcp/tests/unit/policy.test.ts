@@ -586,6 +586,20 @@ describe('logger', () => {
     assert.doesNotMatch(long, /stack/);
   });
 
+  test('the level warning writes the errors and the warnings, and no other event', () => {
+    const dir = path.join(ASSETS_DIR, 'test-unit', 'logs-level');
+    fs.rmSync(dir, { recursive: true, force: true });
+    const logger = new FileLogger({ dir, level: 'warning', session: '8' });
+    const files = logger.open('level');
+    assert.ok(files);
+    logger.error('a_failed');
+    logger.warning('b_timeout');
+    logger.info('c');
+    logger.debug('d');
+    const json = fs.readFileSync(files.json, 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { event: string; level: string });
+    assert.deepEqual(json.map((entry) => `${entry.level} ${entry.event}`), ['error a_failed', 'warning b_timeout']);
+  });
+
   test('two files for each start in the folder of the client; the newest pairs stay', () => {
     const dir = path.join(ASSETS_DIR, 'test-unit', 'logs');
     fs.rmSync(dir, { recursive: true, force: true });
