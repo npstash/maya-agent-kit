@@ -837,7 +837,8 @@ has no code that finds fields: the plugins do this (REQ-031).
 | D-02 | REQ-020, REQ-021, REQ-037, REQ-040, REQ-041, REQ-042 |
 | D-03 | REQ-010, REQ-011, REQ-012, REQ-013, REQ-015, REQ-017, REQ-018 |
 | D-04 | REQ-005, UI-02 |
-| no PRD entry | REQ-014, REQ-016, REQ-019, REQ-043, REQ-050 |
+| D-05 | REQ-019, REQ-020 |
+| no PRD entry | REQ-014, REQ-016, REQ-043, REQ-050 |
 
 ---
 

@@ -110,6 +110,7 @@ As a user, I run several agents and sessions that use the browser in parallel, e
 - **D-02** — A web page can misuse dangerous tools through prompt injection. The user controls the tools and the hosts.
 - **D-03** — Agents must fill forms on real sites, also on Ubuntu servers and on GitHub runners.
 - **D-04** — The agent does not know that Playwright or a form fill exists.
+- **D-05** — The user, not the agent, controls the tool and its configuration.
 
 ## 7. Constraints
 
