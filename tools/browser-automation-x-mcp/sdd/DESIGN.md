@@ -622,8 +622,6 @@ agents.
   settings of the other agent tools, e.g. `.kilo/kilo.jsonc`.
 - Keep OUTPUT_DIR open: the agents read the snapshots and the screenshots there.
 - Keep each link to the tool folder out of the files that the agents read.
-- For a change of the tool or of the config by an agent, remove the rules for the session. Then put
-  them back.
 
 #### Known limits
 
