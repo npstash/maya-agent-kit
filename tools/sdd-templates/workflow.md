@@ -65,7 +65,7 @@ Create an optional document only when the user asks. The line of the template ve
 
 - Update PRD: goal, scope, success criteria, drivers, constraints.
 - When the user describes a required behaviour, add or update an SRS requirement.
-- If there are new quality drivers, propose a QAS scenario.
+- If a new driver or a new constraint implies a quality, propose a QAS scenario.
 
 ### 2. Increment planning
 

@@ -61,7 +61,11 @@ As [role], I [action], so that [benefit].
 ## 6. Drivers
 
 <!-- guide -->
-The reasons that shape the product, e.g. a business goal, a cost limit or a date. Do not classify a driver, e.g. as a behaviour or as a quality.
+A driver is a fact about the situation or the persons that shapes the product. It stays true if the design changes. It names no part of the system and nothing that the system does.
+
+Examples: "The system is reachable from the internet.", "Several persons use one system.", a business goal, a cost limit, a date.
+
+What the system does or must not do is not a driver, e.g. "No log line holds a secret." It is a requirement or a design statement. Do not write a driver that is true for each product. Do not classify a driver, e.g. as a behaviour or as a quality.
 <!-- /guide -->
 
 - **D-01** — [driver]
