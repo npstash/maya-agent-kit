@@ -59,11 +59,6 @@ None.
 
 | PRD entry | Scenarios |
 | --- | --- |
-| S-01 | none |
-| S-02 | none |
-| S-03 | QAS-002 |
-| S-04 | none |
-| S-05 | none |
 | D-01 | QAS-002 |
 | D-02 | QAS-006 |
 | D-03 | QAS-001 |
