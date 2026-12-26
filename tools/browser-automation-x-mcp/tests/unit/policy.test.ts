@@ -29,6 +29,7 @@ import { DiscoveryFile } from '../../plugins/common/discovery/index.ts';
 import ValuesSource from '../../plugins/key-value-source/values/index.ts';
 import VaultSource from '../../plugins/key-value-source/vault/index.ts';
 import Propagate from '../../plugins/match-strategy/propagate/index.ts';
+import { RecordingLogger } from '../helpers.ts';
 
 const FAKE_VAULT = path.join(TOOL_DIR, 'tests', 'fixtures', 'fake-vault');
 
@@ -190,6 +191,14 @@ describe('server.json', () => {
     assert.equal(tools.isEnabled('browser_click'), false);
   });
 
+  test('a tool switch that is not true or false is a warning', () => {
+    const log = new RecordingLogger();
+    const file = tmpFile('server/bad-level.json', { tools: { browser_click: { enabled: 'yes' } } });
+    const tools = new ToolsConfig(new ServerConfigFile(file), log, DANGEROUS);
+    assert.equal(tools.isEnabled('browser_click'), false);
+    assert.deepEqual(log.events, ['warning tools_config_invalid']);
+  });
+
   test('a disabled tool gets a note and an error with the reason', () => {
     const tools = new ToolsConfig(new ServerConfigFile(tmpFile('server/reason.json', { tools: { browser_evaluate: { enabled: false } } })), logger, DANGEROUS);
     assert.equal(tools.describe({ name: 'browser_evaluate', description: 'Evaluate.', inputSchema: { type: 'object' } }).description,
@@ -278,6 +287,20 @@ describe('plugin host', () => {
   test('a source error stops the fill', async () => {
     const host = hostOf([source('vault', new StubSource({ password: new SourceError('the vault tool failed') }), true)]);
     await assert.rejects(host.values(['password'], request), FillError);
+  });
+
+  test('an error of a source or of an approval plugin is a warning; the other sources give their keys', async () => {
+    const log = new RecordingLogger();
+    const broken = new StubSource({});
+    broken.keys = async (): Promise<readonly string[]> => { throw new Error('no connection'); };
+    broken.keysOf = async (): Promise<readonly string[]> => { throw new Error('no connection'); };
+    const approval = new StubApproval(true);
+    approval.approve = async (): Promise<boolean> => { throw new Error('no answer'); };
+    const host = new PluginHost({ sources: [source('broken', broken, true), source('values', new StubSource({ name: 'Anna' }), false, approval)], classifiers: [], strategies: [], pageScripts: [], logger: log });
+    assert.deepEqual(await host.keys(request.page), ['name']);
+    assert.deepEqual(await host.keysOf('Anna', request.page), ['name']);
+    await assert.rejects(host.values(['name'], request), ApprovalError);
+    assert.deepEqual(log.events, ['warning source_error', 'warning source_error', 'warning source_error', 'warning approval_error', 'info fill_refused']);
   });
 
   test('keysOf: all keys of all sources in order; a value of a masked source goes into the scrub', async () => {

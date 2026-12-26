@@ -679,12 +679,24 @@ has no code that finds fields: the plugins do this (REQ-031).
      than 4 characters are cut.
   4. At the open of the files, the server keeps the newest LOG_KEEP (5) pairs of the folder,
      with the new pair.
+  5. The server shall give each event one level:
+     - `error`: an operation that the client or the user asked for failed, or the server cannot
+       continue.
+     - `warning`: an abnormal event that the server handled. The operation continues. These
+       events are warnings: a fallback, a time limit that ended a step, a setting that the
+       server ignores, a second attempt, a save that failed, a failure of one plugin, and a fill
+       that came again.
+     - `info`: a normal event.
+     - `debug`: a detail of an event.
+  6. The server shall write only the events of LOG_LEVEL (info) and of the levels before it in the
+     list of step 5.
 - **Alternative Flow:**
   - Events come before `initialize` → the server keeps them, and writes them when it opens the
     files. The server stops before `initialize` → the folder is `unknown`.
   - LOG_LEVEL is `debug` → the server also writes the result text into `.log.json`, a maximum of
     DEBUG_TEXT_MAX (20000) characters.
-- **Note:** The name of an error event ends in `_error` or `_failed`.
+- **Note:** The name of an event with the level `error` ends in `_error` or `_failed`. An event
+  with the level `warning` can also have such a name.
 
 #### REQ-051 — No secrets in the log
 

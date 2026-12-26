@@ -188,7 +188,7 @@ describe('form fill', () => {
     assert.match(text, /Page Title: Login/);
     await takeSnapshot(mcp.client);
     assert.equal(site.submissions.length, before + 1);
-    assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'fill_failed'));
+    assert.ok(readLog(mcp.logFile).some((entry) => entry.event === 'fill_failed' && entry.level === 'warning'));
   });
 
   test('a second step on the same URL with other keys gets a fill in the same call', async () => {

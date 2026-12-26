@@ -77,7 +77,7 @@ export class PageScripts implements PageScriptHost {
         for (const { id, value } of values) identified.push({ id, keys: await this.values.keysOf(value, page) });
         await instance.plugin.onMessage({ lane, data: data as JsonValue, identified }, page);
       } catch (error) {
-        this.logger.error('page_script_error', { plugin: instance.name, url: page.url, message: errorMessage(error) });
+        this.logger.warning('page_script_error', { plugin: instance.name, url: page.url, message: errorMessage(error) });
       }
     });
     for (const content of scripts) {
@@ -93,7 +93,7 @@ export class PageScripts implements PageScriptHost {
       try {
         await plugin.laneClosed(lane);
       } catch (error) {
-        this.logger.error('page_script_error', { plugin: name, message: errorMessage(error) });
+        this.logger.warning('page_script_error', { plugin: name, message: errorMessage(error) });
       }
     }
   }

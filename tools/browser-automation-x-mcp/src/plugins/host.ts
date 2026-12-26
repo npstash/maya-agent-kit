@@ -171,7 +171,7 @@ export class PluginHost implements ValueService {
       try {
         result.set(source, await source.plugin.keys(page));
       } catch (error) {
-        this.logger.error('source_error', { plugin: source.name, url: page.url, message: errorMessage(error) });
+        this.logger.warning('source_error', { plugin: source.name, url: page.url, message: errorMessage(error) });
         result.set(source, []);
       }
     }
@@ -213,7 +213,7 @@ export class PluginHost implements ValueService {
         try {
           approved = await source.approval.plugin.approve(request, dialog);
         } catch (error) {
-          this.logger.error('approval_error', { plugin: source.approval.name, message: errorMessage(error) });
+          this.logger.warning('approval_error', { plugin: source.approval.name, message: errorMessage(error) });
         }
         this.logger.info(approved ? 'fill_approved' : 'fill_refused', { plugin: source.approval.name, host: page.host, keys: list });
         if (!approved) throw new ApprovalError(`the fill of ${list.join(', ')} was not approved`);
@@ -250,7 +250,7 @@ export class PluginHost implements ValueService {
       try {
         found = await source.plugin.keysOf(value, page);
       } catch (error) {
-        this.logger.error('source_error', { plugin: source.name, url: page.url, message: errorMessage(error) });
+        this.logger.warning('source_error', { plugin: source.name, url: page.url, message: errorMessage(error) });
       }
       if (found.length && source.masked) this.secrets.add(value);
       keys.push(...found);

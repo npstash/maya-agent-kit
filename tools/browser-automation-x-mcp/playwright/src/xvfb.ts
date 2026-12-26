@@ -171,7 +171,7 @@ function displayInUse(number: number): boolean {
 async function startOn(number: number, paths: XvfbPaths, logger: Logger, timeout: number): Promise<XvfbDisplay> {
   // With a display number, -displayfd writes the number when Xvfb is ready.
   const xvfbArgs = ['./bin/Xvfb', `:${number}`, '-displayfd', '3', '-screen', '0', XVFB_SCREEN, '-nolisten', 'tcp', '-nolisten', 'unix', '-xkbdir', paths.xkbDir];
-  if (!SETPRIV) logger.info('xvfb_no_setpriv', { message: 'setpriv is not installed. After a SIGKILL of the server, the next server start kills Xvfb.' });
+  if (!SETPRIV) logger.warning('xvfb_no_setpriv', { message: 'setpriv is not installed. After a SIGKILL of the server, the next server start kills Xvfb.' });
   // setpriv runs Xvfb with exec: the PID stays the same.
   const [command = '', ...args] = SETPRIV ? [SETPRIV, '--pdeathsig', 'KILL', '--', ...xvfbArgs] : xvfbArgs;
   const child = spawn(command, args, {

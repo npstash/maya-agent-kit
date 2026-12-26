@@ -150,7 +150,7 @@ export class ToolsConfig implements ToolSwitches {
   private states(): Map<string, boolean> {
     const states = new Map<string, boolean>();
     for (const [name, value] of Object.entries(this.config.data().tools)) {
-      if (typeof value?.enabled !== 'boolean') this.logger.error('tools_config_invalid', { tool: name, value, file: this.config.file });
+      if (typeof value?.enabled !== 'boolean') this.logger.warning('tools_config_invalid', { tool: name, value, file: this.config.file });
       // A value that is not true disables the tool: the safe side.
       states.set(name, value?.enabled === true);
     }

@@ -124,7 +124,7 @@ export class AutoFill implements FormFill {
         const input = await plugin.pageInput(page);
         if (input !== undefined) runs.push({ name, script: scripts[index] ?? '', input });
       } catch (error) {
-        this.logger.error('classifier_error', { plugin: name, url: page.url, message: errorMessage(error) });
+        this.logger.warning('classifier_error', { plugin: name, url: page.url, message: errorMessage(error) });
       }
     }
     return runs;
@@ -142,7 +142,7 @@ export class AutoFill implements FormFill {
       try {
         matches = await plugin.match(open, keys, page);
       } catch (error) {
-        this.logger.error('match_error', { plugin: name, url: page.url, message: errorMessage(error) });
+        this.logger.warning('match_error', { plugin: name, url: page.url, message: errorMessage(error) });
       }
       for (const { ref, key } of matches) {
         if (!found.has(ref) && open.some((field) => field.ref === ref) && keys.includes(key)) found.set(ref, key);
@@ -182,7 +182,7 @@ export class AutoFill implements FormFill {
         logger.error('fill_error', { url: current, step: 'classify', message: errorMessage(error) });
         break;
       }
-      for (const { classifier, message } of found.errors) logger.error('classifier_error', { plugin: classifier, url: current, message });
+      for (const { classifier, message } of found.errors) logger.warning('classifier_error', { plugin: classifier, url: current, message });
 
       // The login link: one click for each lane and host. It does not count as a round.
       const login = found.logins[0];
@@ -224,7 +224,7 @@ export class AutoFill implements FormFill {
       // The loop guard: each fill (host and keys) one time, until the page leaves the forms.
       const attempt = `${host}\n${[...keys].map((key) => key.toLowerCase()).sort().join(',')}`;
       if (fillState.attempts.has(attempt)) {
-        if (!fillState.failed.has(attempt)) logger.info('fill_failed', { url: current, keys });
+        if (!fillState.failed.has(attempt)) logger.warning('fill_failed', { url: current, keys });
         fillState.failed.add(attempt);
         break;
       }

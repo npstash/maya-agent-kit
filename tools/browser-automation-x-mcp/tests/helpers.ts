@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { LogFiles, LogLevel, Logger } from '../src/logger.ts';
+import { redact } from '../src/logger.ts';
 import { ASSETS_DIR, TOOL_DIR } from '../src/paths.ts';
 
 export const FIXTURES: string = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'pages');
@@ -388,4 +390,36 @@ export function readLog(file: string): LogLine[] {
 export interface LogLine {
   readonly event: string;
   readonly [field: string]: unknown;
+}
+
+// A logger that keeps each event in the memory: "<level> <event>".
+export class RecordingLogger implements Logger {
+  readonly files: LogFiles | undefined = undefined;
+  readonly level: LogLevel = 'debug';
+  readonly isDebug: boolean = true;
+  readonly events: string[] = [];
+
+  open(): LogFiles | undefined {
+    return undefined;
+  }
+
+  error(event: string): void {
+    this.events.push(`error ${event}`);
+  }
+
+  warning(event: string): void {
+    this.events.push(`warning ${event}`);
+  }
+
+  info(event: string): void {
+    this.events.push(`info ${event}`);
+  }
+
+  debug(event: string): void {
+    this.events.push(`debug ${event}`);
+  }
+
+  args(value: unknown): unknown {
+    return redact(value);
+  }
 }
