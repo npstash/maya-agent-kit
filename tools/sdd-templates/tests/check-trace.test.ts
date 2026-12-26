@@ -888,8 +888,49 @@ test('an item of a row of STP or of a key flow that DESIGN does not name gives a
   assert.deepEqual(errors(stp), []);
   assert.deepEqual(
     verify(stp).filter((text) => text.includes('names "')),
-    ['a row names "Order cache": it is no ID, no section and no name of sections 5 and 6 of DESIGN.md'],
+    ['a row names "Order cache": it is no ID, no section and no name of sections 3 to 6 of DESIGN.md'],
   );
   const flow = findings('flow-name', changed('sdd/DESIGN.md', (text) => text.replace('- **Story, requirements or operations:** S-01', '- **Story, requirements or operations:** `DELETE /orders`')));
-  assert.ok(verify(flow).includes('KF-01 names "DELETE /orders": it is no ID, no section and no name of sections 5 and 6 of DESIGN.md'));
+  assert.ok(verify(flow).includes('KF-01 names "DELETE /orders": it is no ID, no section and no name of sections 3 to 6 of DESIGN.md'));
+});
+
+test('paths: a dot in the text of a solid arrow makes no dotted arrow', () => {
+  const chart = flowchart(['flowchart TD', 'A -->|uses v1.-.x| B', 'A -- "a -. b" --> C', 'A --> B -.-> D', 'A & B -.-> E', 'A <-.-> F', 'A -..-> G', 'A -.- H']);
+  assert.deepEqual(
+    chart.relations.map((relation) => [relation.from, relation.to, relation.dependency]),
+    [['a', 'b', false], ['a', 'c', false], ['a', 'b', false], ['b', 'd', true], ['a', 'e', true], ['b', 'e', true], ['a', 'f', true], ['a', 'g', true], ['a', 'h', true]],
+  );
+});
+
+test('ids: an ID of an other project is not read next to an own ID, in a code span and in a table cell', () => {
+  const found = findings(
+    'foreign-id-forms',
+    changed('sdd/SRS.md', (text) => text.replace('| no story | REQ-002 |', '| no story | REQ-002, `other-shop:REQ-777`, gustav_voice_code:REQ-169 |')),
+  );
+  assert.deepEqual(errors(found), []);
+  const own = findings('foreign-id-own', changed('sdd/SRS.md', (text) => text.replace('| no story | REQ-002 |', '| no story | REQ-002, other-shop:REQ-777, REQ-778 |')));
+  assert.deepEqual(errors(own, 'ids'), ['REQ-778 is not defined in SRS.md']);
+});
+
+test('ids: a term with the same definition in an other form gives no verify line', () => {
+  const files = shop();
+  files['sdd/SRS.md'] = files['sdd/SRS.md'].replace('- **Order:** A request of a user for a product.', '- **Order:** A request of a user\n  for a product');
+  files['sdd/QAS.md'] = files['sdd/QAS.md'].replace('- **Order:** A request of a user for a product.', '- **Order** — A request of a user\nfor a product;');
+  files['sdd/STP.md'] = files['sdd/STP.md'].replace('- **Order:** A request of a user for a product.', '* **order**: a request of a  user for a product.\n- **Basket:** The products before the order.');
+  const found = findings('terms-forms', files);
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(verify(found).filter((text) => text.includes('the term')), []);
+  const next = findings('terms-next-item', changed('sdd/TRACE.md', (text) => text.replace('- **Order:** A request of a user for a product.', '- **Order:** A request of a user for a product.\n- **Basket:** The products.\n\nA line after the list.')));
+  assert.deepEqual(verify(next).filter((text) => text.includes('the term')), []);
+});
+
+test('the forms of an item of a row of STP that DESIGN names give no verify line', () => {
+  const cell = 'API, API: the errors, `POST /orders`, POST /orders (the body), Container interfaces, DESIGN 9: the image, the tag, API: start, stop, restart';
+  const found = findings('verifies-forms', changed('sdd/STP.md', (text) => text.replace('| Saves an order. | REQ-001 |', `| Saves an order. | REQ-001, ${cell} |`)));
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(verify(found).filter((text) => text.includes('names "')), []);
+  const service_ = service();
+  service_['sdd/STP.md'] = service_['sdd/STP.md'].replace('## 4. Integration tests\n', '## 4. Integration tests\n\n| Test | Description | Verifies |\n| --- | --- | --- |\n| `tests/test_orders.py::test_real` | Saves an order in the real database. | `POST /orders`, Database |\n');
+  const real = findings('service-integration', { ...service_, 'tests/test_orders.py': 'def test_save(): ...\ndef test_list(): ...\ndef test_fast(): ...\ndef test_real(): ...\n' });
+  assert.deepEqual(real.filter((finding) => finding.kind === 'error' || finding.text.includes('names "')), []);
 });

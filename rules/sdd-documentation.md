@@ -96,7 +96,6 @@ The templates of the SDD documents are in [templates](../tools/sdd-templates/tem
 
 ## Terms
 
-- Define each term that a document uses in the section "Terms" of that document, also if another document defines it.
 - Give a term the same definition in each document.
 
 ## Values

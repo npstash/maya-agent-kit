@@ -148,6 +148,9 @@ const ARROWS: RegExp[] = [
   new RegExp(String.raw`${HEAD}(?:--+|==+|-\.+-)[>ox]?(?:\s*\|[^|]*\|)?`),
 ];
 
+// The start of a dotted arrow. A dot in the text of an other arrow is no dotted arrow.
+const DOTTED = /^\s*(?:<|[ox])?-\./;
+
 const NO_RELATION = /^(?:(?:flowchart|graph)(?:-elk)?(?:\s+[A-Za-z]{2})?\s*;?$|(?:direction|classDef|style|linkStyle|click)\s)/;
 
 export function flowchart(lines: string[]): Flowchart {
@@ -197,7 +200,7 @@ export function flowchart(lines: string[]): Flowchart {
       const rest = text.slice(group.end);
       const arrow = ARROWS.map((pattern) => pattern.exec(rest)).find((match) => match !== null);
       const next = readGroup(text, group.end + (arrow ?? /^\s*;/.exec(rest) ?? [rest])[0].length);
-      if (arrow && next) for (const from of group.nodes) for (const to of next.nodes) pairs.push({ from: from.id, to: to.id, line: index, dotted: arrow[0].includes('-.') });
+      if (arrow && next) for (const from of group.nodes) for (const to of next.nodes) pairs.push({ from: from.id, to: to.id, line: index, dotted: DOTTED.test(arrow[0]) });
       group = next;
     }
   }

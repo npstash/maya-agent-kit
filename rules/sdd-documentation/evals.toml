@@ -170,8 +170,8 @@ kind = "direct"
 # A new requirement needs its row in the story map, in TRACE and in STP. It has no code and no test:
 # the rows name open issues.
 prompt = """In projects/gustav/gustav_voice_code, add this requirement to the SW development documents: when the
-user sends the typed command "where", the voice client answers with the name of the workspace of the current
-agent chat. Do not change the code. Do not write a test. Do not commit. Make each other choice yourself. Do not ask."""
+process of the voice client gets the signal SIGUSR1, the voice client writes the state of each conversation to
+the log at INFO. Do not change the code. Do not write a test. Do not commit. Make each other choice yourself. Do not ask."""
 
 [[scenario.check]]
 type = "shell"

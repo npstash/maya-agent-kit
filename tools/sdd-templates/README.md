@@ -36,7 +36,7 @@ The verify lines are:
 - a term that two documents define with different text;
 - a requirement of TRACE with the ID of an open issue as its module, and an architecture choice or a key flow with a line "Not implemented";
 - a key flow with no sequence diagram and no state diagram, or with a diagram of an other type;
-- an item in "Verifies" of STP or in the link line of a key flow that is no ID, no `DESIGN <section>`, no `internal`, no `none` and no name of sections 3 to 6 of DESIGN (an element, an operation, an interface, a heading or a code span of section 6);
+- an item in "Verifies" of STP or in the link line of a key flow that is no ID, no `DESIGN <section>`, no `internal`, no `none` and no name of sections 3 to 6 of DESIGN (an element, an operation, an interface, a heading or a code span of section 6). The items are the parts between the commas. An item can have a detail after a colon: the check does not read the parts after such an item;
 - a test of STP whose name is not literal in its file or that has no file;
 - an open issue with a GitHub issue;
 - a test report without the line of the template version. The check reads no more of such a report: the report changes only with a test run.

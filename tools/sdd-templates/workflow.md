@@ -22,7 +22,7 @@ These documents form a set of SDD (SW Development Documents). Put them into `[pr
 | QAS.md | Explicit non-functional requirements as measurable scenarios (ADD), and the map from the stories, drivers and constraints to the scenarios | QAS |
 | DESIGN.md | Current state of the architecture (C4 levels 1–3): constraints, architecture choices, interfaces, key flows | DESIGN |
 | TRACE.md | The place of each requirement in the design and in the code | TRACE |
-| STP.md | The complete test plan: each test with its category, its description and the item that it verifies | STP |
+| STP.md | The test environment and the complete test plan: each test with its category, its description and the item that it verifies | STP |
 | STR.md | The report of the last test run: the tested commit, the results and the line coverage | STR |
 | `design/[container].md` | Components of one large container. Must be confirmed | DESIGN |
 | `adr/ADR-[yyyymmdd]-[topic].md` | One decision and its reasons. Must be confirmed | ADR |

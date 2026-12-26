@@ -311,11 +311,13 @@ function checkOrder(project: Project): void {
 }
 
 const TERM = /^\s*[-*]\s+\*\*(.+?)\*\*\s*(.*)$/;
+// A line that continues a list item: it has text, and it starts no list item, no heading, no table and no code block.
+const CONTINUED = /^\s*(?![-*+]\s|#|\||```|~~~)\S/;
 
 /** A document defines each term that it uses. A term has the same definition in each document. */
 function checkTerms(project: Project): void {
   const first = new Map<string, { doc: Doc; text: string }>();
-  const text = (definition: string): string => definition.replace(/^[\s:—–-]+/, '').replace(/\s+/g, ' ').replace(/[\s.]+$/, '').toLowerCase();
+  const text = (definition: string): string => definition.replace(/^[\s:—–-]+/, '').replace(/\s+/g, ' ').replace(/[\s.;]+$/, '').toLowerCase();
   for (const name of REFERRING) {
     const doc = project.docs.get(name);
     const lines = doc ? range(doc, (heading) => heading.level === 2 && heading.text === 'Terms') : null;
@@ -324,7 +326,7 @@ function checkTerms(project: Project): void {
       const item = doc.code[line - 1] ? null : TERM.exec(doc.lines[line - 1]);
       if (!item) continue;
       let definition = item[2];
-      for (let next = line + 1; next <= lines.to && /^\s+\S/.test(doc.lines[next - 1]) && !TERM.test(doc.lines[next - 1]); next += 1) definition += ` ${doc.lines[next - 1].trim()}`;
+      for (let next = line + 1; next <= lines.to && CONTINUED.test(doc.lines[next - 1]); next += 1) definition += ` ${doc.lines[next - 1].trim()}`;
       const term = plain(item[1]).replace(/[:.]$/, '').trim().toLowerCase();
       const known = first.get(term);
       if (known === undefined) first.set(term, { doc, text: text(definition) });
@@ -570,8 +572,18 @@ function checkItems(project: Project): void {
   const design = project.docs.get('DESIGN');
   if (!design) return;
   const names = designNames(project, design);
-  const unknown = (text: string): string[] => (PLACEHOLDER.test(text) ? [] : items(text).filter((item) => !knownItem(item, names)).map(plain));
-  const ending = 'it is no ID, no section and no name of sections 5 and 6 of DESIGN.md';
+  // An item with a colon has a detail, e.g. `DESIGN 8.3: the keys, the defaults`. The parts after it continue the detail.
+  const unknown = (text: string): string[] => {
+    if (PLACEHOLDER.test(text)) return [];
+    const found: string[] = [];
+    let detail = false;
+    for (const item of items(text)) {
+      if (!detail && !knownItem(item, names)) found.push(plain(item));
+      detail ||= item.replace(/`[^`]*`/g, '').includes(':');
+    }
+    return found;
+  };
+  const ending = 'it is no ID, no section and no name of sections 3 to 6 of DESIGN.md';
   const stp = project.docs.get('STP');
   const reported = new Set<string>();
   for (const row of stp ? testRows(stp) : []) {

@@ -16,7 +16,7 @@ The place of each requirement in the design and in the code. The only purpose of
 ## Terms
 
 <!-- guide -->
-The terms that this document uses, each with its definition.
+Each term that this document uses, with its definition. Define the term here also if another document defines it.
 <!-- /guide -->
 
 - **[term]:** [definition]

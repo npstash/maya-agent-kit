@@ -18,7 +18,7 @@ Identify an automatic test by its path and its name, e.g. `components/api/tests/
 ## Terms
 
 <!-- guide -->
-The terms that this document uses, each with its definition.
+Each term that this document uses, with its definition. Define the term here also if another document defines it.
 <!-- /guide -->
 
 - **[term]:** [definition]
