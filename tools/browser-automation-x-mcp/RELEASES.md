@@ -1,6 +1,6 @@
 # Releases
 
-## 0.1.4 — 2026-12-25 — eb22dd91de7e
+## 0.1.4 — 2026-12-25 — 32e242fb6df4
 
 ### Bug fixes
 - The server saves the logins of the open lanes and stops when it gets SIGHUP (REQ-003).

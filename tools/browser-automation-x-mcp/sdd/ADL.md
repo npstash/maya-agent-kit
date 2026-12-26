@@ -213,5 +213,5 @@ The log of the decisions that change the design. Write one line for each decisio
 - 20261225-05 Nestor 860ecc0d2a1f A close call for a lane that the server stopped after the time limit gets a result without an error, with a note that the logins of the lane after its last page load are not saved; the log gets lane_close_timeout, then lane_closed; a later call with the lane ID gets the error of a lane that is not open
 - 20261225-06 Nestor 860ecc0d2a1f The log has the level warning for an event that is no fault of the server; lane_close_timeout has it: a page that hangs is no fault of the server
 - 20261225-07 Fable-5.2 860ecc0d2a1f shutdown_timeout has the level warning, as lane_close_timeout; the save that fails because the server stopped the Chromium of a lane gets no log event
-- 20261226-01 Fable-5.2 09c7a0b01fe6 Xvfb runs in its own process group: a signal to the process group of the server does not reach Xvfb, and the server stops Xvfb after the lanes
-- 20261226-02 Fable-5.2 09c7a0b01fe6 The shutdown waits also for a lane close that runs already, e.g. a close call of the client; SHUTDOWN_TIMEOUT applies to it
+- 20261226-01 Fable-5.2 e43eea44580c Xvfb runs in its own process group: a signal to the process group of the server does not reach Xvfb, and the server stops Xvfb after the lanes
+- 20261226-02 Fable-5.2 e43eea44580c The shutdown waits also for a lane close that runs already, e.g. a close call of the client; SHUTDOWN_TIMEOUT applies to it
