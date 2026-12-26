@@ -2,8 +2,6 @@
 
 **SDD template version:** 2
 
-The log of the decisions that change the design. Write one line for each decision.
-
 ## Log
 
 - 20261024-01 Nestor ac0028971533 Give the server the tools of the Playwright tool 1:1

@@ -2,6 +2,36 @@
 
 **SDD template version:** 2
 
+## Terms
+
+- **access:** The setting of a host in the host list: `allow` or `deny`.
+- **browser session:** How a lane starts and saves: `normal` (with the saved logins), `fresh` (without the saved logins; new logins are saved) or `isolated` (without the saved logins; nothing is saved).
+- **classified field:** A field of a page that a dom-classifier gives for the fill.
+- **dangerous tool:** A tool that a web page can misuse through prompt injection. It is disabled by default.
+- **discovery file:** The file of the `discovery` plugins in the config folder: the forms and the login links of each host.
+- **discovery recorder:** A plugin. It writes the fields that the user fills into its file, with the keys of the values.
+- **hint:** A short text that a dom-classifier gives for a field, e.g. `password`, `username`, `email`. A hint is not a key.
+- **host list:** The file `hosts.json` of the config folder: the hosts, each with its access.
+- **key:** The name of a value in a key-value-source, e.g. the name of a secret.
+- **lane:** One browser context for one agent.
+- **lane profile:** The Chromium profile of one lane.
+- **lane tools:** The tools `browser_lane_open`, `browser_lane_close` and `browser_lanes`.
+- **login flow:** The pages after a login click or a submit of the server.
+- **login link:** An element of a page that opens the login of the site.
+- **masked value:** A value of a key-value-source whose `mask` is not `false`. The server replaces it with MASK in each result and file.
+- **node:** An entry of a tree of hosts: a root domain or a subdomain, with its settings and its subdomains.
+- **page script:** Code that runs in a page, in the browser.
+- **plugin instance:** One entry of a plugin in `server.json`, with its config.
+- **root domain:** The registrable domain of a host by the Public Suffix List. An IP address or a host without a registrable domain is its own root domain.
+- **scrub:** The replacement of each masked value with MASK in a result or in a text file.
+- **server:** The system: an MCP server for browser automation between the client and Playwright MCP.
+- **submit method:** How the server submits a form: a click of an element, Enter in a field, or `requestSubmit()` of the form.
+- **upstream:** Playwright MCP.
+- **vault:** A store of secrets of the credential store of maya-creds.
+- **vault file:** The file of the plugin `vault` in the config folder. It gives the vault system of each host.
+- **vault system:** An entry of the vault with a name and its secrets.
+- **working folder:** The folder in which the client starts the server.
+
 ## 1. Constraints
 
 ### 1.1 Design constraints
@@ -32,7 +62,8 @@
 The launcher makes the full runtime in `.local_assets/` of the tool folder, as files of the user. It
 downloads the pinned Node.js and checks its checksum. It installs Chromium for the pinned Playwright
 version. On Linux, it finds the libraries that Chromium and Xvfb need and the host does not have. It
-downloads their Ubuntu packages and unpacks them. It installs no package. The server gives the folders
+downloads their Ubuntu packages and unpacks them. It installs no package, except with `CI` `true`
+(REQ-011 of SRS). The server gives the folders
 of these libraries and of the fonts to Chromium in the process environment.
 
 ```mermaid
@@ -188,13 +219,19 @@ flowchart TD
         P --> MK[Marks<br/><i>elements of agent calls</i>]
         H --> HT[Hosts<br/><i>src/hosts.ts</i>]
         AF --> PH[Plugin host<br/><i>src/plugins/</i>]
-        AF --> CL
+        P --> PH
+        AF --> DC[dom-classifier<br/>discovery, heuristic]
+        AF --> MS[match-strategy<br/>propagate]
+        AF --> PC[Page code<br/><i>playwright/src/page-code.ts</i>]
+        MK --> PC
+        P --> PC
+        PC --> CL
         PH --> KV[key-value-source<br/>vault, values]
         PH --> AP[approval-plugin<br/>approve-dialog, approve-https]
-        PH --> DC[dom-classifier<br/>discovery, heuristic]
-        PH --> MS[match-strategy<br/>propagate]
+        PH -.->|loads| DC
+        PH -.->|loads| MS
         PH --> PS[page-script<br/>discovery]
-        KV --> AP
+        KV -.->|has an approval| AP
         P --> LN[Lanes<br/><i>playwright/src/lanes.ts</i>]
         LN --> PH
         LN --> CL[MCP client of upstream<br/><i>one for each lane</i>]
@@ -229,7 +266,7 @@ the objects. No mutable state is at module level. The state of one lane for the 
   code sections → result files (REQ-014c) → log. Each lane has its own call state (page
   URL, fill state).
 - **Marks:** before a call with a `ref`, the server marks the element of the `ref` in the page
-  (REQ-031e).
+  (REQ-031e), through the page code.
 - **Lanes:** `playwright/src/lanes.ts` (section 7 of SRS). Opens and closes lanes, keeps
   MAX_LANES and MAX_TABS_PER_LANE, closes idle lanes, and starts and stops the Chromium of each
   lane and the Xvfb of the server. It writes the lane profile with
@@ -250,31 +287,38 @@ the objects. No mutable state is at module level. The state of one lane for the 
   access of a host (a deny in the chain wins, else the nearest node, else `defaultAccess`). It
   writes the opened hosts (REQ-042). The root domain comes from the Public Suffix List (`tldts`).
 - **Host policy:** `src/hosts/host-policy.ts` checks the access of the hosts.
-- **Form fill:** `playwright/src/autofill.ts`. It runs page code through
-  `browser_run_code_unsafe` of upstream. It runs the dom-classifiers of the plugin host in each
-  frame, gets the keys from the match-strategies and the values from the key-value-sources, fills
-  the fields, and runs the submit method of the dom-classifier (REQ-030, REQ-038 of SRS). The page
-  code keeps a reference of each classified element in the page; the server gets no element
-  object. It waits FLOW_WAIT for a field in a login flow, else until the page settles (SETTLE_QUIET, at
-  most PEEK_WAIT) one time for each URL. It does not run after the read-only tools of REQ-030. It logs
-  `fill_no_field` when a login flow ends on a page without a classified field. The tool switch of
-  the agent does not apply to these calls. Their results never go to the agent. It keeps the loop
-  guard of the lane. Before the fill, it clicks a visible login link of a dom-classifier, one time
+- **Form fill:** `playwright/src/autofill.ts`. It gets the dom-classifiers and the match-strategies
+  from the plugin host at the start of the server. It asks each dom-classifier for its page code and
+  for its input for the page, and runs them in each frame through the page code. It asks the
+  match-strategies for the keys of the fields, in their order: each match-strategy gets only the
+  fields without a key (REQ-031c). It gets the keys of the page and the values of the keys from the
+  plugin host, fills the fields, and runs the submit method of the dom-classifier (REQ-030, REQ-038
+  of SRS). It waits FLOW_WAIT for a field in a login flow, else until the page settles (SETTLE_QUIET, at
+  most PEEK_WAIT) one time for each URL. It does not run after the read-only tools of REQ-030. It
+  keeps the loop guard of the lane. Before the fill, it clicks a visible login link of a dom-classifier, one time
   for each lane and host, if a key-value-source has keys for the page (REQ-030a). After the fill,
   it opens again the URL of the click. It marks the elements that it touches (REQ-031e). A blocked
   page after a submit stops the fill (REQ-030). It has no code that finds fields.
+- **Page code:** `playwright/src/page-code.ts`: the classification, the fill, the submit, the
+  marks and the wait until a page settles (REQ-014d). Its functions run with the page of a lane, through `browser_run_code_unsafe` of upstream. The
+  tool switch of the agent does not apply to these calls. Their results never go to the agent. The
+  classification merges the results of the dom-classifiers of all frames (REQ-031b): a field that
+  two dom-classifiers give belongs to the first one in their order, and a field, a target of a click
+  or of Enter, or a login link that is not visible is dropped. It keeps a reference of each classified element in the
+  page; the server gets no element object.
 - **Plugin host:** `src/plugins/`. It has the interface of each plugin category and the types of
-  its data. It loads the instances of `server.json` from `plugins/<category>/<plugin>/`, gives
-  each one its config and a logger, and gives the approval plugins the MCP elicitation (REQ-031).
-  For a key-value-source with `approval`, it attaches the approval plugin. It gives the values of
-  the keys of one fill, with one approval for each approval plugin (REQ-031a, REQ-036c). It
-  merges the results of the dom-classifiers (REQ-031b) and asks the match-strategies in order
-  (REQ-031c). The page scripts are in `playwright/src/page-scripts.ts`: it injects them into each
-  frame of a lane, keeps the channel to their Node code (binding `__baxPage`), and replaces each
-  value of a message with its keys (REQ-031d). The page code of the server (classification, fill,
-  submit, marks) is in `playwright/src/page-code.ts`. It scrubs the values
-  of masked instances from the results and from the text files that upstream wrote in the call
-  (REQ-032). It never gives a server object or a Playwright object to a plugin.
+  its data. It loads the instances of `server.json` that are on from `plugins/<category>/<plugin>/`,
+  and gives each one its config and a logger (REQ-031). It holds the lists of the key-value-sources,
+  the dom-classifiers, the match-strategies and the page-script plugins, in the order of `server.json`.
+  For a key-value-source with `approval`, it attaches the approval plugin. It gives the keys of a
+  page, and the values of the keys of one fill, with one approval for each approval plugin
+  (REQ-031a, REQ-036c). The approval plugin gets the MCP elicitation of the client with the request.
+  It gives the keys of a value (REQ-031d). It keeps the values of masked instances, and scrubs them
+  from the results and from the text files that upstream wrote in the call (REQ-032). The page
+  scripts are in `playwright/src/page-scripts.ts`: it injects them into each frame of a lane, keeps
+  the channel to their Node code (binding `__baxPage`), and replaces each value of a message with
+  its keys from the key-value-sources (REQ-031d). It never gives a server object or a Playwright
+  object to a plugin.
 - **Plugins:** `plugins/<category>/<plugin>/`. Shared plugin code is in `plugins/common/<plugin>/`.
   - key-value-source: `vault` (REQ-034) takes the vault system from its own file; `values`
     (REQ-035).
@@ -294,6 +338,14 @@ the objects. No mutable state is at module level. The state of one lane for the 
   loads Playwright: Playwright reads them once.
 - **Logger:** `src/logger.ts`. It keeps the events in a buffer until `initialize` gives the client
   name, then writes `.log.json` and the short lines of `.log`. It redacts the secret arguments.
+
+#### Known limits
+
+- A site that keeps the same link text after the login needs an other sign for the login link
+  (REQ-030a). Not supported.
+- The page scripts run in the main world of the page. The scripts of the site can see the marks
+  and the page APIs of the server.
+- Two lanes of the same agent are possible. The server cannot see which agent makes a call.
 
 ### 5.2 Launcher
 
@@ -337,13 +389,13 @@ the objects. No mutable state is at module level. The state of one lane for the 
 | Server config | Gives the plugin instances of each category | Plugin host |
 | Form fill | Fills and submits the classified fields of the page of a lane | Call pipeline |
 | Marks | Marks the element of a call with a `ref` | Call pipeline |
-| Page code | Runs a function in the page of a lane through upstream | Form fill |
+| Page code | Runs the classification, the fill, the submit, the marks and the wait until a page settles, with the page of a lane through upstream; merges the results of the dom-classifiers | Form fill, marks, call pipeline |
 | Lane session | Holds the state of one lane for the call steps: page URL, fill state, notes | Call pipeline, form fill |
-| Plugin host | Loads the plugins; gives values, approvals, classified fields, keys; runs the page scripts and their channel; scrubs masked values | Form fill, lanes, call pipeline |
+| Plugin host | Loads the plugins and holds the instances of each category; gives the keys of a page, the values of keys with their approvals, and the keys of a value; runs the page scripts and their channel; scrubs masked values | Form fill, lanes, call pipeline |
 | key-value-source | Gives the keys of a page, the values of keys, and the keys of a value | Plugin host |
 | approval-plugin | Approves the fill of the keys of one instance on a host | Plugin host |
-| dom-classifier | Gives the fields, the submit methods and the login links of a frame | Plugin host |
-| match-strategy | Gives the key of a field | Plugin host |
+| dom-classifier | Gives the fields, the submit methods and the login links of a frame | Form fill |
+| match-strategy | Gives the key of a field | Form fill |
 | page-script | Runs a script in each frame, with Node code beside it | Plugin host |
 | Logger | Writes the events of the server and of the plugins | All |
 
@@ -351,7 +403,7 @@ the objects. No mutable state is at module level. The state of one lane for the 
 
 ### KF-01 — Two agents in parallel
 
-- **Story or requirements:** S-05
+- **Story, requirements or operations:** S-05
 
 ```mermaid
 sequenceDiagram
@@ -378,7 +430,7 @@ sequenceDiagram
 
 ### KF-02 — Form fill of a login page
 
-- **Story or requirements:** S-03
+- **Story, requirements or operations:** S-03
 
 ```mermaid
 sequenceDiagram
@@ -403,7 +455,7 @@ sequenceDiagram
 
 ### KF-03 — A redirect to a denied host
 
-- **Story or requirements:** REQ-040, REQ-041
+- **Story, requirements or operations:** REQ-040, REQ-041
 
 ```mermaid
 sequenceDiagram
@@ -419,7 +471,7 @@ sequenceDiagram
 
 ### KF-04 — Discovery of a login form
 
-- **Story or requirements:** S-04
+- **Story, requirements or operations:** S-04
 
 The vault file has a system for login.example.
 
@@ -437,7 +489,7 @@ sequenceDiagram
 
 ### KF-05 — Approval of a fill
 
-- **Story or requirements:** REQ-036b, REQ-036c
+- **Story, requirements or operations:** REQ-036b, REQ-036c
 
 ```mermaid
 sequenceDiagram
@@ -453,7 +505,7 @@ sequenceDiagram
 
 ### KF-06 — A tool call of the agent
 
-- **Story or requirements:** S-01
+- **Story, requirements or operations:** S-01
 
 ```mermaid
 sequenceDiagram
@@ -472,7 +524,7 @@ sequenceDiagram
 
 ### KF-07 — Call of a disabled tool
 
-- **Story or requirements:** S-02
+- **Story, requirements or operations:** S-02
 
 ```mermaid
 sequenceDiagram
@@ -593,6 +645,11 @@ agents.
 - For a change of the tool or of the config by an agent, remove the rules for the session. Then put
   them back.
 
+#### Known limits
+
+- A deny rule does not stop each shell command. An agent with a shell can still read the tool
+  folder.
+
 ### 9.4 Configuration
 
 The config folder is a folder of the repository that uses the tool. Section 8 gives the files. To learn the forms of a site
@@ -638,7 +695,7 @@ measurement does not see the page code: the code that runs in the browser.
 | Static analysis: `tsc --noEmit`, lint | `tests/static/` |
 | Unit | `tests/unit/` |
 | Functional | `tests/functional/` |
-| Online and QAS | `tests/online/` |
+| Online | `tests/online/` |
 
 ### 9.7 Update of Playwright MCP
 
@@ -658,12 +715,6 @@ measurement does not see the page code: the code that runs in the browser.
 - **DESIGN-OI-06** — [#14](https://github.com/npstash/maya-agent-kit/issues/14): In `claude -p` (no UI), Claude Code cancels each dialog of the approval plugin `approve-dialog`.
   The server does not fill the form.
 - **DESIGN-OI-07** — [#15](https://github.com/npstash/maya-agent-kit/issues/15): `browser_evaluate` can read a value that stays in a field after a failed submit.
-- **DESIGN-OI-08** — A deny rule does not stop each shell command. An agent with a shell can still read the tool
-  folder.
-- **DESIGN-OI-09** — The bubble tests of REQ-016 ran on Xvfb: the password and address bubbles on `http://127.0.0.1`,
-  the translate bubble on amazon.pl. They are manual tests.
-- **DESIGN-OI-10** — A site that keeps the same link text after the login needs an other sign for the login link
-  (REQ-030a). Not supported.
 - **DESIGN-OI-11** — [#16](https://github.com/npstash/maya-agent-kit/issues/16): A dom-classifier with an agent, which gives richer hints, is not made.
 - **DESIGN-OI-12** — [#17](https://github.com/npstash/maya-agent-kit/issues/17): The fill scope without the discovery file: the `heuristic` classifier with `"fields": true` cannot
   tell a login from a form that asks for the password to confirm an action (e.g. a deletion). It
@@ -674,9 +725,6 @@ measurement does not see the page code: the code that runs in the browser.
   sign-up and credit card fields; its login ruleset is a proof of concept.
 - **DESIGN-OI-15** — [#20](https://github.com/npstash/maya-agent-kit/issues/20): An element that `browser_evaluate` changes has no mark: the discovery recorder records it as an
   element of the user.
-- **DESIGN-OI-16** — The page scripts run in the main world of the page. The scripts of the site can see the marks
-  and the page APIs of the server.
-- **DESIGN-OI-17** — Two lanes of the same agent are possible. The server cannot see which agent makes a call.
 
 ## 11. Default values
 
