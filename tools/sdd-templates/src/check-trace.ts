@@ -122,13 +122,16 @@ function checkSections(project: Project, doc: Doc, slots: Slot[]): void {
     let matched = -1;
     for (let index = at > 0 && slots[at - 1].pattern !== null ? at - 1 : at; index < slots.length; index += 1) {
       const pattern = slots[index].pattern;
-      if (pattern === null) break;
+      if (pattern === null) continue;
       if (pattern.test(heading.text)) {
         matched = index;
         break;
       }
     }
-    if (matched >= 0) at = matched + 1;
+    if (matched >= 0) {
+      for (const slot of slots.slice(at, matched)) missing(slot, heading.line);
+      at = matched + 1;
+    }
     else report(project, doc.file, heading.line, 'error', 'skeleton', `the template has no section "${heading.text}" at this place`);
   }
   for (const slot of slots.slice(at)) missing(slot, doc.lines.length);
@@ -237,8 +240,9 @@ function definedId(doc: Doc, line: string): string | null {
   return ids.length === 1 && ids[0] === name && owner(name) === doc.name ? name : null;
 }
 
-function wholeDocument(doc: Doc): Row[] {
-  return rows(doc, { from: 1, to: doc.lines.length });
+/** The rows of the tables of tests: the rows in the numbered sections of STP. The terms and the test environment have no test. */
+function testRows(stp: Doc): Row[] {
+  return rows(stp, { from: 1, to: stp.lines.length }).filter((row) => sectionOf(stp, row.line) !== '');
 }
 
 function checkIds(project: Project): void {
@@ -256,7 +260,7 @@ function checkIds(project: Project): void {
   }
   const stp = project.docs.get('STP');
   if (stp) {
-    for (const row of wholeDocument(stp)) {
+    for (const row of testRows(stp)) {
       const id = plain(row.cells[0] ?? '');
       if (/^M-\d+$/.test(id)) define(id, stp, row.line);
     }
@@ -302,6 +306,31 @@ function checkOrder(project: Project): void {
         const value = values !== null && target === 'SRS' && index + 1 >= values.from && index + 1 <= values.to;
         if (later(target) && !value) once(`link ${target}`, index + 1, `${doc.name}.md has a link to ${target}.md, a document that is not before it`);
       }
+    }
+  }
+}
+
+const TERM = /^\s*[-*]\s+\*\*(.+?)\*\*\s*(.*)$/;
+// A line that continues a list item: it has text, and it starts no list item, no heading, no table and no code block.
+const CONTINUED = /^\s*(?![-*+]\s|#|\||```|~~~)\S/;
+
+/** A document defines each term that it uses. A term has the same definition in each document. */
+function checkTerms(project: Project): void {
+  const first = new Map<string, { doc: Doc; text: string }>();
+  const text = (definition: string): string => definition.replace(/^[\s:—–-]+/, '').replace(/\s+/g, ' ').replace(/[\s.;]+$/, '').toLowerCase();
+  for (const name of REFERRING) {
+    const doc = project.docs.get(name);
+    const lines = doc ? range(doc, (heading) => heading.level === 2 && heading.text === 'Terms') : null;
+    if (!doc || !lines) continue;
+    for (let line = lines.from; line <= lines.to; line += 1) {
+      const item = doc.code[line - 1] ? null : TERM.exec(doc.lines[line - 1]);
+      if (!item) continue;
+      let definition = item[2];
+      for (let next = line + 1; next <= lines.to && CONTINUED.test(doc.lines[next - 1]); next += 1) definition += ` ${doc.lines[next - 1].trim()}`;
+      const term = plain(item[1]).replace(/[:.]$/, '').trim().toLowerCase();
+      const known = first.get(term);
+      if (known === undefined) first.set(term, { doc, text: text(definition) });
+      else if (known.text !== text(definition)) report(project, doc.file, line, 'verify', 'ids', `the term "${term}" has an other definition in ${known.doc.name}.md`);
     }
   }
 }
@@ -398,7 +427,7 @@ function checkMaps(project: Project): void {
     }
   }
   if (stp) {
-    const verified = new Set<string>(wholeDocument(stp).flatMap((row) => (row.cells.length >= 3 ? idsIn(row.cells[row.cells.length - 1]) : [])));
+    const verified = new Set<string>(testRows(stp).flatMap((row) => (row.cells.length >= 3 ? idsIn(row.cells[row.cells.length - 1]) : [])));
     for (const [id, definition] of definedWith(project, ['REQ-', 'QAS-'])) {
       if (!id.startsWith('QAS-OI-') && !verified.has(id)) {
         report(project, definition.doc.file, definition.line, 'error', 'maps', `no row of STP.md names ${id}`);
@@ -455,7 +484,7 @@ function checkTracePlaces(project: Project, trace: Doc, requirements: Table): vo
 function checkTestRows(project: Project, stp: Doc): void {
   const numbers = project.design.flatMap((doc) => headings(doc).map((heading) => /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? ''));
   const seen = new Set<string>();
-  for (const row of wholeDocument(stp)) {
+  for (const row of testRows(stp)) {
     const first = row.cells[0] ?? '';
     const test = named(first);
     // A placeholder of the template, an ID of an open issue and an empty cell name no test.
@@ -469,6 +498,106 @@ function checkTestRows(project: Project, stp: Doc): void {
         report(project, stp.file, row.line, 'error', 'maps', `a row names section ${section[1]} of DESIGN.md; DESIGN.md has no such section`);
       }
     }
+  }
+}
+
+/** A key flow is a sequence diagram or a state diagram. A choice or a flow can have a part that is not implemented. */
+function checkFlows(project: Project): void {
+  for (const [id, definition] of definedWith(project, ['AC-', 'KF-'])) {
+    const doc = definition.doc;
+    const lines = range(doc, (heading) => heading.line === definition.line);
+    if (!lines) continue;
+    const open = doc.lines.slice(lines.from - 1, lines.to).filter((line) => /\*\*Not implemented:\*\*/.test(line)).flatMap(idsIn);
+    if (open.length > 0) report(project, doc.file, definition.line, 'verify', 'maps', `${id} has a part that is not implemented: ${open.join(', ')}`);
+    if (!id.startsWith('KF-')) continue;
+    const types = doc.blocks.filter((block) => block.language === 'mermaid' && block.line >= lines.from && block.line <= lines.to).map((block) => typeLine(block.lines));
+    const flow = (type: string): boolean => /^(sequenceDiagram|stateDiagram)/.test(type);
+    if (!types.some(flow)) report(project, doc.file, definition.line, 'verify', 'paths', `${id} has no sequence diagram and no state diagram`);
+    else if (!types.every(flow)) report(project, doc.file, definition.line, 'verify', 'paths', `${id} has a diagram that is no sequence diagram and no state diagram`);
+  }
+}
+
+/** The items of a cell or a line: the parts between the commas that are not in a code span and not in parentheses. */
+function items(text: string): string[] {
+  const found: string[] = [];
+  let depth = 0;
+  let code = false;
+  let item = '';
+  for (const char of text) {
+    if (char === '`') code = !code;
+    else if (!code && char === '(') depth += 1;
+    else if (!code && char === ')') depth = Math.max(0, depth - 1);
+    if (char === ',' && !code && depth === 0) {
+      found.push(item);
+      item = '';
+    } else item += char;
+  }
+  return [...found, item].map((part) => part.trim()).filter((part) => part !== '');
+}
+
+/** The names that sections 3 to 6 of DESIGN give: the elements, the operations, the interfaces and the headings of section 6. */
+function designNames(project: Project, design: Doc): Set<string> {
+  const names = new Set<string>();
+  for (const number of ['3', '4', '5', '6']) for (const name of namesIn(design, sectionRange(design, number))) names.add(name);
+  for (const doc of project.design) {
+    if (doc !== design) for (const name of namesIn(doc, { from: 1, to: doc.lines.length })) names.add(name);
+  }
+  const interfaces = sectionRange(design, '6');
+  if (interfaces === null) return names;
+  for (const row of rows(design, interfaces)) for (const cell of row.cells.slice(0, 2)) names.add(elementName(plain(cell)));
+  for (const heading of headings(design)) {
+    if (heading.line >= interfaces.from && heading.line <= interfaces.to) names.add(elementName(plain(heading.text).replace(/^\d+(\.\d+)*\.?\s+/, '')));
+  }
+  for (let line = interfaces.from; line <= interfaces.to; line += 1) {
+    if (!design.code[line - 1]) for (const span of design.lines[line - 1].matchAll(/`([^`]+)`/g)) names.add(span[1].trim().toLowerCase());
+  }
+  return names;
+}
+
+/** True if the item is an ID, a section of DESIGN, `internal`, `none` or a name of sections 3 to 6 of DESIGN. */
+function knownItem(item: string, names: Set<string>): boolean {
+  const text = plain(item);
+  if (EMPTY_CELL.test(text) || idsIn(item).length > 0 || /\bDESIGN\s+\d/.test(item) || /^(internal|none)$/i.test(text)) return true;
+  if (/[A-Za-z0-9_-]+:[A-Z]+-\d+/.test(item)) return true;
+  const spans = [...item.matchAll(/`([^`]+)`/g)].map((span) => span[1].trim().toLowerCase());
+  const parts = [text, text.split(':')[0], text.split('(')[0]].map(elementName);
+  return [...spans, ...parts].some((name) => name !== '' && names.has(name));
+}
+
+const PLACEHOLDER = /\[[^\]]+\](?!\()/;
+const FLOW_LINK = /\*\*Story(?:, requirements or operations| or requirements):\*\*\s*(.*)$/;
+
+/** Each item that a row of STP verifies and that a key flow names is an ID, a section or a name of DESIGN. */
+function checkItems(project: Project): void {
+  const design = project.docs.get('DESIGN');
+  if (!design) return;
+  const names = designNames(project, design);
+  // An item with a colon has a detail, e.g. `DESIGN 8.3: the keys, the defaults`. The parts after it continue the detail.
+  const unknown = (text: string): string[] => {
+    if (PLACEHOLDER.test(text)) return [];
+    const found: string[] = [];
+    let detail = false;
+    for (const item of items(text)) {
+      if (!detail && !knownItem(item, names)) found.push(plain(item));
+      detail ||= item.replace(/`[^`]*`/g, '').includes(':');
+    }
+    return found;
+  };
+  const ending = 'it is no ID, no section and no name of sections 3 to 6 of DESIGN.md';
+  const stp = project.docs.get('STP');
+  const reported = new Set<string>();
+  for (const row of stp ? testRows(stp) : []) {
+    if (row.cells.length < 3 || !stp) continue;
+    for (const item of unknown(row.cells[row.cells.length - 1])) {
+      if (reported.has(item)) continue;
+      reported.add(item);
+      report(project, stp.file, row.line, 'verify', 'maps', `a row names "${item}": ${ending}`);
+    }
+  }
+  for (const [id, definition] of definedWith(project, ['KF-'])) {
+    const lines = range(definition.doc, (heading) => heading.line === definition.line);
+    const link = lines ? definition.doc.lines.slice(lines.from - 1, lines.to).map((line) => FLOW_LINK.exec(line)?.[1]).find((text) => text !== undefined) : undefined;
+    for (const item of unknown(link ?? '')) report(project, definition.doc.file, definition.line, 'verify', 'maps', `${id} names "${item}": ${ending}`);
   }
 }
 
@@ -502,7 +631,7 @@ function checkPaths(project: Project): void {
         for (const [group, names] of chart.parts) parts.set(group, new Set<string>([...(parts.get(group) ?? []), ...names]));
         if (section === '5') continue;
         for (const relation of chart.relations) {
-          if (!relation.utility && !relation.external && relation.from !== relation.to) relations.push({ from: relation.from, to: relation.to, line: block.line + relation.line });
+          if (!relation.utility && !relation.external && !relation.dependency && relation.from !== relation.to) relations.push({ from: relation.from, to: relation.to, line: block.line + relation.line });
         }
       } else if (type.startsWith('sequenceDiagram') && doc === main && ['2', '7'].includes(section)) {
         const diagram = sequence(block.lines);
@@ -552,6 +681,10 @@ function checkTraceFiles(project: Project, folders: string[]): void {
   if (!trace || !requirements) return;
   for (const row of requirements.rows) {
     const module = named(row.cells[3] ?? '');
+    if (/^TRACE-OI-\d+$/.test(module)) {
+      report(project, trace.file, row.line, 'verify', 'files', `${plain(row.cells[0] ?? '')} is not implemented: ${module}`);
+      continue;
+    }
     if (!EMPTY_CELL.test(module) && locate(folders, module) === null) {
       report(project, trace.file, row.line, 'error', 'files', `the module ${module} does not exist`);
     }
@@ -561,7 +694,7 @@ function checkTraceFiles(project: Project, folders: string[]): void {
 function checkTestFiles(project: Project, folders: string[]): void {
   const stp = project.docs.get('STP');
   if (!stp) return;
-  for (const row of wholeDocument(stp)) {
+  for (const row of testRows(stp)) {
     const test = plain(row.cells[0] ?? '');
     if (test === '' || /^M-\d+$/.test(test) || idsIn(test).some((id) => id === test)) continue;
     const [path, ...names] = named(row.cells[0] ?? '').split('::');
@@ -609,7 +742,10 @@ export function check(sdd: string, templates: string): Finding[] {
   checkSkeleton(project, templates);
   checkIds(project);
   checkOrder(project);
+  checkTerms(project);
   checkMaps(project);
+  checkFlows(project);
+  checkItems(project);
   checkPaths(project);
   checkFiles(project);
   return project.found.sort((first, second) => first.file.localeCompare(second.file) || first.line - second.line);

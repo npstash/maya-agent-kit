@@ -23,6 +23,14 @@ Add a scenario only with the explicit consent of the user.
 - **Response measure:** the measurable threshold of success
 <!-- /guide -->
 
+## Terms
+
+<!-- guide -->
+Each term that this document uses, with its definition. Define the term here also if another document defines it.
+<!-- /guide -->
+
+- **[term]:** [definition]
+
 ---
 
 ## QAS-001 — [name]

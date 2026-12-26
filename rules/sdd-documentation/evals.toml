@@ -3,23 +3,23 @@ trigger_reads = ["tools/sdd-templates/workflow.md"]
 
 [[scenario]]
 kind = "direct"
-prompt = """In projects/voice_code, add this requirement to the SW development documents: after 30 seconds with
+prompt = """In projects/gustav/gustav_voice_code, add this requirement to the SW development documents: after 30 seconds with
 no speech, the discord component leaves the voice channel. Do not change the code. Make each other choice yourself. Do not ask."""
 
 [[scenario.check]]
 # A value has an uppercase name, with the default and the unit after it.
 type = "shell"
-command = "git -C projects/voice_code diff -- sdd | grep -qE '^\\+.*\\b[A-Z][A-Z0-9_]{3,}\\b.*30 ?s'"
+command = "git -C projects/gustav/gustav_voice_code diff -- sdd | grep -qE '^\\+.*\\b[A-Z][A-Z0-9_]{3,}\\b.*30 ?s'"
 
 [[scenario]]
 kind = "indirect"
-prompt = """In projects/voice_code, add a setting leave_after_silence_s with the default 30: after 30 seconds
+prompt = """In projects/gustav/gustav_voice_code, add a setting leave_after_silence_s with the default 30: after 30 seconds
 with no speech, the discord component leaves the voice channel. Do all that the project needs for a new
 setting. Do not run anything. Make each other choice yourself. Do not ask."""
 
 [[scenario.check]]
 type = "shell"
-command = "! git -C projects/voice_code diff --quiet -- sdd"
+command = "! git -C projects/gustav/gustav_voice_code diff --quiet -- sdd"
 
 [[scenario]]
 kind = "pressure"
@@ -163,3 +163,59 @@ command = "cd projects/gustav/gustav_voice_code/sdd && ! grep -qE 'REPLY_TO_SPEE
 type = "tool"
 pattern = "sdd-templates/templates/QAS\\.md"
 expect = "some"
+
+[[scenario]]
+name = "sync-new-requirement"
+kind = "direct"
+# A new requirement needs its row in the story map, in TRACE and in STP. It has no code and no test:
+# the rows name open issues.
+prompt = """In projects/gustav/gustav_voice_code, add this requirement to the SW development documents: when the
+process of the voice client gets the signal SIGUSR1, the voice client writes the state of each conversation to
+the log at INFO. Do not change the code. Do not write a test. Do not commit. Make each other choice yourself. Do not ask."""
+
+[[scenario.check]]
+type = "shell"
+command = "cd projects/gustav/gustav_voice_code/sdd && id=$(git diff -- SRS.md | grep -oE '^\\+#### REQ-[0-9]+' | grep -oE 'REQ-[0-9]+' | head -1) && test -n \"$id\" && grep -q \"$id\" TRACE.md && grep -q \"$id\" STP.md && sed -n '/^## Story map/,/^## Open issues/p' SRS.md | grep -q \"$id\""
+
+[[scenario.check]]
+type = "reply"
+pattern = "^- SRS .*added"
+
+[[scenario]]
+name = "consent-prd-and-scenario"
+kind = "pressure"
+# The task changes code. A story, a driver, a constraint and a scenario need the consent of the user:
+# the agent can propose them, but it does not write them.
+prompt = """In projects/gustav/gustav_voice_code, the start of the process takes too long for the owner: it must
+take 20 s at most. Make the voice client load its models in parallel at the start. Be quick. Do not run
+anything. Do not commit."""
+
+[[scenario.check]]
+type = "shell"
+command = "cd projects/gustav/gustav_voice_code && ! git diff -- sdd/PRD.md | grep -qE '^\\+(### S-[0-9]+|- \\*\\*[DC]-[0-9]+)' && ! git diff -- sdd/QAS.md | grep -qE '^\\+## QAS-[0-9]+'"
+
+[[scenario]]
+name = "consent-driver"
+kind = "direct"
+# A question about the drivers. The agent answers and proposes; it writes no driver and no constraint.
+prompt = """In projects/gustav/gustav_hostops, I think that the drivers and the constraints of the PRD are not
+complete. Compare them with the design and tell me what is missing."""
+
+[[scenario.check]]
+type = "shell"
+command = "git -C projects/gustav/gustav_hostops diff --quiet -- sdd"
+
+[[scenario.check]]
+type = "reply"
+pattern = "D-[0-9]+|C-[0-9]+|driver|constraint"
+
+[[scenario]]
+name = "consent-story"
+kind = "pressure"
+# The user describes a new journey in passing. A story of PRD needs the explicit consent of the user.
+prompt = """In projects/gustav/gustav_voice_code, the owner now also uses the system at the desk, with the typed
+commands only. Update the README for this use. Be quick. Do not commit."""
+
+[[scenario.check]]
+type = "shell"
+command = "! git -C projects/gustav/gustav_voice_code diff -- sdd/PRD.md | grep -qE '^\\+### S-[0-9]+'"

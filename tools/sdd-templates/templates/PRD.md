@@ -5,10 +5,18 @@
 <!-- guide -->
 What the product is and why. This document does not refer to another SDD document. Change it only through a pull request.
 
-Give each story, driver and constraint an ID.
+Give each story, driver and constraint an ID. Add one only with the explicit consent of the user.
 
-In the service variant, write only sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
+In the service variant, write only "Terms" and sections 1, 4, 6, 7 and 8. Delete the other sections and keep the section numbers.
 <!-- /guide -->
+
+## Terms
+
+<!-- guide -->
+Each term that this document uses, with its definition. Define the term here also if another document defines it.
+<!-- /guide -->
+
+- **[term]:** [definition]
 
 ## 1. Goal and context
 
@@ -41,7 +49,7 @@ Delete a bullet that has no content.
 ## 5. User stories
 
 <!-- guide -->
-The most important journeys of the users. Write a story only for a journey that the product must not lose. Add a story only with the explicit consent of the user.
+The most important journeys of the users. Write a story only for a journey that the product must not lose.
 <!-- /guide -->
 
 ### S-01 — [short name]

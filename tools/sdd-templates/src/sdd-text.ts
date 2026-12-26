@@ -115,9 +115,9 @@ export function rows(doc: Doc, lines: Range): Row[] {
   return found;
 }
 
-const ID = /(?<![A-Za-z0-9_-])(?:REQ-\d+[a-z]?|UI-\d+|QAS-\d+|DC-\d+|AC-\d+|KF-\d+|(?:PRD|SRS|QAS|DESIGN|TRACE|STP)-OI-\d+|[SDCM]-\d+)(?![A-Za-z0-9_])/g;
+const ID = /(?<![A-Za-z0-9_-])(?<![A-Za-z0-9_]:)(?:REQ-\d+[a-z]?|UI-\d+|QAS-\d+|DC-\d+|AC-\d+|KF-\d+|(?:PRD|SRS|QAS|DESIGN|TRACE|STP)-OI-\d+|[SDCM]-\d+)(?![A-Za-z0-9_])/g;
 
-/** The IDs of SDD entries in the text. */
+/** The IDs of SDD entries in the text. An ID after the name of a project and a colon is an ID of an other project: it is not read. */
 export function idsIn(text: string): string[] {
   return text.match(ID) ?? [];
 }
