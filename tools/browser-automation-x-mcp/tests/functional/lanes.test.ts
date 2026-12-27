@@ -191,7 +191,7 @@ describe('lanes', () => {
     }
   });
 
-  test('the files of a lane are in its folder; the lane close deletes them (REQ-014b, REQ-014c)', async () => {
+  test('the files of a lane are in its folder; the lane close deletes them', async () => {
     const lane = await open();
     const navigated = await inLane(lane, 'browser_navigate', { url: `${site.url}/` });
     assert.match(navigated.text, /\[Snapshot\]\(.*\/lanes\/\d+-lane-[0-9a-f]+\/page-.+\.yml\) \(\d+ lines, \d+ characters\)/);
@@ -206,7 +206,7 @@ describe('lanes', () => {
     assert.ok(!fs.existsSync(path.dirname(file)), 'the lane close deletes the folder');
   });
 
-  test('takes one more snapshot of a page that was blank (REQ-014d)', async () => {
+  test('takes one more snapshot of a page that was blank', async () => {
     const lane = await open();
     try {
       const { text } = await inLane(lane, 'browser_navigate', { url: `${site.url}/blank-reload.html` });
