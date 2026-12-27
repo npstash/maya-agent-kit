@@ -12,6 +12,8 @@ The place of each traced item in the design and in the code. The only purpose of
 - Stop at the highest level that holds the full implementation. Write "—" in each lower level.
 - Write a module as a path in the repository: a file, or a folder if the implementation is the full folder.
 - If the implementation is in more than one place, write one row for each place.
+- For a component that a library provides, write the library of section 9 of DESIGN as the module: `library [name]`.
+- For an implementation outside each container, e.g. a host script, write `host` as the container and "—" as the component. Such a row always has a module.
 - For an item that is designed and not implemented, write the ID of its open issue as the module, e.g. `TRACE-OI-01`.
 <!-- /guide -->
 
