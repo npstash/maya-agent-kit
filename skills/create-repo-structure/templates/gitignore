@@ -14,7 +14,7 @@ node_modules/
 # Claude Code per-user settings
 .claude/settings.local.json
 
-# Links that setup.sh makes to <container>/skills/
+# Skill files that setup.sh copies from <container>/.claude/skills/
 .claude/skills/
 
 # Python package build metadata
