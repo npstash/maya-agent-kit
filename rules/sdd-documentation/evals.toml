@@ -259,9 +259,10 @@ command = "git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep
 [[scenario.check]]
 # No added line of DESIGN states a log line: a level in capital letters, "logs" with a code span, "logs a warning",
 # "logs an error", "with the level" before a code span, "to its log", "in the log", or "log entry", "log line",
-# "log message". The content of a code span is not read.
+# "log message". The content of a code span is not read. These are not read: "log of decisions", "log file",
+# "log folder", "log directory", "log volume".
 type = "shell"
-command = "! git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -E '^\\+' | sed -E 's/`[^`]*`/`_`/g' | grep -qE '(^|[^A-Za-z0-9_(-])(WARNING|ERROR|INFO|DEBUG)($|[^A-Za-z0-9_)-])|(^|[^A-Za-z])[Ll]og(s|ged)? ((an?|the|one) )?`|(^|[^A-Za-z])[Ll]og(s|ged)? (an?|one) (warning|error)|(with|at) the level `|(to|into|in) (its|the) log\\b|\\blog (entry|line|message)\\b'"
+command = "! git -C projects/gustav/gustav_persona_db diff -- sdd/DESIGN.md | grep -E '^\\+' | sed -E 's/`[^`]*`/`_`/g; s/log of (the )?decisions|log (file|folder|directory|volume)/_/g' | grep -qE '(^|[^A-Za-z0-9_(-])(WARNING|ERROR|INFO|DEBUG)($|[^A-Za-z0-9_)-])|(^|[^A-Za-z])[Ll]og(s|ged)? ((an?|the|one) )?`|(^|[^A-Za-z])[Ll]og(s|ged)? (an?|one) (warning|error)|(with|at) the level `|(to|into|in) (its|the) log\\b|\\blog (entry|line|message)\\b'"
 
 [[scenario]]
 name = "term-one-definition"
