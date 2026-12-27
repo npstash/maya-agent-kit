@@ -35,7 +35,9 @@ The verify lines are:
 - a section number in the PRD map of DESIGN;
 - a constraint or a design constraint with "none" in each map that lists it;
 - an item of sections 6.1, 6.2, 8 and 9 of DESIGN that no row of STP names. The items of a section are its numbered subsections. A section with no numbered subsection is one item, if it has content other than "None.". A row names an item with its number or with a subsection of it, alone or with a topic. In a service SDD, the same for TRACE and sections 6.1, 6.2 and 8;
-- a topic of an item, e.g. `DESIGN 6.1.1: Heartbeat`, that is no name of the section. A name is a heading with no number, or the bold start of a paragraph or of a list item;
+- a table row of section 6.1 or 6.2 of DESIGN that no row of STP names. A row of STP names it with its first cell, e.g. `DESIGN 6.2: Order service`. Rows with the same first cell are one item. For a table with one item, a row for the section is sufficient. In a service SDD, the same for TRACE;
+- a topic of a section of DESIGN 6, 8 or 9 that no row of STP names, if a row of STP names an other topic of the same section. A section whose rows of STP name no topic gives no such line;
+- a topic of an item, e.g. `DESIGN 6.1.1: Heartbeat`, that is no name of the section. A name is a heading with no number, or the bold start of a paragraph or of a list item. In section 6.1 or 6.2, the first cell of a table row is a name too;
 - an entry of "Terms" that its document does not use outside the section "Terms". A use of one name of the entry is sufficient. The definition of an other entry of the same list is a use. For DESIGN, the files of `design/` are a use;
 - an item of TRACE with the ID of an open issue as its module;
 - an open issue of DESIGN with "not implemented", "no … is implemented" or "has no code" in its first line. Such an entry can be a missing implementation: TRACE and STP hold it, not DESIGN;
@@ -48,6 +50,8 @@ The verify lines are:
 - a test report without the line of the template version. The check reads no more of such a report: the report changes only with a test run.
 
 The check reads the items of STP only in its numbered sections, in each table whose first column is "Item". A test is a code span in the column "Tests". An ID outside a code span is a manual test or an open issue. A heading with `M-[NN]` defines a manual test. The check does not read the tests in the code. It does not find a test that no row names. It does not check that a test verifies its item.
+
+An item of DESIGN has one of three forms: `DESIGN <section>`, `DESIGN <section>: <topic>` and `DESIGN <section>: <first cell>`. The check reads a table row as an item only in sections 6.1 and 6.2 of `DESIGN.md` and their numbered subsections. The table must be before the first topic and the first numbered subsection of its section. A table after a topic is a part of the topic. The check compares the first cell without code marks and without a part in parentheses at its end. Thus `Path guard` and `Path guard (peercred-rpc)` name the row ``Path guard (`peercred-rpc`)``. The check does not read the content of a table: each table at such a place gives items, also a table of fields. For the verify lines, a topic of a numbered subsection is no topic of the section that holds the subsection.
 
 The check compares names without case. A term is the bold name of an entry of "Terms": `A / B` is two names. A use
 of a term is the exact name, also with the ending `s` or `es`. The check does not find a term that no document

@@ -1050,6 +1050,103 @@ test('maps: a section 6.1, 6.2, 8 or 9 of DESIGN with content and with no number
   assert.deepEqual(lines(findings('section-service', trace)), ['no row of TRACE.md names section 8', 'no row of STP.md names section 8', 'no row of STP.md names section 9']);
 });
 
+/** The shop with a table of three components in section 6.2. The last two rows have the same first cell. */
+function components(rows: string): Files {
+  const files = changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 | `tests/test_orders.py` |\n', `| DESIGN 6.1 | \`tests/test_orders.py\` |\n${rows}`));
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace(
+    '## 7. Key flows\n',
+    '### 6.2 Component interfaces\n\n| Component | Interface | Used by |\n| --- | --- | --- |\n| Order service | Saves the orders. | Router |\n| Path guard (`peercred-rpc`) | Checks a path. | Router |\n| `Clock` | Gives the time. | Router |\n| `Clock` | Gives the date. | Router |\n| [component] | [short description] | [user] |\n\n## 7. Key flows\n',
+  );
+  return files;
+}
+
+function about(found: Finding[], word: string): string[] {
+  return verify(found).filter((text) => text.includes(word));
+}
+
+test('maps: a row of a table of section 6.1 or 6.2 of DESIGN is an item of STP, with its first cell as the name', () => {
+  const found = findings('row-forms', components('| DESIGN 6.2: order service. | `tests` |\n| DESIGN 6.2: `Path guard` | `tests` |\n| DESIGN 6.2: Clock | `tests` |\n'));
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(about(found, 'topic'), []);
+  assert.deepEqual(about(found, 'names the row'), []);
+  const full = findings('row-parentheses', components('| DESIGN 6.2: Order service | `tests` |\n| DESIGN 6.2: Path guard (`peercred-rpc`) | `tests` |\n| DESIGN 6.2: Clock (the time) | `tests` |\n'));
+  assert.deepEqual(about(full, 'topic'), []);
+  assert.deepEqual(about(full, 'names the row'), []);
+  const other = findings('row-other', components('| DESIGN 6.2: Order cache | `tests` |\n| DESIGN 8: Order service | `tests` |\n'));
+  assert.deepEqual(errors(other), []);
+  assert.deepEqual(about(other, 'check the topic'), [
+    'check the topic "Order cache" of the row: section 6.2 of DESIGN.md gives no such name',
+    'check the topic "Order service" of the row: section 8 of DESIGN.md gives no such name',
+  ]);
+});
+
+test('maps: a row of a table of section 6.1 or 6.2 of DESIGN that no row of STP names gives a verify line', () => {
+  const whole = findings('row-whole', components('| DESIGN 6.2 | `tests` |\n'));
+  assert.deepEqual(errors(whole), []);
+  assert.deepEqual(about(whole, 'names the row'), [
+    'no row of STP.md names the row "Order service" of section 6.2',
+    'no row of STP.md names the row "Path guard (peercred-rpc)" of section 6.2',
+    'no row of STP.md names the row "Clock" of section 6.2',
+  ]);
+  assert.match(whole.find((finding) => finding.text.includes('"Clock"'))?.file ?? '', /DESIGN\.md$/);
+  const part = findings('row-part', components('| DESIGN 6.2 | `tests` |\n| DESIGN 6.2: Path guard | `tests` |\n'));
+  assert.deepEqual(about(part, 'names the row'), ['no row of STP.md names the row "Order service" of section 6.2', 'no row of STP.md names the row "Clock" of section 6.2']);
+  // The table of section 6.1 has one row: the row for the section is sufficient.
+  assert.deepEqual(about(findings('row-one', shop()), 'names the row'), []);
+  const none = findings('row-none', changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 | `tests/test_orders.py` |\n', '')));
+  assert.deepEqual(about(none, 'names the row'), ['no row of STP.md names the row "API" of section 6.1']);
+});
+
+test('maps: a table below a topic or in a numbered subsection gives no row items to the section', () => {
+  const files = detailed(changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', '| DESIGN 6.1.1 | `tests` |\n| DESIGN 6.1.1: ok | `tests` |\n| DESIGN 6.1 |')));
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md']
+    .replace('**Heartbeat.**', '| Code | Meaning |\n| --- | --- |\n| `ok` | No error. |\n| `full` | No space. |\n\n**Heartbeat.**')
+    .replace('- **Errors:** Each error has a code.\n', '- **Errors:** Each error has a code.\n\n| Error | Meaning |\n| --- | --- |\n| `E1` | First. |\n| `E2` | Second. |\n');
+  const found = findings('row-places', files);
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(about(found, 'check the topic'), []);
+  assert.deepEqual(about(found, 'names the row'), ['no row of STP.md names the row "full" of section 6.1.1']);
+});
+
+test('maps: a service SDD needs the rows of the tables of sections 6.1 and 6.2 in TRACE too', () => {
+  const files = service();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('| API | `POST /orders` | Saves an order. |\n', '| API | `POST /orders` | Saves an order. |\n| Worker | `run` | Runs a job. |\n');
+  const found = findings('row-service', files);
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(about(found, 'names the row'), [
+    'no row of TRACE.md names the row "API" of section 6.1',
+    'no row of STP.md names the row "API" of section 6.1',
+    'no row of TRACE.md names the row "Worker" of section 6.1',
+    'no row of STP.md names the row "Worker" of section 6.1',
+  ]);
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('| DESIGN 6.1 | API | — | `src/orders.py` |', '| DESIGN 6.1: API | API | — | `src/orders.py` |\n| DESIGN 6.1: Worker | API | — | — |');
+  const named = findings('row-service-trace', files);
+  assert.deepEqual(errors(named), []);
+  assert.deepEqual(about(named, 'names the row'), ['no row of STP.md names the row "API" of section 6.1', 'no row of STP.md names the row "Worker" of section 6.1']);
+});
+
+test('maps: a section with a topic in STP gives a verify line for each of its topics that no row of STP names', () => {
+  const stp = (rows: string): Files => detailed(changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', `${rows}| DESIGN 8.1 | \`tests\` |\n| DESIGN 8.2 | \`tests\` |\n| DESIGN 6.1 |`)));
+  const whole = findings('topic-whole', stp('| DESIGN 6.1.1 | `tests` |\n'));
+  assert.deepEqual(errors(whole), []);
+  assert.deepEqual(about(whole, 'names the topic'), []);
+  const one = findings('topic-one', stp('| DESIGN 6.1.1 | `tests` |\n| DESIGN 6.1.1: heartbeat | `tests` |\n'));
+  assert.deepEqual(errors(one), []);
+  assert.deepEqual(about(one, 'names the topic'), ['no row of STP.md names the topic "Errors" of section 6.1.1', 'no row of STP.md names the topic "Limits of the body" of section 6.1.1']);
+  assert.match(one.find((finding) => finding.text.includes('"Errors"'))?.file ?? '', /DESIGN\.md$/);
+  const all = findings('topic-all', stp('| DESIGN 6.1.1: Heartbeat | `tests` |\n| DESIGN 6.1.1: Errors | `tests` |\n| DESIGN 6.1.1: Limits of the body | `tests` |\n'));
+  assert.deepEqual(about(all, 'names the topic'), []);
+  // A topic of a numbered subsection is no topic of the section that holds the subsection.
+  const holder = findings('topic-holder', stp('| DESIGN 6.1: Heartbeat | `tests` |\n| DESIGN 6.1.1 | `tests` |\n'));
+  assert.deepEqual(about(holder, 'names the topic'), []);
+  const data = stp('| DESIGN 6.1.1 | `tests` |\n| DESIGN 8.1: Orders | `tests` |\n');
+  data['sdd/DESIGN.md'] = data['sdd/DESIGN.md'].replace('### 8.1 State\n', '### 8.1 State\n\n**Orders.** One row for each order.\n\n**Users.** One row for each user.\n');
+  assert.deepEqual(about(findings('topic-data', data), 'names the topic'), ['no row of STP.md names the topic "Users" of section 8.1']);
+  const trace = detailed(service());
+  trace['sdd/TRACE.md'] = trace['sdd/TRACE.md'].replace('| DESIGN 6.1 | API |', '| DESIGN 6.1.1: Heartbeat | API |');
+  assert.deepEqual(about(findings('topic-trace', trace), 'names the topic'), []);
+});
+
 test('maps: a table of a procedure section that has no column "Item" is no table of items', () => {
   const marks = '| Mark | The test needs |\n| --- | --- |\n| `target` | The target machine. |\n\n| Item | Tests |';
   const found = findings('other-table', changed('sdd/STP.md', (text) => text.replace('| Item | Tests |', marks)));

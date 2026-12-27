@@ -486,9 +486,14 @@ function checkMap(project: Project, doc: Doc, map: Table, prefixes: string[], fi
   }
 }
 
+/** The number of the section of the heading, e.g. `6.1.1`. `null` for a heading with no number. */
+function sectionNumber(heading: Heading): string | null {
+  return /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? null;
+}
+
 /** The section numbers of the headings of DESIGN, e.g. `6.1.1`. */
 function sectionNumbers(project: Project): string[] {
-  return project.design.flatMap((doc) => headings(doc).map((heading) => /^(\d+(?:\.\d+)*)[.\s]/.exec(heading.text)?.[1] ?? ''));
+  return project.design.flatMap((doc) => headings(doc).map((heading) => sectionNumber(heading) ?? ''));
 }
 
 function checkMapTargets(project: Project, design: Doc, map: Table): void {
@@ -663,19 +668,83 @@ function designItem(text: string): DesignItem | null {
   return item ? { section: item[1], topic: item[2] ?? null } : null;
 }
 
+/** A heading with no number, or the bold start of a paragraph or of a list item. */
+const TOPIC = /^#{1,6}\s+(?!\d+(?:\.\d+)*\.?\s)(.+?)\s*$|^\s*(?:[-*]\s+)?\*\*([^*]+)\*\*/;
+
+/** The name of a topic in the line. `null` for a line with no topic. */
+function topicIn(doc: Doc, line: number): string | null {
+  if (doc.code[line - 1]) return null;
+  const topic = TOPIC.exec(doc.lines[line - 1]);
+  return topic ? plain(topic[1] ?? topic[2]).replace(/[\s:;,.]+$/, '') : null;
+}
+
 /** The names that the section of DESIGN gives to its topics: a heading with no number, and the bold start of a paragraph or of a list item. */
 function topicNames(project: Project, section: string): Set<string> {
   const names = new Set<string>();
   for (const doc of project.design) {
     const lines = sectionRange(doc, section);
     for (let line = lines?.from ?? 1; lines && line <= lines.to; line += 1) {
-      if (doc.code[line - 1]) continue;
-      const text = doc.lines[line - 1];
-      const name = /^#{1,6}\s+(?!\d+(?:\.\d+)*\.?\s)(.+?)\s*$/.exec(text)?.[1] ?? /^\s*(?:[-*]\s+)?\*\*([^*]+)\*\*/.exec(text)?.[1];
-      if (name !== undefined) names.add(elementName(plain(name)));
+      const name = topicIn(doc, line);
+      if (name !== null) names.add(elementName(name));
     }
   }
   return names;
+}
+
+/** A name that a line of DESIGN gives: a topic, or the first cell of a row of a table. */
+interface Name {
+  line: number;
+  /** The name without Markdown marks. */
+  text: string;
+  /** The name as the check compares it. */
+  key: string;
+}
+
+/** The parts of a numbered section of DESIGN.md that are in no numbered subsection of it. */
+interface SectionNames {
+  number: string;
+  topics: Name[];
+  /** The tables before the first topic: each table with one name for each different first cell. */
+  tables: Name[][];
+}
+
+/** The name of a row as the check compares it: the first cell without a part in parentheses at its end. */
+function rowName(cell: string): string {
+  const text = plain(cell);
+  return elementName(text.replace(/\s*\([^()]*\)$/, '')) || elementName(text);
+}
+
+function unique(names: Name[]): Name[] {
+  return names.filter((name, index) => name.key !== '' && names.findIndex((other) => other.key === name.key) === index);
+}
+
+/** The topics and the tables of each numbered section of DESIGN.md. */
+function sectionNames(design: Doc): SectionNames[] {
+  const all = headings(design);
+  const found: SectionNames[] = [];
+  for (const [index, heading] of all.entries()) {
+    const number = sectionNumber(heading);
+    if (number === null) continue;
+    const next = all.slice(index + 1).find((other) => sectionNumber(other) !== null);
+    const to = next ? next.line - 1 : design.lines.length;
+    const topics: Name[] = [];
+    for (let line = heading.line + 1; line <= to; line += 1) {
+      const text = topicIn(design, line);
+      if (text !== null) topics.push({ line, text, key: elementName(text) });
+    }
+    const first = topics[0]?.line ?? to + 1;
+    const blocks = first > heading.line + 1 ? tables(design, { from: heading.line + 1, to: first - 1 }) : [];
+    const names = blocks.map((block) =>
+      unique(block.rows.filter((row) => !/^\[.*\]$/.test(unmarked(row.cells[0] ?? ''))).map((row) => ({ line: row.line, text: plain(row.cells[0] ?? ''), key: rowName(row.cells[0] ?? '') }))),
+    );
+    found.push({ number, topics: unique(topics), tables: names.filter((table) => table.length > 0) });
+  }
+  return found;
+}
+
+/** True if a row of a table of the section is an item: section 6.1 or 6.2, or a numbered subsection of them. */
+function hasRowItems(section: string): boolean {
+  return /^6\.[12](\.|$)/.test(section);
 }
 
 /** The section of the item exists. Its topic is a name that the section gives. */
@@ -685,8 +754,35 @@ function checkDesignItem(project: Project, doc: Doc, line: number, item: DesignI
     return;
   }
   if (item.topic === null || PLACEHOLDER.test(item.topic)) return;
-  if (!topicNames(project, item.section).has(elementName(item.topic))) {
-    report(project, doc.file, line, 'verify', 'maps', `check the topic "${item.topic}" of the row: section ${item.section} of DESIGN.md gives no such name`);
+  if (topicNames(project, item.section).has(elementName(item.topic))) return;
+  const design = project.docs.get('DESIGN');
+  const section = design && hasRowItems(item.section) ? sectionNames(design).find((names) => names.number === item.section) : undefined;
+  if (section?.tables.some((table) => table.some((name) => name.key === rowName(item.topic ?? '')))) return;
+  report(project, doc.file, line, 'verify', 'maps', `check the topic "${item.topic}" of the row: section ${item.section} of DESIGN.md gives no such name`);
+}
+
+/** Each row of a table of sections 6.1 and 6.2 of DESIGN is in a row of the document. A row for the section is sufficient for a table with one name. */
+function checkRowItems(project: Project, design: Doc, named: DesignItem[], document: string): void {
+  for (const section of sectionNames(design).filter((names) => hasRowItems(names.number))) {
+    const items = named.filter((item) => item.section === section.number);
+    const keys = new Set<string>(items.flatMap((item) => (item.topic === null ? [] : [rowName(item.topic)])));
+    for (const table of section.tables) {
+      if (table.length === 1 && items.some((item) => item.topic === null)) continue;
+      for (const name of table) {
+        if (!keys.has(name.key)) report(project, design.file, name.line, 'verify', 'maps', `no row of ${document} names the row "${name.text}" of section ${section.number}`);
+      }
+    }
+  }
+}
+
+/** A section of DESIGN with a topic in a row of STP has each of its topics in a row. */
+function checkTopicItems(project: Project, design: Doc, named: DesignItem[]): void {
+  for (const section of sectionNames(design).filter((names) => /^[689](\.|$)/.test(names.number))) {
+    const keys = new Set<string>(named.flatMap((item) => (item.section === section.number && item.topic !== null ? [elementName(item.topic)] : [])));
+    if (!section.topics.some((topic) => keys.has(topic.key))) continue;
+    for (const topic of section.topics) {
+      if (!keys.has(topic.key)) report(project, design.file, topic.line, 'verify', 'maps', `no row of STP.md names the topic "${topic.text}" of section ${section.number}`);
+    }
   }
 }
 
@@ -726,7 +822,7 @@ function testsOf(cell: string): string[] {
 function checkTestRows(project: Project, stp: Doc): void {
   const numbers = sectionNumbers(project);
   const named = new Set<string>();
-  const sections: string[] = [];
+  const items: DesignItem[] = [];
   for (const row of itemRows(stp)) {
     if (row.item === '' || /^\[.*\]$/.test(row.item)) continue;
     const item = designItem(row.item);
@@ -737,7 +833,7 @@ function checkTestRows(project: Project, stp: Doc): void {
     }
     if (id !== undefined) named.add(id);
     else if (item !== null) {
-      sections.push(item.section);
+      items.push(item);
       checkDesignItem(project, stp, row.line, item, numbers);
     }
     if (testsOf(row.tests).length === 0) report(project, stp.file, row.line, 'error', 'maps', `the row of ${row.item} names no test and no open issue`);
@@ -748,7 +844,10 @@ function checkTestRows(project: Project, stp: Doc): void {
     }
   }
   const design = project.docs.get('DESIGN');
-  if (design) checkCoverage(project, design, ['6.1', '6.2', '8', '9'], sections, 'STP.md');
+  if (!design) return;
+  checkCoverage(project, design, ['6.1', '6.2', '8', '9'], items.map((item) => item.section), 'STP.md');
+  checkRowItems(project, design, items, 'STP.md');
+  checkTopicItems(project, design, items);
 }
 
 /** A bold label "Not implemented", with the colon inside or outside the bold text. */
@@ -775,7 +874,7 @@ function checkDesignState(project: Project): void {
 /** TRACE of a service SDD names the items of sections 6 and 8 of DESIGN. */
 function checkServiceTrace(project: Project, trace: Doc, places: Table): void {
   const numbers = sectionNumbers(project);
-  const sections: string[] = [];
+  const items: DesignItem[] = [];
   for (const row of places.rows) {
     const text = unmarked(row.cells[0] ?? '');
     if (text === '' || /^\[.*\]$/.test(text)) continue;
@@ -784,11 +883,13 @@ function checkServiceTrace(project: Project, trace: Doc, places: Table): void {
       report(project, trace.file, row.line, 'error', 'maps', `the item "${text}" of TRACE.md is no item of section 6 or 8 of DESIGN.md`);
       continue;
     }
-    sections.push(item.section);
+    items.push(item);
     checkDesignItem(project, trace, row.line, item, numbers);
   }
   const design = project.docs.get('DESIGN');
-  if (design) checkCoverage(project, design, ['6.1', '6.2', '8'], sections, 'TRACE.md');
+  if (!design) return;
+  checkCoverage(project, design, ['6.1', '6.2', '8'], items.map((item) => item.section), 'TRACE.md');
+  checkRowItems(project, design, items, 'TRACE.md');
 }
 
 /** A key flow is a sequence diagram or a state diagram. */
