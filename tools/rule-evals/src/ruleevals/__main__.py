@@ -1,4 +1,4 @@
-"""Command line of rule-evals. See README.md."""
+"""Command line of rule-evals."""
 import argparse
 import subprocess
 import sys

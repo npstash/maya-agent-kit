@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Launcher (rules per-project-runtimes and tests-and-ci). Makes or updates the runtime in .venv/.
+# Launcher. Makes or updates the runtime in .venv/.
 #   run.sh test [pytest args]   install the test dependencies and run the tests
-#   run.sh eval|report [args]   see README.md
+#   run.sh eval|report [args]   run the scenarios or print the report
 set -euo pipefail
 dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! cmp -s "$dir/requirements.txt" "$dir/.venv/requirements.txt" 2>/dev/null; then
@@ -9,7 +9,7 @@ if ! cmp -s "$dir/requirements.txt" "$dir/.venv/requirements.txt" 2>/dev/null; t
     "$dir/.venv/bin/python" -m pip install --quiet -r "$dir/requirements.txt"
     cp "$dir/requirements.txt" "$dir/.venv/requirements.txt"
 fi
-# The bytecode caches of each Python of the runtime go into .local_assets/ (rule tests-and-ci).
+# The bytecode caches of each Python of the runtime go into .local_assets/.
 "$dir/.venv/bin/python" -c 'import pathlib, sys, sysconfig; pathlib.Path(sysconfig.get_paths()["purelib"], "local-assets-pycache.pth").write_text(f"import sys; sys.pycache_prefix = {sys.argv[1]!r}\n")' "$dir/.local_assets/pycache"
 if [[ "${1:-}" == "test" ]]; then
     shift

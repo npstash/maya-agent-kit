@@ -1,7 +1,7 @@
 # Python virtual environments and bytecode
 .venv/
 
-# Generated / intermediate files (see rules/deliverables-only.md)
+# Generated / intermediate files
 .local_assets/
 __pycache__/
 
