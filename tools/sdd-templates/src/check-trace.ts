@@ -691,6 +691,12 @@ function topicNames(project: Project, section: string): Set<string> {
   return names;
 }
 
+/** The headers of the first column of a table whose rows are items: the words for a structural element. */
+const ITEM_HEADERS: ReadonlySet<string> = new Set<string>(['container', 'component', 'port', 'part']);
+
+/** A topic that needs no row of STP. */
+const TOPIC_WITHOUT_TEST: string = 'known limits';
+
 /** A name that a line of DESIGN gives: a topic, or the first cell of a row of a table. */
 interface Name {
   line: number;
@@ -704,7 +710,7 @@ interface Name {
 interface SectionNames {
   number: string;
   topics: Name[];
-  /** The tables before the first topic: each table with one name for each different first cell. */
+  /** The tables of structural elements before the first topic: each table with one name for each different first cell. */
   tables: Name[][];
 }
 
@@ -734,7 +740,7 @@ function sectionNames(design: Doc): SectionNames[] {
     }
     const first = topics[0]?.line ?? to + 1;
     const blocks = first > heading.line + 1 ? tables(design, { from: heading.line + 1, to: first - 1 }) : [];
-    const names = blocks.map((block) =>
+    const names = blocks.filter((block) => ITEM_HEADERS.has(elementName(plain(block.header[0] ?? '')))).map((block) =>
       unique(block.rows.filter((row) => !/^\[.*\]$/.test(unmarked(row.cells[0] ?? ''))).map((row) => ({ line: row.line, text: plain(row.cells[0] ?? ''), key: rowName(row.cells[0] ?? '') }))),
     );
     found.push({ number, topics: unique(topics), tables: names.filter((table) => table.length > 0) });
@@ -761,7 +767,7 @@ function checkDesignItem(project: Project, doc: Doc, line: number, item: DesignI
   report(project, doc.file, line, 'verify', 'maps', `check the topic "${item.topic}" of the row: section ${item.section} of DESIGN.md gives no such name`);
 }
 
-/** Each row of a table of sections 6.1 and 6.2 of DESIGN is in a row of the document. A row for the section is sufficient for a table with one name. */
+/** Each row of a table of structural elements of sections 6.1 and 6.2 of DESIGN is in a row of the document. A row for the section is sufficient for a table with one name. */
 function checkRowItems(project: Project, design: Doc, named: DesignItem[], document: string): void {
   for (const section of sectionNames(design).filter((names) => hasRowItems(names.number))) {
     const items = named.filter((item) => item.section === section.number);
@@ -775,12 +781,13 @@ function checkRowItems(project: Project, design: Doc, named: DesignItem[], docum
   }
 }
 
-/** A section of DESIGN with a topic in a row of STP has each of its topics in a row. */
+/** A section of DESIGN with a topic in a row of STP has each of its topics in a row. The topic "Known limits" needs no row. */
 function checkTopicItems(project: Project, design: Doc, named: DesignItem[]): void {
   for (const section of sectionNames(design).filter((names) => /^[689](\.|$)/.test(names.number))) {
     const keys = new Set<string>(named.flatMap((item) => (item.section === section.number && item.topic !== null ? [elementName(item.topic)] : [])));
-    if (!section.topics.some((topic) => keys.has(topic.key))) continue;
-    for (const topic of section.topics) {
+    const topics = section.topics.filter((topic) => topic.key !== TOPIC_WITHOUT_TEST);
+    if (!topics.some((topic) => keys.has(topic.key))) continue;
+    for (const topic of topics) {
       if (!keys.has(topic.key)) report(project, design.file, topic.line, 'verify', 'maps', `no row of STP.md names the topic "${topic.text}" of section ${section.number}`);
     }
   }

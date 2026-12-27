@@ -7,7 +7,7 @@ The place of each traced item in the design and in the code. The only purpose of
 
 - List each requirement and each UI entry of SRS.
 - In a service SDD, list each item of sections 6 and 8 of DESIGN in place of the requirements.
-- An item of DESIGN is the smallest item that DESIGN names: a numbered subsection, a named topic in it, or a table row. A named topic is a heading with no number, or the bold start of a paragraph or a list item. A table row is an item only in section 6.1 or 6.2, before the first named topic of its section. Its name is its first cell; a part in parentheses at the end is optional. Write `DESIGN 6.1.1`, `DESIGN 6.1.1: [topic]` or `DESIGN 6.2: [first cell]`. Do not list operations.
+- An item of DESIGN is the smallest item that DESIGN names: a numbered subsection, a named topic in it, or a table row. The guide of `STP.md` defines a named topic and a table row. Write `DESIGN 6.1.1`, `DESIGN 6.1.1: [topic]` or `DESIGN 6.2: [first cell]`. Do not list operations.
 - Give the path to the implementation: container, component, then module. The container and the component have their names from DESIGN.
 - Stop at the highest level that holds the full implementation. Write "—" in each lower level.
 - Write a module as a path in the repository: a file, or a folder if the implementation is the full folder.

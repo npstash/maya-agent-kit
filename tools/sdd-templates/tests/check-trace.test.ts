@@ -1100,12 +1100,37 @@ test('maps: a row of a table of section 6.1 or 6.2 of DESIGN that no row of STP 
 test('maps: a table below a topic or in a numbered subsection gives no row items to the section', () => {
   const files = detailed(changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', '| DESIGN 6.1.1 | `tests` |\n| DESIGN 6.1.1: ok | `tests` |\n| DESIGN 6.1 |')));
   files['sdd/DESIGN.md'] = files['sdd/DESIGN.md']
-    .replace('**Heartbeat.**', '| Code | Meaning |\n| --- | --- |\n| `ok` | No error. |\n| `full` | No space. |\n\n**Heartbeat.**')
-    .replace('- **Errors:** Each error has a code.\n', '- **Errors:** Each error has a code.\n\n| Error | Meaning |\n| --- | --- |\n| `E1` | First. |\n| `E2` | Second. |\n');
+    .replace('**Heartbeat.**', '| Part | Interface |\n| --- | --- |\n| `ok` | No error. |\n| `full` | No space. |\n\n**Heartbeat.**')
+    .replace('- **Errors:** Each error has a code.\n', '- **Errors:** Each error has a code.\n\n| Part | Interface |\n| --- | --- |\n| `E1` | First. |\n| `E2` | Second. |\n');
   const found = findings('row-places', files);
   assert.deepEqual(errors(found), []);
   assert.deepEqual(about(found, 'check the topic'), []);
   assert.deepEqual(about(found, 'names the row'), ['no row of STP.md names the row "full" of section 6.1.1']);
+});
+
+/** The shop with a table of two rows in section 6.1.1, before the first topic. */
+function withTable(header: string, rows: string): Files {
+  const files = detailed(changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', `| DESIGN 6.1.1 | \`tests\` |\n${rows}| DESIGN 6.1 |`)));
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('**Heartbeat.**', `| ${header} | Description |\n| --- | --- |\n| \`first\` | One. |\n| \`second\` | Two. |\n\n**Heartbeat.**`);
+  return files;
+}
+
+test('maps: a table row is an item only if the first column of the table has the header of a structural element', () => {
+  for (const [index, header] of ['Container', 'Component', 'Port', 'Part', '`component`', '**PORT**'].entries()) {
+    const found = findings(`row-header-${index}`, withTable(header, ''));
+    assert.deepEqual(errors(found), []);
+    assert.deepEqual(about(found, 'names the row'), ['no row of STP.md names the row "first" of section 6.1.1', 'no row of STP.md names the row "second" of section 6.1.1'], header);
+    assert.deepEqual(about(findings(`row-header-named-${index}`, withTable(header, '| DESIGN 6.1.1: first | `tests` |\n| DESIGN 6.1.1: second | `tests` |\n')), 'the row'), [], header);
+  }
+  const others = ['Operation', 'Function', 'Function (table 2)', 'Field', 'Message', 'Event', 'State', 'Component operation', 'Interface', 'Item'];
+  for (const [index, header] of others.entries()) {
+    const found = findings(`row-no-header-${index}`, withTable(header, ''));
+    assert.deepEqual(errors(found), []);
+    assert.deepEqual(about(found, 'names the row'), [], header);
+    const named = findings(`row-no-header-named-${index}`, withTable(header, '| DESIGN 6.1.1: first | `tests` |\n'));
+    assert.deepEqual(errors(named), []);
+    assert.deepEqual(about(named, 'the row'), ['check the topic "first" of the row: section 6.1.1 of DESIGN.md gives no such name'], header);
+  }
 });
 
 test('maps: a service SDD needs the rows of the tables of sections 6.1 and 6.2 in TRACE too', () => {
@@ -1145,6 +1170,24 @@ test('maps: a section with a topic in STP gives a verify line for each of its to
   const trace = detailed(service());
   trace['sdd/TRACE.md'] = trace['sdd/TRACE.md'].replace('| DESIGN 6.1 | API |', '| DESIGN 6.1.1: Heartbeat | API |');
   assert.deepEqual(about(findings('topic-trace', trace), 'names the topic'), []);
+});
+
+test('maps: the topic "Known limits" that no row of STP names gives no verify line', () => {
+  const stp = (rows: string): Files => {
+    const files = detailed(changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', `${rows}| DESIGN 6.1 |`)));
+    files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('##### Limits of the body\n', '**Known limits.** The API has no paging.\n\n- **Known limits of the client:** None.\n\n##### Limits of the body\n');
+    return files;
+  };
+  const found = findings('topic-known-limits', stp('| DESIGN 6.1.1: Heartbeat | `tests` |\n| DESIGN 6.1.1: Errors | `tests` |\n'));
+  assert.deepEqual(errors(found), []);
+  assert.deepEqual(about(found, 'names the topic'), [
+    'no row of STP.md names the topic "Known limits of the client" of section 6.1.1',
+    'no row of STP.md names the topic "Limits of the body" of section 6.1.1',
+  ]);
+  // A row can name the topic. It does not make the other topics of the section necessary.
+  const named = findings('topic-known-limits-named', stp('| DESIGN 6.1.1 | `tests` |\n| DESIGN 6.1.1: known limits | `tests` |\n'));
+  assert.deepEqual(errors(named), []);
+  assert.deepEqual(about(named, 'topic'), []);
 });
 
 test('maps: a table of a procedure section that has no column "Item" is no table of items', () => {

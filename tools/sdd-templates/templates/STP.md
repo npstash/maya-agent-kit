@@ -7,7 +7,7 @@ The tests of each item of the project, by test procedure. An item is one of thes
 
 - a requirement or a UI entry of SRS;
 - a scenario of QAS;
-- an item of section 6, 8 or 9 of DESIGN. It is the smallest item that DESIGN names: a numbered subsection, a named topic in it, or a table row. A named topic is a heading with no number, or the bold start of a paragraph or a list item. A table row is an item only in section 6.1 or 6.2, before the first named topic of its section. Its name is its first cell; a part in parentheses at the end is optional. Write `DESIGN 6.1.1`, `DESIGN 6.1.1: [topic]` or `DESIGN 6.2: [first cell]`. Do not list operations.
+- an item of section 6, 8 or 9 of DESIGN. It is the smallest item that DESIGN names: a numbered subsection, a named topic in it, or a table row. A named topic is a heading with no number, or the bold start of a paragraph or a list item. A table row is an item only if the first column of its table names containers, components or ports. The table is in section 6.1 or 6.2, and no named topic is before it. The name of a row is its first cell; a part in parentheses at the end is optional. Rows with the same first cell are one item. Write `DESIGN 6.1.1`, `DESIGN 6.1.1: [topic]` or `DESIGN 6.2: [first cell]`. Do not list operations.
 
 Give each item a row in the section of the procedure that runs its tests. If two procedures run its tests, give it a row in each. A row names the tests that verify the item:
 
