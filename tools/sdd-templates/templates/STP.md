@@ -9,13 +9,13 @@ The tests of each item of the project, by test procedure. An item is one of thes
 - a scenario of QAS;
 - an item of section 6, 8 or 9 of DESIGN. It is the smallest item that DESIGN names: a numbered subsection, a named topic in it, or a table row. A named topic is a heading with no number, or the bold start of a paragraph or a list item. A table row is an item only if the first column of its table names containers, components or ports. The table is in section 6.1 or 6.2, and no named topic is before it. The name of a row is its first cell; a part in parentheses at the end is optional. Rows with the same first cell are one item. Write `DESIGN 6.1.1`, `DESIGN 6.1.1: [topic]` or `DESIGN 6.2: [first cell]`. Do not list operations.
 
-Give an item of section 9 of DESIGN a row only if a test verifies it. Give each other item a row in the section of the procedure that runs its tests. If two procedures run its tests, give it a row in each. A row names the tests that verify the item:
+Give each item a row in the section of the procedure that runs its tests. If two procedures run its tests, give it a row in each. Exception: give an item of section 9 of DESIGN a row only if a test verifies it. A row names the tests that verify the item:
 
 - a test function by its path and its name, in a code span, e.g. `components/api/tests/test_orders.py::test_order_is_saved`;
 - a test file or a folder, in a code span, when all its tests verify the item;
 - a manual test by its ID M-[NN], with no code span.
 
-A test can be in more than one row. For each other item with no test, write the ID of its entry in "Open issues" in the column "Tests". An item with no code is such an item. Put this row in the section of the procedure of the planned test. Do not list a test that verifies no item, e.g. an internal test, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
+A test can be in more than one row. An item of section 9 of DESIGN with no test has no row. For each other item with no test, write the ID of its entry in "Open issues" in the column "Tests". An item with no code is such an item. Put this row in the section of the procedure of the planned test. Do not list a test that verifies no item, e.g. an internal test, a lint or a type check. Do not classify the tests by type. Do not describe a test: its name tells what it checks.
 <!-- /guide -->
 
 ## Terms
