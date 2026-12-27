@@ -1391,10 +1391,16 @@ test('maps: a library of TRACE that section 9 of DESIGN does not name as a word 
   files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 9. Deployment\n', DEPENDENCIES);
   files['sdd/TRACE.md'] = files['sdd/TRACE.md']
     .replace('| REQ-002 | API | — | — |', '| REQ-002 | API | — | library `requests` |')
-    .replace('| UI-01 | API | — | — |', '| UI-01 | API | — | library shop-tools |\n| REQ-001 | API | — | library |');
+    .replace(
+      '| UI-01 | API | — | — |',
+      '| UI-01 | API | — | library shop-tools |\n| UI-01 | API | — | library tools |\n| UI-01 | API | — | library shop.tools |\n| UI-01 | API | — | library Logger |\n| REQ-001 | API | — | library |',
+    );
   assert.deepEqual(errors(findings('trace-library-missing', files)), [
     'the library requests of TRACE.md is not in section 9 of DESIGN.md',
     'the library shop-tools of TRACE.md is not in section 9 of DESIGN.md',
+    'the library tools of TRACE.md is not in section 9 of DESIGN.md',
+    'the library shop.tools of TRACE.md is not in section 9 of DESIGN.md',
+    'the library Logger of TRACE.md is not in section 9 of DESIGN.md',
     'the module library does not exist',
   ]);
   const none = changed('sdd/TRACE.md', (text) => text.replace('| REQ-002 | API | — | — |', '| REQ-002 | API | — | library peercred-rpc |'));
