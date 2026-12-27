@@ -8,7 +8,7 @@
     "local/AGENTS.md", "local/rules/*.md",
     "maya/AGENTS.md", "maya/rules/*.md"
   ],
-  // Mandatory browser tool (rule browser-automation).
+  // Browser tool of the agent.
   // Kilo starts the server in the project folder, so the relative path is correct.
   "mcp": {
     "browser-automation-x-mcp": {

@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 AUTO: str = "auto"
-# The first version that reads `AGENTS.md` (rule repo-structure).
+# The first version that reads `AGENTS.md`.
 MIN_VERSION: tuple[int, int, int] = (2, 1, 277)
 EXTENSION_GLOBS: tuple[str, ...] = (
     ".vscode-server/extensions/anthropic.claude-code-*/resources/native-binary/claude",
