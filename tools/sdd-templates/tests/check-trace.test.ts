@@ -1013,7 +1013,7 @@ test('maps: a topic that its section of DESIGN does not name gives a verify line
   assert.deepEqual(verify(found).filter((text) => text.includes('topic')), ['check the topic "Retries" of the row: section 6.1.1 of DESIGN.md gives no such name']);
 });
 
-test('maps: a numbered subsection of sections 6.1, 6.2, 8 and 9 of DESIGN that no row of STP names gives a verify line', () => {
+test('maps: a numbered subsection of sections 6.1, 6.2 and 8 of DESIGN that no row of STP names gives a verify line', () => {
   const none = findings('subsection-none', detailed(shop()));
   assert.deepEqual(errors(none), []);
   assert.deepEqual(verify(none).filter((text) => text.includes('names section')), ['no row of STP.md names section 6.1.1', 'no row of STP.md names section 8.1', 'no row of STP.md names section 8.2']);
@@ -1025,16 +1025,16 @@ test('maps: a numbered subsection of sections 6.1, 6.2, 8 and 9 of DESIGN that n
   assert.deepEqual(verify(other).filter((text) => text.includes('names section')), ['no row of STP.md names section 6.1.1', 'no row of STP.md names section 8.1']);
 });
 
-test('maps: a section 6.1, 6.2, 8 or 9 of DESIGN with content and with no numbered subsection needs a row of STP', () => {
+test('maps: a section 6.1, 6.2 or 8 of DESIGN with content and with no numbered subsection needs a row of STP', () => {
   const lines = (found: Finding[]): string[] => verify(found).filter((text) => text.includes('names section'));
-  const deployment = (text: string): Files => changed('sdd/DESIGN.md', (design) => design.replace('## 9. Deployment\n', `## 9. Deployment\n\n${text}\n`));
-  const content = findings('section-content', deployment('The system runs on one host.'));
+  const data = (text: string): Files => changed('sdd/DESIGN.md', (design) => design.replace('## 8. Data model\n', `## 8. Data model\n\n${text}\n`));
+  const content = findings('section-content', data('One table of orders.'));
   assert.deepEqual(errors(content), []);
-  assert.deepEqual(lines(content), ['no row of STP.md names section 9']);
-  assert.match(content.find((finding) => finding.text.endsWith('names section 9'))?.file ?? '', /DESIGN\.md$/);
-  assert.deepEqual(lines(findings('section-none', deployment('None.'))), []);
-  const row = deployment('The system runs on one host.');
-  row['sdd/STP.md'] = row['sdd/STP.md'].replace('| DESIGN 6.1 |', '| DESIGN 9 | `tests` |\n| DESIGN 6.1 |');
+  assert.deepEqual(lines(content), ['no row of STP.md names section 8']);
+  assert.match(content.find((finding) => finding.text.endsWith('names section 8'))?.file ?? '', /DESIGN\.md$/);
+  assert.deepEqual(lines(findings('section-none', data('None.'))), []);
+  const row = data('One table of orders.');
+  row['sdd/STP.md'] = row['sdd/STP.md'].replace('| DESIGN 6.1 |', '| DESIGN 8 | `tests` |\n| DESIGN 6.1 |');
   assert.deepEqual(lines(findings('section-row', row)), []);
   const nested = (rows: string): Files => {
     const files = detailed(changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', `${rows}| DESIGN 6.1.1 |`)));
@@ -1047,7 +1047,22 @@ test('maps: a section 6.1, 6.2, 8 or 9 of DESIGN with content and with no number
   assert.deepEqual(lines(interfaces), ['no row of STP.md names section 6.1']);
   const trace = service();
   trace['sdd/DESIGN.md'] = trace['sdd/DESIGN.md'].replace('## 8. Data model\n', '## 8. Data model\n\nOne table of orders.\n').replace('## 9. Deployment\n', '## 9. Deployment\n\nOne host.\n');
-  assert.deepEqual(lines(findings('section-service', trace)), ['no row of TRACE.md names section 8', 'no row of STP.md names section 8', 'no row of STP.md names section 9']);
+  assert.deepEqual(lines(findings('section-service', trace)), ['no row of TRACE.md names section 8', 'no row of STP.md names section 8']);
+});
+
+test('maps: an item of section 9 of DESIGN needs no row of STP, and can have one', () => {
+  const deployed = (rows: string): Files => {
+    const files = changed('sdd/STP.md', (text) => text.replace('| DESIGN 6.1 |', `${rows}| DESIGN 6.1 |`));
+    files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 9. Deployment\n', '## 9. Deployment\n\n### 9.1 Host\n\n**Folders.** The host has one data folder.\n\n**Release.** A tag makes a release.\n\n### 9.2 Libraries\n\nThe API uses one library.\n');
+    return files;
+  };
+  const lines = (found: Finding[]): string[] => verify(found).filter((text) => text.includes('no row of STP.md'));
+  const none = findings('deployment-none', deployed(''));
+  assert.deepEqual(errors(none), []);
+  assert.deepEqual(lines(none), []);
+  const topic = findings('deployment-topic', deployed('| DESIGN 9.1: Folders | `tests` |\n'));
+  assert.deepEqual(errors(topic), []);
+  assert.deepEqual(lines(topic), []);
 });
 
 /** The shop with a table of three components in section 6.2. The last two rows have the same first cell. */

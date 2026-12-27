@@ -34,9 +34,9 @@ The verify lines are:
 
 - a section number in the PRD map of DESIGN;
 - a constraint or a design constraint with "none" in each map that lists it;
-- an item of sections 6.1, 6.2, 8 and 9 of DESIGN that no row of STP names. The items of a section are its numbered subsections. A section with no numbered subsection is one item, if it has content other than "None.". A row names an item with its number or with a subsection of it, alone or with a topic. In a service SDD, the same for TRACE and sections 6.1, 6.2 and 8;
+- an item of sections 6.1, 6.2 and 8 of DESIGN that no row of STP names. An item of section 9 needs no row. The items of a section are its numbered subsections. A section with no numbered subsection is one item, if it has content other than "None.". A row names an item with its number or with a subsection of it, alone or with a topic. In a service SDD, the same for TRACE;
 - a row of a table of items of DESIGN that no row of STP names. A row of STP names it with its first cell, e.g. `DESIGN 6.2: Order service`. Rows with the same first cell are one item. For a table with one item, a row for the section is sufficient. In a service SDD, the same for TRACE;
-- a topic of a section of DESIGN 6, 8 or 9 that no row of STP names. The check gives this line only if a row of STP names an other topic of the same section. The topic "Known limits" gives no such line, and a row with this topic does not count;
+- a topic of a section of DESIGN 6 or 8 that no row of STP names. The check gives this line only if a row of STP names an other topic of the same section. The topic "Known limits" gives no such line, and a row with this topic does not count;
 - a topic of an item, e.g. `DESIGN 6.1.1: Heartbeat`, that is no name of the section. A name is a heading with no number, or the bold start of a paragraph or of a list item. The first cell of a row of a table of items is a name too;
 - an entry of "Terms" that its document does not use outside the section "Terms". A use of one name of the entry is sufficient. The definition of an other entry of the same list is a use. For DESIGN, the files of `design/` are a use;
 - an item of TRACE with the ID of an open issue as its module;
