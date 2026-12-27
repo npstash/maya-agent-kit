@@ -611,7 +611,24 @@ function sectionRange(doc: Doc, number: string): Range | null {
   return range(doc, (heading) => heading.text.startsWith(`${number} `) || heading.text.startsWith(`${number}. `));
 }
 
-/** The path of a row ends at the module. Its container and its component have their names from DESIGN. */
+/** The container cell of a row whose implementation runs outside each container. */
+const HOST = 'host';
+
+/** The name of the library in a module cell of the form `library <name>`. `null` for an other module. */
+function libraryOf(cell: string): string | null {
+  return /^library\s+(\S.*)$/i.exec(unmarked(cell))?.[1] ?? null;
+}
+
+/** True if the text has the name as a word, without case. A letter, a digit, `_` or `-` next to the name makes a longer word. */
+function hasWord(text: string, name: string): boolean {
+  const source = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\w-])${source}(?![\\w-])`, 'i').test(text);
+}
+
+/**
+ * The path of a row ends at the module. Its container and its component have their names from DESIGN.
+ * A row with the container `host` has no component and a path. A library as the module is a dependency of DESIGN.
+ */
 function checkTracePlaces(project: Project, trace: Doc, requirements: Table): void {
   const design = project.docs.get('DESIGN');
   if (!design) return;
@@ -622,14 +639,29 @@ function checkTracePlaces(project: Project, trace: Doc, requirements: Table): vo
   }
   const extra = requirements.rows.find((row) => row.cells.length > 4);
   if (extra) report(project, trace.file, extra.line, 'error', 'maps', 'TRACE.md has no column after the module');
+  const dependencies = sectionRange(design, '9');
+  const deployment = dependencies ? design.lines.slice(dependencies.from - 1, dependencies.to).join('\n') : '';
   for (const row of requirements.rows) {
     const container = plain(row.cells[1] ?? '');
     const component = plain(row.cells[2] ?? '');
+    const library = libraryOf(row.cells[3] ?? '');
+    if (elementName(container) === HOST && !containers.has(HOST)) {
+      if (!EMPTY_CELL.test(component)) {
+        report(project, trace.file, row.line, 'error', 'maps', `a row of TRACE.md with the container host has no component: ${component}`);
+      }
+      if (library !== null || EMPTY_CELL.test(named(row.cells[3] ?? ''))) {
+        report(project, trace.file, row.line, 'error', 'maps', 'a row of TRACE.md with the container host needs a path as its module');
+      }
+      continue;
+    }
     if (!EMPTY_CELL.test(container) && !containers.has(elementName(container))) {
       report(project, trace.file, row.line, 'error', 'maps', `the container ${container} of TRACE.md is not in sections 3 and 4 of DESIGN.md`);
     }
     if (!EMPTY_CELL.test(component) && !components.has(elementName(component))) {
       report(project, trace.file, row.line, 'error', 'maps', `the component ${component} of TRACE.md is not in section 5 and not in section 6.2 of DESIGN.md`);
+    }
+    if (library !== null && !hasWord(deployment, library)) {
+      report(project, trace.file, row.line, 'error', 'maps', `the library ${library} of TRACE.md is not in section 9 of DESIGN.md`);
     }
   }
 }
@@ -1070,6 +1102,7 @@ function checkTraceFiles(project: Project, folders: string[]): void {
       report(project, trace.file, row.line, 'verify', 'files', `${plain(row.cells[0] ?? '')} is not implemented: ${module}`);
       continue;
     }
+    if (libraryOf(row.cells[3] ?? '') !== null) continue;
     if (!EMPTY_CELL.test(module) && locate(folders, module) === null) {
       report(project, trace.file, row.line, 'error', 'files', `the module ${module} does not exist`);
     }

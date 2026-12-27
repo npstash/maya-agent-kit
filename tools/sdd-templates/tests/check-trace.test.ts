@@ -1374,3 +1374,60 @@ test('a section number after a name of the project itself gives no verify line',
   assert.deepEqual(errors(found), []);
   assert.equal(found.filter((finding) => finding.text.startsWith('a section number of a document of an other project')).length, 1);
 });
+
+const DEPENDENCIES = '## 9. Deployment\n\n| Dependency | Container | Use |\n| --- | --- | --- |\n| `peercred-rpc` | API | RPC server |\n| shop-tools-extra (library `shop_tools`) | API | Reports |\n';
+
+test('maps: a module of TRACE can name a library that section 9 of DESIGN names', () => {
+  const files = shop();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 9. Deployment\n', DEPENDENCIES);
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md']
+    .replace('| REQ-002 | API | — | — |', '| REQ-002 | API | — | library peercred-rpc |')
+    .replace('| UI-01 | API | — | — |', '| UI-01 | API | — | library `PeerCred-RPC` |\n| REQ-001 | API | — | `library shop_tools` |');
+  assert.deepEqual(errors(findings('trace-library', files)), []);
+});
+
+test('maps: a library of TRACE that section 9 of DESIGN does not name as a word is an error', () => {
+  const files = shop();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 9. Deployment\n', DEPENDENCIES);
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md']
+    .replace('| REQ-002 | API | — | — |', '| REQ-002 | API | — | library `requests` |')
+    .replace('| UI-01 | API | — | — |', '| UI-01 | API | — | library shop-tools |\n| REQ-001 | API | — | library |');
+  assert.deepEqual(errors(findings('trace-library-missing', files)), [
+    'the library requests of TRACE.md is not in section 9 of DESIGN.md',
+    'the library shop-tools of TRACE.md is not in section 9 of DESIGN.md',
+    'the module library does not exist',
+  ]);
+  const none = changed('sdd/TRACE.md', (text) => text.replace('| REQ-002 | API | — | — |', '| REQ-002 | API | — | library peercred-rpc |'));
+  assert.deepEqual(errors(findings('trace-library-no-section', none)), ['the library peercred-rpc of TRACE.md is not in section 9 of DESIGN.md']);
+});
+
+test('maps: a row of TRACE with the container "host" has no component and a path that exists as its module', () => {
+  const files = shop();
+  files['scripts/install.sh'] = '#!/bin/sh\n';
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md']
+    .replace('| REQ-002 | API | — | — |', '| REQ-002 | host | — | `scripts/install.sh` |')
+    .replace('| UI-01 | API | — | — |', '| UI-01 | `Host` | — | `scripts` |');
+  assert.deepEqual(errors(findings('trace-host', files)), []);
+});
+
+test('maps: a row of TRACE with the container "host" and a component, no path or a path that does not exist is an error', () => {
+  const files = shop();
+  files['scripts/install.sh'] = '#!/bin/sh\n';
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('## 9. Deployment\n', DEPENDENCIES);
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md']
+    .replace('| REQ-002 | API | — | — |', '| REQ-002 | host | Installer | `scripts/install.sh` |\n| REQ-002 | host | — | — |')
+    .replace('| UI-01 | API | — | — |', '| UI-01 | host | — | `scripts/remove.sh` |\n| UI-01 | host | — | library peercred-rpc |');
+  assert.deepEqual(errors(findings('trace-host-wrong', files)), [
+    'a row of TRACE.md with the container host has no component: Installer',
+    'a row of TRACE.md with the container host needs a path as its module',
+    'the module scripts/remove.sh does not exist',
+    'a row of TRACE.md with the container host needs a path as its module',
+  ]);
+});
+
+test('maps: a container of DESIGN with the name "Host" is a container', () => {
+  const files = shop();
+  files['sdd/DESIGN.md'] = files['sdd/DESIGN.md'].replace('A[API] -->|SQL| D[(Database)]', 'A[API] -->|SQL| D[(Database)]\n        H[Host] -.-> A');
+  files['sdd/TRACE.md'] = files['sdd/TRACE.md'].replace('| REQ-002 | API | — | — |', '| REQ-002 | Host | — | — |');
+  assert.deepEqual(errors(findings('trace-host-container', files)), []);
+});
