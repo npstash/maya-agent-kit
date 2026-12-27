@@ -54,7 +54,6 @@ Make each update in the same task and in the same commit as the change. Do not p
 
 The templates of the SDD documents are in [templates](../tools/sdd-templates/templates/).
 
-- Before you write into a document, read its template.
 - A service SDD has no stories and no SRS. There, write the version `2/Service` in each document whose template has a text for it.
 - Each document can only contain required sections of its template. Do not add, rename or move a section of the template.
 - Do not copy a block between `<!-- guide -->` and `<!-- /guide -->` into a document. Replace each placeholder in brackets.
