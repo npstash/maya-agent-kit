@@ -813,9 +813,9 @@ function checkRowItems(project: Project, design: Doc, named: DesignItem[], docum
   }
 }
 
-/** A section of DESIGN with a topic in a row of STP has each of its topics in a row. The topic "Known limits" needs no row. */
+/** A section 6 or 8 of DESIGN with a topic in a row of STP has each of its topics in a row. The topic "Known limits" needs no row. */
 function checkTopicItems(project: Project, design: Doc, named: DesignItem[]): void {
-  for (const section of sectionNames(design).filter((names) => /^[689](\.|$)/.test(names.number))) {
+  for (const section of sectionNames(design).filter((names) => /^[68](\.|$)/.test(names.number))) {
     const keys = new Set<string>(named.flatMap((item) => (item.section === section.number && item.topic !== null ? [elementName(item.topic)] : [])));
     const topics = section.topics.filter((topic) => topic.key !== TOPIC_WITHOUT_TEST);
     if (!topics.some((topic) => keys.has(topic.key))) continue;
@@ -884,7 +884,7 @@ function checkTestRows(project: Project, stp: Doc): void {
   }
   const design = project.docs.get('DESIGN');
   if (!design) return;
-  checkCoverage(project, design, ['6.1', '6.2', '8', '9'], items.map((item) => item.section), 'STP.md');
+  checkCoverage(project, design, ['6.1', '6.2', '8'], items.map((item) => item.section), 'STP.md');
   checkRowItems(project, design, items, 'STP.md');
   checkTopicItems(project, design, items);
 }

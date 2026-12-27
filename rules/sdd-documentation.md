@@ -39,7 +39,8 @@ Make each update in the same task and in the same commit as the change. Do not p
 | Requirement, UI entry | SRS (PRD map), TRACE 1, STP (its row) |
 | Scenario | QAS (PRD map), DESIGN 2 (Architecture choices), STP (its row) |
 | Design constraint | DESIGN 1.2 |
-| Item of DESIGN 6, 8 or 9 | STP (its row). In a service SDD, also TRACE 1 |
+| Item of DESIGN 6 or 8 | STP (its row). In a service SDD, also TRACE 1 |
+| Item of DESIGN 9 | STP, if a test verifies it (its row) |
 | Relation in DESIGN 3 or 4 | DESIGN 7 or 2 (a message for the relation) |
 | Container, component | TRACE 1, DESIGN 1.2 |
 | Place of an implementation | TRACE 1 |
