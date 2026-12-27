@@ -13,7 +13,7 @@ None.
 - **Quality attribute:** Portability
 - **Source of stimulus:** A user without root
 - **Stimulus:** Runs `run.sh install`, then `run.sh test`
-- **Environment:** Ubuntu 22.04 or 24.04 (desktop, WSL, server, minimal image, GitHub runner), no
+- **Environment:** Ubuntu 22.04 or 24.04 (desktop, WSL, server, minimal image), no
   Chromium libraries, no fonts, maybe no apt package lists
 - **Artifact:** The start script of the tool
 - **Response:** The start script gets Node.js, Chromium, the missing libraries and fonts into the tool
