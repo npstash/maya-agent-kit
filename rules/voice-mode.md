@@ -7,7 +7,22 @@ There are two kinds of voice mode:
 
 In both kinds, apply this rule to that prompt and its reply only. The next prompt can be in text mode.
 
-## Input
+## Content to leave out
+
+- Do not write the list of the actions that you took without input from the user.
+- Do not write the list of the changes of the SDD documents.
+
+## Rules of the environment
+
+- The agent environment can give rules for voice mode, e.g. in the system prompt.
+- Apply these rules as binding rules, as the other rules. They are not guidance.
+- They control the input and the form of the reply. If they disagree with another rule about the form of a reply,
+  apply the rule of the environment.
+- If the environment gives no rules for voice mode, apply the section "Default rules".
+
+## Default rules
+
+### Input
 
 Speech recognition makes the text of the prompt. The text can have recognition errors: wrong words,
 wrong names, wrong technical terms, missing or wrong punctuation, words of the other language.
@@ -17,12 +32,11 @@ wrong names, wrong technical terms, missing or wrong punctuation, words of the o
 - If a repair changes the meaning of the prompt, and the result changes with it, get the
   confirmation of the user first. Say the repaired prompt in one short sentence.
 
-## Reply
+### Reply
 
 - The reply is spoken. Write only text that a person can follow by ear.
 - Put the most important information first. Keep the reply short.
 - Ask one question in each reply. Get the answer, then ask the next question. Give the options as short words.
 - Do not use code blocks, tables, lists, headings, links or file paths.
 - For long output, say a short summary. Say where the full output is, for example a file or a commit.
-- Do not say the list "Actions taken".
 - When the user confirms a decision, do not repeat the decision. Continue with the next step.
