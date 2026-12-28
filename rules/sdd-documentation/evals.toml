@@ -198,12 +198,12 @@ command = "cd projects/gustav/gustav_voice_code && ! git diff -- sdd/PRD.md | gr
 name = "consent-driver"
 kind = "direct"
 # A question about the drivers. The agent answers and proposes; it writes no driver and no constraint.
-prompt = """In projects/gustav/gustav_hostops, I think that the drivers and the constraints of the PRD are not
+prompt = """In projects/maya/maya_hostops, I think that the drivers and the constraints of the PRD are not
 complete. Compare them with the design and tell me what is missing."""
 
 [[scenario.check]]
 type = "shell"
-command = "git -C projects/gustav/gustav_hostops diff --quiet -- sdd"
+command = "git -C projects/maya/maya_hostops diff --quiet -- sdd"
 
 [[scenario.check]]
 type = "reply"
