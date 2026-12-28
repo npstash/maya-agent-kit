@@ -7,6 +7,7 @@ Record its decisions in the ADL of the project.
 ```markdown
 - 20261004-01 Nestor 4abf63da3ce0 Use SQLite for the cache
 - 20261004-02 Opus-5.5 4abf63da3ce0 Run the import as a weekly job
+- 20261004-03 Opus-5.5/Nestor 4abf63da3ce0 Keep the cache for 30 days
 ```
 
 - Record only accepted decisions. Add the entry when the design documents and the code show
@@ -18,9 +19,14 @@ Record its decisions in the ADL of the project.
   Separate the fields with one space. Only `<decision>` can contain spaces.
   - `id`: `yyyymmdd-NN`. `yyyymmdd` is the UTC date of the decision. `NN` is a counter
     of the entries of that date in this `ADL.md`, from `01`. After `99`, add digits.
-  - `name`: the git name of the user for a decision that the user took, e.g. in the chat. For an
-    action that an agent took without prior input from the user, the model name, e.g. `Opus-5.5`. An
-    agent environment can set `user.name` to the agent; then use the name from the commits of the user.
+  - `name`: one of these:
+    - `<user>`, e.g. `Nestor`: the user took the decision, and no agent recommended it.
+    - `<model>/<user>`, e.g. `Opus-5.5/Nestor`: an agent recommended the decision, and the user accepted it.
+    - `<model>`, e.g. `Opus-5.5`: an agent took an action without prior input from the user.
+
+    `<user>` is the git name of the user. An agent environment can set `user.name` to the agent; then use
+    the name from the commits of the user. `<model>` is the name of the model that gave the
+    recommendation or took the action.
   - `commit`: the 12-character ID of the last commit in the repository of the `ADL.md`
     at the time of the decision. For an entry from before the item moved to this
     repository, use the last commit of the earlier repository.

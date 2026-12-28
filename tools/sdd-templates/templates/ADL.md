@@ -8,6 +8,7 @@ The log of the decisions that change the design. Write one line for each decisio
 ```markdown
 - 20261004-01 Nestor 4abf63da3ce0 Use SQLite for the cache
 - 20261004-02 Opus-5.5 4abf63da3ce0 Run the import as a weekly job
+- 20261004-03 Opus-5.5/Nestor 4abf63da3ce0 Keep the cache for 30 days
 ```
 
 ## Format
@@ -17,7 +18,7 @@ The log of the decisions that change the design. Write one line for each decisio
 Separate the fields with one space. Only [decision] can contain spaces.
 
 - `id`: `yyyymmdd-NN`. `yyyymmdd` is the UTC date of the decision. `NN` is a counter of the entries of that date, from `01`. After `99`, add digits.
-- `name`: the git name of the user for a user decision. The model name, e.g. `Opus-5.5`, for an action that the AI agent took without input from the user.
+- `name`: the git name of the user for a user decision that no AI agent recommended. `[model]/[user]`, e.g. `Opus-5.5/Nestor`, for a recommendation of an AI agent that the user accepted. The model name, e.g. `Opus-5.5`, for an action that the AI agent took without input from the user.
 - `commit`: the 12-character ID of the last commit in the repository at the time of the decision.
 - `decision`: the decision only. Do not write reasons, options or other metadata.
 
