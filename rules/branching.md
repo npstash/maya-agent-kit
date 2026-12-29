@@ -42,3 +42,7 @@ different branch. Get its name with `gh repo view --json defaultBranchRef`.
 - Propose the branch name, make the branch from the base branch. It takes the changes of the work tree.
 - Deliver with a PR to the base branch. Open the PR at the end of the work, or when the
   user asks. Push each later commit to the same branch.
+
+## Forced push
+
+Before a forced push, check the parent, the commit count and the changed files of the new head.

@@ -103,3 +103,82 @@ def test_the_search_for_the_vault_starts_in_the_given_folder(tmp_path: Path, mon
 
     assert result.returncode == 3, result.stderr
     assert record.read_text(encoding="utf-8").splitlines() == [TOKEN, "0", str(work), "repo", "view"]
+
+
+IDENTITY: dict[str, str] = {"GIT_AUTHOR_NAME": "a", "GIT_AUTHOR_EMAIL": "a@example.invalid",
+                            "GIT_COMMITTER_NAME": "a", "GIT_COMMITTER_EMAIL": "a@example.invalid"}
+BRANCH = "work"
+
+
+def git(folder: Path, *arguments: str) -> str:
+    result = subprocess.run(args=["git", "-C", str(folder), *arguments], env={**os.environ, **IDENTITY}, check=True,
+                            capture_output=True, text=True)
+    return result.stdout.strip()
+
+
+@pytest.fixture
+def clone(tmp_path: Path) -> Path:
+    """A clone with one commit on the branch `work`, pushed to the remote `origin`."""
+    remote = tmp_path / "remote.git"
+    folder = tmp_path / "clone"
+    subprocess.run(args=["git", "init", "--quiet", "--bare", str(remote)], check=True)
+    subprocess.run(args=["git", "init", "--quiet", "--initial-branch", BRANCH, str(folder)], check=True)
+    git(folder, "remote", "add", "origin", str(remote))
+    git(folder, "commit", "--quiet", "--allow-empty", "-m", "first")
+    git(folder, "push", "--quiet", "origin", BRANCH)
+    return folder
+
+
+def refusal(clone: Path, *arguments: str) -> str | None:
+    rest = ("-C", str(clone), "push", "--quiet", *arguments)
+    return vg.unrelated_forced_push(rest=rest, environment=vg.program_environment(token=TOKEN))
+
+
+def replace_branch_with_a_commit_without_parent(clone: Path) -> None:
+    git(clone, "checkout", "--quiet", "--orphan", "other")
+    git(clone, "commit", "--quiet", "--allow-empty", "-m", "no parent")
+    git(clone, "branch", "--force", BRANCH)
+    git(clone, "checkout", "--quiet", BRANCH)
+
+
+@pytest.mark.parametrize("arguments", [("--force", "origin", BRANCH), ("origin", f"+{BRANCH}"),
+                                       ("--force-with-lease", "origin", f"HEAD:{BRANCH}"), ("-f",)])
+def test_a_forced_push_without_common_history_is_refused(arguments: tuple[str, ...], clone: Path) -> None:
+    replace_branch_with_a_commit_without_parent(clone=clone)
+    reason = refusal(clone, *arguments)
+    assert reason is not None and "no common history" in reason
+
+
+def test_a_push_without_force_is_not_checked(clone: Path) -> None:
+    replace_branch_with_a_commit_without_parent(clone=clone)
+    assert refusal(clone, "origin", BRANCH) is None
+
+
+def test_a_forced_push_of_an_amended_commit_is_not_refused(clone: Path) -> None:
+    git(clone, "commit", "--quiet", "--allow-empty", "-m", "second")
+    git(clone, "push", "--quiet", "origin", BRANCH)
+    git(clone, "commit", "--quiet", "--allow-empty", "--amend", "-m", "second, changed")
+    assert refusal(clone, "--force", "origin", BRANCH) is None
+
+
+def test_a_forced_push_of_a_new_branch_is_not_refused(clone: Path) -> None:
+    git(clone, "checkout", "--quiet", "--orphan", "other")
+    git(clone, "commit", "--quiet", "--allow-empty", "-m", "no parent")
+    assert refusal(clone, "--force", "origin", "other") is None
+
+
+def test_a_refused_push_does_not_start(clone: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A separate process makes the default store: this process has the fake store.
+    start = tmp_path / "workspace"
+    make_vault(home=start / "vaults" / VAULT, systems={SYSTEM: {"token": TOKEN}})
+    monkeypatch.delenv(name="CREDS_TRANSPORT_SOCKET", raising=False)
+    remote_head = git(clone, "rev-parse", BRANCH)
+    replace_branch_with_a_commit_without_parent(clone=clone)
+
+    result = subprocess.run(args=[sys.executable, str(SCRIPT), "--vault", VAULT, "--system", SYSTEM,
+                                  "--vault-start", str(start), "git", "push", "--force", "origin", BRANCH],
+                            cwd=clone, check=False, capture_output=True, text=True)
+
+    assert result.returncode == 1, result.stderr
+    assert "no common history" in result.stderr
+    assert git(clone, "ls-remote", "origin", BRANCH).split()[0] == remote_head

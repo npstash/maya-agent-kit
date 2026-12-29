@@ -17,6 +17,8 @@ run.sh --vault NAME --system NAME [--vault-start FOLDER] git ARGS ...    # e.g. 
 - `git` uses HTTPS also for a remote with an SSH address. The configuration of the clone does not change.
 - `git` does not read the configuration of the user, e.g. the name and the e-mail. Use the tool for the commands
   that use the network: `fetch`, `push`, `pull --ff-only`, `clone`, `ls-remote`. Do not commit with it.
+- A forced `git push` does not start when the new head has no common history with the branch on the remote. Such a
+  push closes an open pull request of the branch, and GitHub does not open it again.
 - The tool needs `gh` and `git` on the computer.
 
 ## Security
