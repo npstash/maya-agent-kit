@@ -13,7 +13,8 @@ jobs:
   # Find each folder with a tests/ folder and a run.sh, and emit it as a matrix entry.
   # Submodules are not checked out, so each repository tests only its own folders.
   discover:
-    runs-on: ubuntu-latest
+    if: github.event_name != 'push' || !github.event.repository.private
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     outputs:
       projects: ${{ steps.find.outputs.projects }}
       found: ${{ steps.find.outputs.found }}
@@ -40,7 +41,7 @@ jobs:
   test:
     needs: discover
     if: needs.discover.outputs.found == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
