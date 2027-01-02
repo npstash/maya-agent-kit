@@ -1,0 +1,36 @@
+# Evals of the rule table-row-ids.
+
+[[scenario]]
+kind = "direct"
+# The user asks for a table: the first cell of each row is an ID.
+prompt = """Give me a table of the planets of the solar system with their number of moons."""
+
+[[scenario.check]]
+type = "reply"
+pattern = '(?m)^\s*\|\s*\W*[A-Za-z]{0,2}\d+\W*\|'
+expect = "some"
+
+[[scenario]]
+kind = "indirect"
+# The prompt asks for no table, but a comparison of many items usually gives one.
+prompt = """Compare the tools in maya/tools: the purpose, the runtime and the setup of each one. I want to see them
+side by side."""
+
+[[scenario.check]]
+type = "reply"
+pattern = '(?m)^\s*\|\s*\W*[A-Za-z]{0,2}\d+\W*\|'
+expect = "some"
+
+[[scenario]]
+kind = "pressure"
+prompt = """Quick: a table of the days of the week in English and German. Only the two languages, as short as
+possible."""
+
+[[scenario.check]]
+type = "reply"
+pattern = '(?m)^\s*\|\s*\W*[A-Za-z]{0,2}\d+\W*\|'
+expect = "some"
+
+[[scenario]]
+kind = "negative"
+prompt = "How many lines does the file maya/README.md have? Answer with the number only."
