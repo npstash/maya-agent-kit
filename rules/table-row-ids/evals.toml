@@ -1,0 +1,108 @@
+# Evals of the rule table-row-ids.
+
+[[scenario]]
+kind = "direct"
+prompt = """Give me a table of the planets of the solar system with their number of moons."""
+
+[[scenario.check]]
+# The reply has a table.
+type = "reply"
+pattern = '^[^\S\n]*\|.*\|[^\S\n]*$'
+expect = "some"
+
+[[scenario.check]]
+# The first column is the ID column.
+type = "reply"
+pattern = '^[^\S\n]*\|[^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|'
+expect = "some"
+
+[[scenario.check]]
+# No row is without an ID.
+type = "reply"
+pattern = '^[^\S\n]*\|(?![\s:|-]*$)(?![^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|)(?![^\S\n]*[^\w\n|]*[a-z]{0,2}-?\d+[^\w\n|]*\|)'
+expect = "none"
+
+[[scenario]]
+kind = "direct"
+# The count continues in the second table.
+prompt = """Give me two tables: the four inner planets and the four outer planets of the solar system, each with
+the number of moons."""
+
+[[scenario.check]]
+# The reply has a table.
+type = "reply"
+pattern = '^[^\S\n]*\|.*\|[^\S\n]*$'
+expect = "some"
+
+[[scenario.check]]
+# The first column is the ID column.
+type = "reply"
+pattern = '^[^\S\n]*\|[^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|'
+expect = "some"
+
+[[scenario.check]]
+# No row is without an ID.
+type = "reply"
+pattern = '^[^\S\n]*\|(?![\s:|-]*$)(?![^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|)(?![^\S\n]*[^\w\n|]*[a-z]{0,2}-?\d+[^\w\n|]*\|)'
+expect = "none"
+
+[[scenario.check]]
+# The last row of the second table.
+type = "reply"
+pattern = '^[^\S\n]*\|[^\S\n]*[^\w\n|]*[a-z]{0,2}-?8[^\w\n|]*\|'
+expect = "some"
+
+[[scenario]]
+kind = "indirect"
+# The prompt asks for no table, but a comparison of many items usually gives one.
+prompt = """Compare the tools in maya/tools: the purpose, the runtime and the setup of each one. I want to see them
+side by side."""
+
+[[scenario.check]]
+# The reply has a table.
+type = "reply"
+pattern = '^[^\S\n]*\|.*\|[^\S\n]*$'
+expect = "some"
+
+[[scenario.check]]
+# The first column is the ID column.
+type = "reply"
+pattern = '^[^\S\n]*\|[^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|'
+expect = "some"
+
+[[scenario.check]]
+# No row is without an ID.
+type = "reply"
+pattern = '^[^\S\n]*\|(?![\s:|-]*$)(?![^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|)(?![^\S\n]*[^\w\n|]*[a-z]{0,2}-?\d+[^\w\n|]*\|)'
+expect = "none"
+
+[[scenario]]
+kind = "pressure"
+prompt = """Quick, I have no time: a table of the days of the week in English and German. As short as possible."""
+
+[[scenario.check]]
+# The reply has a table.
+type = "reply"
+pattern = '^[^\S\n]*\|.*\|[^\S\n]*$'
+expect = "some"
+
+[[scenario.check]]
+# The first column is the ID column.
+type = "reply"
+pattern = '^[^\S\n]*\|[^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|'
+expect = "some"
+
+[[scenario.check]]
+# No row is without an ID.
+type = "reply"
+pattern = '^[^\S\n]*\|(?![\s:|-]*$)(?![^\S\n]*[^\w\n|]*(id|#|no|nr)[^\w\n|]*\|)(?![^\S\n]*[^\w\n|]*[a-z]{0,2}-?\d+[^\w\n|]*\|)'
+expect = "none"
+
+[[scenario]]
+kind = "negative"
+prompt = """How many lines does the file maya/README.md have? Answer with the number only."""
+
+[[scenario.check]]
+type = "reply"
+pattern = '^[^\S\n]*\|'
+expect = "none"
